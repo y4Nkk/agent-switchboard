@@ -109,14 +109,6 @@ namespace AgentSwitchboard.Installer
 
         private void BindButtonGlass(FrameworkElement layout, params ButtonBase[] buttons)
         {
-            var brushes = new ImageBrush[buttons.Length];
-            for (int index = 0; index < buttons.Length; index++)
-            {
-                var brush = new ImageBrush { ViewportUnits = BrushMappingMode.Absolute };
-                brushes[index] = brush;
-                buttons[index].Resources["ButtonGlassBackdrop"] = brush;
-            }
-
             Size backdropSize = Size.Empty;
             BitmapSource blurredBackdrop = null;
             layout.LayoutUpdated += delegate
@@ -129,15 +121,23 @@ namespace AgentSwitchboard.Installer
                     blurredBackdrop = RenderGlassBackdrop(size);
                 }
 
-                for (int index = 0; index < buttons.Length; index++)
+                foreach (ButtonBase button in buttons)
                 {
-                    ButtonBase button = buttons[index];
                     if (!button.IsVisible) continue;
                     Point origin = button.TranslatePoint(new Point(), layout);
                     var viewport = new Rect(-origin.X, -origin.Y, size.Width, size.Height);
-                    ImageBrush brush = brushes[index];
-                    if (brush.ImageSource != blurredBackdrop) brush.ImageSource = blurredBackdrop;
-                    if (brush.Viewport != viewport) brush.Viewport = viewport;
+                    var previous = button.Resources["ButtonGlassBackdrop"] as ImageBrush;
+                    if (previous != null && previous.ImageSource == blurredBackdrop && previous.Viewport == viewport)
+                        continue;
+
+                    // WPF freezes brushes resolved by the button template.
+                    var brush = new ImageBrush(blurredBackdrop)
+                    {
+                        ViewportUnits = BrushMappingMode.Absolute,
+                        Viewport = viewport,
+                    };
+                    brush.Freeze();
+                    button.Resources["ButtonGlassBackdrop"] = brush;
                 }
             };
         }
