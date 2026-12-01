@@ -109,7 +109,7 @@ function useCurrentConfigurationEdit({ app, busy, source, onApplied }: Props) {
  * the edit icon in its heading, instead of a read-only preview above a
  * separate manual editor below. */
 export function CurrentConfigurationEditor(props: Props) {
-  const { app, busy, source, onEditStateChange } = props;
+  const { busy, source, onEditStateChange } = props;
   const { t } = useI18n();
   const edit = useCurrentConfigurationEdit(props);
   const repairing = !source.syntaxOk && !edit.editing;
