@@ -9,6 +9,7 @@ import { ClientFilter, type ClientFilterValue } from "./ClientFilter";
 import { GatewayDeviceArt } from "./GatewayDeviceArt";
 import { GatewayTopologyWires } from "./GatewayTopologyWires";
 import { ConfirmGatewayRecoveryDiscard } from "./GatewayPagePrimitives";
+import { SettingsGroup } from "./SettingsLayout";
 
 const APP_ORDER: AppKind[] = ["codex", "claude"];
 const TRAFFIC_WINDOW_MS = 3_600_000;
@@ -32,12 +33,11 @@ export function GatewayTopology({ status, failed, snapshotCurrent, profileNames,
   const traffic = useTrafficCounts(status.metrics.samples, routes, canShowFlow);
   const toggleFocus = (app: AppKind) => onFocusChange(focus === app ? "all" : app);
   return (
-    <section className={`asb-gateway-map${failed ? " is-failure" : ""}`} aria-label={t("gateway.mapAriaLabel")}>
-      <header className="asb-gateway-map-heading">
-        <h4 className="asb-group-title">{t("gateway.topologyTitle")}</h4>
-        <ClientFilter value={focus} onChange={onFocusChange} label={t("gateway.focusAriaLabel")} showLogos />
-      </header>
-      <div ref={setScene} className="asb-gateway-map-canvas" style={{ gridTemplateRows: `repeat(${rows}, auto)` }}>
+    <SettingsGroup className={`asb-gateway-map${failed ? " is-failure" : ""}`} title={t("gateway.topologyTitle")}
+      description={t("gateway.focusHint")}
+      actions={<ClientFilter value={focus} onChange={onFocusChange} label={t("gateway.focusAriaLabel")} showLogos />}>
+      <div ref={setScene} className="asb-gateway-map-canvas" role="group" aria-label={t("gateway.mapAriaLabel")}
+        style={{ gridTemplateRows: `repeat(${rows}, auto)` }}>
         <GatewayTopologyWires scene={scene} routes={routes} focus={focus} failed={failed}
           flowByApp={traffic.flowByApp} flowByRoute={traffic.flowByRoute} />
         <GatewayClientNodes rows={[1, rows]} routes={routes} counts={traffic.byApp} focus={focus} onFocus={toggleFocus} />
@@ -54,14 +54,11 @@ export function GatewayTopology({ status, failed, snapshotCurrent, profileNames,
           </div>
         )}
       </div>
-      <div className="asb-gateway-map-footer">
-        <div className="asb-gateway-legend" aria-label={t("gateway.legendAriaLabel")}>
-          <span><i className="is-translation" aria-hidden="true" />{t("gateway.modeTranslation")}</span>
-          <span><i aria-hidden="true" />{t("gateway.modeRelay")}</span>
-        </div>
-        <p className="asb-gateway-focus-hint">{t("gateway.focusHint")}</p>
+      <div className="asb-gateway-legend" role="group" aria-label={t("gateway.legendAriaLabel")}>
+        <span><i className="is-translation" aria-hidden="true" />{t("gateway.modeTranslation")}</span>
+        <span><i aria-hidden="true" />{t("gateway.modeRelay")}</span>
       </div>
-    </section>
+    </SettingsGroup>
   );
 }
 

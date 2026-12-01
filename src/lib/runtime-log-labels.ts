@@ -4,6 +4,7 @@ export const RUNTIME_LOG_ACTION_LABELS = {
   appStarted: "backup.action.appStarted",
   webviewMemoryLow: "backup.action.webviewMemoryLow",
   webviewMemoryNormal: "backup.action.webviewMemoryNormal",
+  webviewRenderVisibility: "backup.action.webviewRenderVisibility",
   storageCacheMaintained: "backup.action.storageCacheMaintained",
   storageSessionIndexCleared: "backup.action.storageSessionIndexCleared",
   storageHistoryArchived: "backup.action.storageHistoryArchived",

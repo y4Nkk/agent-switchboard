@@ -175,7 +175,7 @@ async function loadModels(
   }
 }
 
-export function useProviderRequest(target: ProviderRequestTarget) {
+export function useProviderRequest(target: ProviderRequestTarget, active: boolean) {
   const { t } = useI18n();
   const [view, setView] = useState(INITIAL_VIEW);
   const [model, setModel] = useState("");
@@ -195,6 +195,7 @@ export function useProviderRequest(target: ProviderRequestTarget) {
   };
 
   useEffect(() => {
+    if (!active) return;
     const session: Session = { target, preparation: null, busy: false, cancelled: false, disposed: false, attempt: 0 };
     sessionRef.current = session;
     modelsVersion.current += 1;
@@ -221,7 +222,7 @@ export function useProviderRequest(target: ProviderRequestTarget) {
       modelsBusyRef.current = false;
       release(session);
     };
-  }, [target, revision]);
+  }, [target, revision, active]);
 
   const busy = view.phase === "sending" || view.phase === "cancelling";
   return {

@@ -36,7 +36,7 @@ useApplicationUpdate 统一拥有快照、动作和检查反馈；useUpdateEnvir
 
 - [更新完成后确认重启](2026-11-16-update-restart-confirmation.md)：部分重叠，安装后的确认重启由该篇拥有；Windows 安装器完成面同样等待确认，不再自动启动。
 - [标题栏统一信息](2026-10-12-titlebar-information.md)：部分重叠，保留手动检查成功提示、启动静默和全局错误入口；其前端 Update 资源释放事实由本篇替代并已同步。
-- [安装器环形进度](2026-10-14-installer-ring-progress.md)：无重叠，独立安装器继续拥有自己的引擎与进度，本篇只涉及应用关于页的更新下载。
+- [Windows 安装引导的单状态布局](2026-11-30-focused-windows-installer.md)拥有独立安装器的进度。本篇拥有应用关于页的更新下载。
 - [运行时资源回收](../architecture/2026-11-03-frontend-runtime-memory-lifecycle.md)：相邻，切页不终止用户明确启动的更新任务，窗口隐藏不改变下载及安装所有权。
 - 活跃笔记中没有同主题的待实施或被拒绝方案，无需归档。
 

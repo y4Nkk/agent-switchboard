@@ -52,14 +52,12 @@ export function CodexParametersPage({ editor, busy, baselineValues }: Props) {
     : current);
   return (
     <div className="asb-provider-parameters" aria-label={t("codex.params.pageAria")}>
-      <p className="asb-field-help">{t("codex.params.pageNote")}</p>
+      <SettingsGroup title={t("codex.params.pageAria")} description={t("codex.params.pageNote")}
+        actions={<Button variant="secondary" disabled={busy} onClick={resetAll}>{t("codex.params.reset")}</Button>} />
       <SettingsFields specs={parameterSpecs} groups={parameterGroups} values={draft.parameters.settings}
         baselineValues={baseline} busy={busy} onChange={change} />
       <SubagentSettingsGroup specs={subagentSpecs} baselineValues={baseline}
         editor={editor} busy={busy} onChange={change} />
-      <div className="asb-settings-actions">
-        <Button variant="secondary" disabled={busy} onClick={resetAll}>{t("codex.params.reset")}</Button>
-      </div>
     </div>
   );
 }

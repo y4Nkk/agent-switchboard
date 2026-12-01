@@ -2,8 +2,10 @@ import type { ProviderDiagnosticCheck, ProviderDiagnosticsReport } from "../../a
 import { useI18n } from "../../i18n";
 import { localizedMessageText } from "../../i18n/errors";
 import { Table, type TableColumn } from "../Table";
+import { SettingsGroup } from "../SettingsLayout";
+import type { ReactNode } from "react";
 
-export function ProviderDiagnosticReport({ report }: { report: ProviderDiagnosticsReport }) {
+export function ProviderDiagnosticReport({ report, actions }: { report: ProviderDiagnosticsReport; actions: ReactNode }) {
   const { t } = useI18n();
   const columns: Array<TableColumn<ProviderDiagnosticCheck>> = [
     { key: "category", header: t("doctor.column.check"), render: (check) => t(`doctor.${check.category}`) },
@@ -17,11 +19,10 @@ export function ProviderDiagnosticReport({ report }: { report: ProviderDiagnosti
       render: (check) => check.suggestion ? localizedMessageText(check.suggestion, t) : "—",
     },
   ];
-  return <div className="asb-provider-diagnostic-report">
-    <p className="asb-scope-note">{t("doctor.localNote")}</p>
+  return <SettingsGroup title={t("doctor.local")} description={t("doctor.localNote")} actions={actions}>
     <div className="asb-doctor-checks" role="region" aria-label={t("doctor.local")} tabIndex={0}>
       <Table columns={columns} rows={report.checks} rowKey={(check, index) => `${check.category}-${index}`}
         ariaLabel={t("doctor.local")} className="asb-doctor-checks-table" />
     </div>
-  </div>;
+  </SettingsGroup>;
 }

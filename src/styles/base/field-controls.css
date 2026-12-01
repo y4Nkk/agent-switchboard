@@ -17,22 +17,6 @@
   white-space: nowrap;
 }
 
-/* A credential stays masked until the user explicitly reveals it. */
-.asb-secret-control {
-  display: flex;
-  align-items: stretch;
-  gap: var(--asb-space-2);
-}
-
-.asb-secret-control .asb-input {
-  min-width: 0;
-  flex: 1;
-}
-
-.asb-secret-control .asb-btn-secondary {
-  gap: var(--asb-space-1);
-}
-
 /* A model mapping field: the ID input with the quick picker beside it. */
 .asb-input-with-picker {
   display: flex;

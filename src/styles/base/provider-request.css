@@ -10,63 +10,62 @@
   font: var(--asb-text-label);
 }
 
-.asb-provider-tests-heading,
-.asb-request-footer,
-.asb-request-receipt h4 {
+.asb-provider-tests-heading {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--asb-space-2);
 }
 
-.asb-provider-tests-heading,
-.asb-request-footer { justify-content: space-between; }
+.asb-provider-test-stage {
+  position: relative;
+  min-width: 0;
+}
+
+.asb-provider-test-stage:has(> [data-provider-test-leaving]) {
+  overflow: clip;
+  overflow-clip-margin: var(--asb-space-1);
+}
+
+.asb-provider-test-stage > [data-provider-test-leaving] {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+}
+
 .asb-request-panel, .asb-connectivity-test { display: grid; gap: var(--asb-space-3); min-width: 0; }
 .asb-test-address { margin: 0; font: var(--asb-text-code); overflow-wrap: anywhere; }
 .asb-request-note { margin: 0; color: var(--asb-text-muted); line-height: 1.6; }
+.asb-request-panel { overflow-wrap: anywhere; }
+.asb-request-panel :is(.asb-settings-row-controls, .asb-settings-group-actions) .asb-btn { white-space: nowrap; }
 
-.asb-request-target {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--asb-space-4);
-  margin: 0;
-  padding: var(--asb-space-3);
-  border-radius: var(--asb-radius);
-  background: var(--asb-content-muted);
+.asb-request-prompt {
+  color: var(--asb-text);
+  font: var(--asb-text-body);
+  white-space: pre-wrap;
 }
 
-.asb-request-target dt { margin-bottom: var(--asb-space-1); color: var(--asb-text-muted); }
-.asb-request-target dd { margin: 0; font: var(--asb-text-code); overflow-wrap: anywhere; }
-.asb-request-body { display: grid; grid-template-columns: 1fr 1fr; gap: var(--asb-space-4); }
-.asb-request-composer { display: grid; align-content: start; gap: var(--asb-space-3); }
-.asb-request-field { display: grid; gap: var(--asb-space-1); }
-.asb-request-message p { margin: var(--asb-space-1) 0 0; font: var(--asb-text-body); }
-
-.asb-request-receipt {
-  min-width: 0;
-  --asb-receipt-min-height: 210px;
-  min-height: var(--asb-receipt-min-height);
-  padding: var(--asb-space-3);
-  border: 1px solid var(--asb-hairline);
-  border-radius: var(--asb-radius);
-  overflow-wrap: anywhere;
+.asb-request-status {
+  display: flex;
+  align-items: center;
+  gap: var(--asb-space-1);
+  font: var(--asb-text-label);
+  font-weight: 600;
 }
 
-/* The receipt heading's step comes from .asb-section-title; this surface owns
-   only its spacing. */
-.asb-request-receipt h4 { margin: 0 0 var(--asb-space-3); }
-.asb-request-receipt svg { flex: none; }
-.asb-request-receipt p { color: var(--asb-text-muted); line-height: 1.6; }
-.asb-request-receipt[data-phase="success"] h4 svg { color: var(--asb-safe); }
-.asb-request-receipt[data-phase="failure"] h4 { color: var(--asb-danger); }
+.asb-request-status svg { flex: none; }
+.asb-request-status[data-phase="success"] { color: var(--asb-safe); }
+.asb-request-status[data-phase="failure"] { color: var(--asb-danger); }
 .asb-request-reply {
   --asb-receipt-block-max-height: 240px;
   max-height: var(--asb-receipt-block-max-height);
-  margin: var(--asb-space-4) 0;
+  border-radius: var(--asb-radius);
+  background: var(--asb-content);
   white-space: pre-wrap;
   font: var(--asb-text-body);
 }
-.asb-request-reply blockquote { margin: 0; }
-.asb-request-metrics { font: var(--asb-text-code); }
+.asb-request-reply blockquote { margin: 0; padding: var(--asb-space-2); }
+.asb-request-metrics { margin: 0; color: var(--asb-text-muted); font: var(--asb-text-code); }
 .asb-request-diagnostic dl { display: grid; gap: var(--asb-space-2); margin: var(--asb-space-3) 0; }
 .asb-request-diagnostic dt { color: var(--asb-text-muted); }
 .asb-request-diagnostic dd { margin: var(--asb-space-1) 0 0; font: var(--asb-text-code); }
@@ -88,9 +87,3 @@
 }
 .asb-request-diagnostic-body > .asb-scroll-viewport { padding: var(--asb-space-2); }
 .asb-request-diagnostic-body pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
-.asb-request-footer { flex-wrap: wrap; gap: var(--asb-space-3); }
-
-@media (max-width: 700px) {
-  .asb-request-body,
-  .asb-request-target { grid-template-columns: minmax(0, 1fr); }
-}

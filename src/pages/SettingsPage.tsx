@@ -12,7 +12,7 @@ import { Tabs } from "../components/Tabs";
 import { UpdateSection } from "../components/UpdateSection";
 import { ChangelogHistory } from "../components/ChangelogHistory";
 import { PageErrorBoundary } from "../components/PageErrorBoundary";
-import { SettingsLayout, SettingsRow } from "../components/SettingsLayout";
+import { SettingsGroup, SettingsLayout, SettingsRow } from "../components/SettingsLayout";
 
 interface SettingsPageProps {
   active: boolean;
@@ -63,16 +63,12 @@ function ApplicationSettings(props: SettingsPageProps) {
 }
 
 function AboutSettings(props: SettingsPageProps) {
-  const { t } = useI18n();
   return (
     <SettingsLayout>
-      <div className="asb-about-product">
+      <SettingsGroup title={<span className="asb-about-product">
         <AppLogo className="asb-about-logo" />
-        <div className="asb-about-copy">
-          <h3 className="asb-section-title">Agent Switchboard</h3>
-          <p className="asb-field-help">{t("settings.about.tagline")}</p>
-        </div>
-      </div>
+        Agent Switchboard
+      </span>} />
       <UpdateSection update={props.update} busy={props.busy} />
       <ChangelogHistory appVersion={props.update.state.appVersion} />
     </SettingsLayout>

@@ -77,7 +77,7 @@ export function ExtensionCheckPanel(props: ExtensionManagementProps) {
   const ownRun = check.subject?.definitionId === item.id
     && targetValue(check.subject.target) === value;
   return (
-    <SettingsGroup title={t("extensions.check.title")} actions={
+    <SettingsGroup title={t("extensions.check.title")} description={t("extensions.check.contextHint")} actions={
       <div className="asb-ext-actions">
         <Button variant="secondary" disabled={busy || !target || check.phase !== null}
           onClick={() => { if (target) void check.start({ definitionId: item.id, definitionRevision: item.revision, target }); }}>
@@ -88,7 +88,7 @@ export function ExtensionCheckPanel(props: ExtensionManagementProps) {
         )}
       </div>
     }>
-      <SettingsRow label={t("extensions.check.target")} description={t("extensions.check.contextHint")}>
+      <SettingsRow label={t("extensions.check.target")}>
         <Select value={value} options={options} onChange={setChosen}
           ariaLabel={t("extensions.check.target")} disabled={busy || check.phase !== null} />
       </SettingsRow>

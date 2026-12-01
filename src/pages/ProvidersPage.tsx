@@ -159,7 +159,6 @@ export function ProvidersPage(props: ProvidersPageProps) {
         <UsageQueryWorkspace
           key={usageProfile.id}
           active={props.active}
-          providerName={usageProfile.name}
           value={usageProfile.usageQuery ?? null}
           apiKey={usageProfile.apiKey}
           authentication={usageProfile.authentication}

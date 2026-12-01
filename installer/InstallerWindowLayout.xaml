@@ -1,0 +1,122 @@
+<Grid
+  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+  xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework">
+  <Grid.RowDefinitions>
+    <RowDefinition Height="54" />
+    <RowDefinition Height="*" />
+    <RowDefinition Height="54" />
+  </Grid.RowDefinitions>
+
+  <Button
+    x:Name="CloseButton"
+    Width="40"
+    Height="40"
+    Margin="0,0,12,0"
+    HorizontalAlignment="Right"
+    VerticalAlignment="Center"
+    shell:WindowChrome.IsHitTestVisibleInChrome="True"
+    Style="{DynamicResource TitlebarCloseButton}"
+    ToolTipService.ShowOnDisabled="True">
+    <Path
+      Data="M 0,0 L 12,12 M 12,0 L 0,12"
+      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type ButtonBase}}}"
+      StrokeThickness="1.6"
+      StrokeStartLineCap="Round"
+      StrokeEndLineCap="Round" />
+  </Button>
+
+  <ScrollViewer
+    Grid.Row="1"
+    HorizontalScrollBarVisibility="Disabled"
+    IsTabStop="False"
+    VerticalScrollBarVisibility="Auto">
+    <Grid Margin="24,12">
+      <StackPanel MaxWidth="516" VerticalAlignment="Center">
+        <Image
+          x:Name="BrandMark"
+          Width="80"
+          Height="80"
+          HorizontalAlignment="Center"
+          RenderOptions.BitmapScalingMode="HighQuality" />
+        <TextBlock
+          x:Name="StatusTitle"
+          Margin="0,20,0,0"
+          AutomationProperties.LiveSetting="Polite"
+          FontSize="18"
+          FontWeight="{DynamicResource EmphasisWeight}"
+          TextAlignment="Center" />
+        <StackPanel x:Name="ProgressPanel" MaxWidth="360" Margin="0,36,0,0" Visibility="Collapsed">
+          <ProgressBar
+            x:Name="InstallProgressBar"
+            AutomationProperties.LabeledBy="{Binding ElementName=StatusTitle}"
+            Maximum="100"
+            Style="{DynamicResource InstallProgress}" />
+          <TextBlock Margin="0,10,0,0" FontSize="15" Foreground="{DynamicResource Muted}" TextAlignment="Center">
+            <TextBlock.Text>
+              <Binding ElementName="InstallProgressBar" Path="Value" StringFormat="{}{0:0}%" />
+            </TextBlock.Text>
+            <Typography.NumeralAlignment>Tabular</Typography.NumeralAlignment>
+          </TextBlock>
+        </StackPanel>
+
+        <StackPanel x:Name="LocationPanel" Margin="0,28,0,0">
+          <TextBlock x:Name="LocationLabel" FontSize="13" Foreground="{DynamicResource Muted}" />
+          <Grid Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox
+              x:Name="InstallDirectory"
+              AutomationProperties.LabeledBy="{Binding ElementName=LocationLabel}"
+              ToolTip="{Binding RelativeSource={RelativeSource Self}, Path=Text}" />
+            <Button x:Name="BrowseButton" Grid.Column="1" Margin="8,0,0,0" />
+          </Grid>
+          <TextBlock
+            x:Name="InstallScope"
+            Margin="0,8,0,0"
+            FontSize="13"
+            Foreground="{DynamicResource Muted}"
+            Visibility="Collapsed" />
+        </StackPanel>
+
+        <WrapPanel x:Name="ActionsPanel" Margin="0,24,0,0" HorizontalAlignment="Center">
+          <Button x:Name="LaterButton" Margin="4,0,4,6" Visibility="Collapsed" />
+          <Button x:Name="PrimaryButton" MinWidth="126" Margin="4,0,4,6" Style="{DynamicResource Primary}" />
+          <ToggleButton
+            x:Name="ErrorInfoButton"
+            Margin="4,0,4,6"
+            Style="{DynamicResource ErrorInfo}"
+            Visibility="Collapsed">
+            <Path
+              Data="M 15,8 A 7,7 0 1 1 1,8 A 7,7 0 1 1 15,8 M 8,7.5 L 8,11.5 M 8,4.6 L 8,5"
+              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType={x:Type ButtonBase}}}"
+              StrokeThickness="1.5"
+              StrokeStartLineCap="Round"
+              StrokeEndLineCap="Round" />
+          </ToggleButton>
+        </WrapPanel>
+
+        <StackPanel x:Name="ErrorDetails" MaxWidth="484" Margin="0,14,0,0" Visibility="Collapsed">
+          <TextBlock
+            x:Name="FailureHint"
+            Margin="0,0,0,10"
+            Foreground="{DynamicResource Muted}"
+            TextAlignment="Center" />
+          <TextBox
+            x:Name="DiagnosticText"
+            MaxHeight="116"
+            AutomationProperties.LabeledBy="{Binding ElementName=ErrorInfoButton}"
+            FontSize="12"
+            HorizontalScrollBarVisibility="Disabled"
+            IsReadOnly="True"
+            TextWrapping="Wrap"
+            VerticalContentAlignment="Top"
+            VerticalScrollBarVisibility="Auto" />
+          <Button x:Name="CopyDiagnosticButton" Margin="0,8,0,0" HorizontalAlignment="Center" />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</Grid>

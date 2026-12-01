@@ -5,7 +5,7 @@ import type {
 } from "../../api/extensions/skill-sources";
 import { useI18n, type MessageKey, type TFunction } from "../../i18n";
 import { Collapsible, CollapsibleTrigger } from "../Collapsible";
-import { FactList, FactStatus, type FactListRow } from "../FactList";
+import { FactList, type FactListRow } from "../FactList";
 import { SkillRepositoryFailure } from "./SkillRepositoryRecovery";
 import { skillRepositoryLabel } from "./skill-repository-model";
 
@@ -69,9 +69,7 @@ function RepositoryRequests({ row }: { row: SkillRepositoryScanRow }) {
       value: <span className="asb-repo-scan-readout" data-state={request?.state}>
         <span className="asb-repo-scan-step-state">{readout?.label ?? missing}</span>{" "}
         {readout?.bytes != null && <span className="asb-repo-scan-bytes asb-num">{readout.bytes}</span>}{" "}
-        {http != null && <FactStatus tone={http === 304 ? "neutral" : http >= 200 && http < 300 ? "success" : "warning"}>
-          HTTP&nbsp;{http}
-        </FactStatus>}
+        {http != null && <span className="asb-num">HTTP&nbsp;{http}</span>}
       </span>,
     };
   });

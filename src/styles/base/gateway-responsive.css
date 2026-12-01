@@ -6,8 +6,6 @@
   .asb-gateway-node > .asb-gateway-device { grid-column: 2; grid-row: 1 / span 4; align-self: center; }
   .asb-gateway-node > :not(.asb-gateway-device) { grid-column: 1; }
   .asb-gateway-node-footer { justify-content: flex-start; }
-  .asb-gateway-map-heading { align-items: flex-start; flex-direction: column; }
-  .asb-gateway-recent-heading { flex-wrap: wrap; }
 }
 
 @container gateway (max-width: 420px) {

@@ -71,13 +71,10 @@ function ConnectionSection({ editor, props }: { editor: CodexEditorState; props:
 function ConversionReview({ editor, busy }: { editor: CodexEditorState; busy: boolean }) {
   const { t } = useI18n();
   if (!editor.conversion) return null;
-  return <SettingsGroup title={t("providers.conversion.summary")}>
-    <div className="asb-editor-section-fields">
-      {!editor.limitsComplete && <p className="asb-field-error" role="status">{t("providers.conversion.limitsRequired")}</p>}
-      <p className="asb-field-help">{t("providers.conversion.capabilitiesRequired")}</p>
-      <Button variant="secondary" disabled={busy || editor.capabilitiesReviewed}
-        onClick={() => editor.setCapabilitiesReviewed(true)}>{t(editor.capabilitiesReviewed ? "providerSetup.reviewed" : "providerSetup.review")}</Button>
-    </div>
+  return <SettingsGroup title={t("providers.conversion.summary")} description={t("providers.conversion.capabilitiesRequired")}
+    actions={<Button variant="secondary" disabled={busy || editor.capabilitiesReviewed}
+      onClick={() => editor.setCapabilitiesReviewed(true)}>{t(editor.capabilitiesReviewed ? "providerSetup.reviewed" : "providerSetup.review")}</Button>}>
+    {!editor.limitsComplete && <p className="asb-field-error" role="status">{t("providers.conversion.limitsRequired")}</p>}
   </SettingsGroup>;
 }
 

@@ -4,6 +4,7 @@ import type { CodexSubagentSettingsEditorState } from "../app/useCodexSubagentSe
 import { useI18n, type TFunction } from "../i18n";
 import { commandErrorText } from "../i18n/errors";
 import { Button } from "./Button";
+import { ClientSettingsCodeButton, codexSubagentSettingsTitle } from "./ClientSettingsCodeDialog";
 import { Input } from "./Input";
 import { RadioOption } from "./RadioOption";
 import { SettingsGroup, SettingsRow } from "./SettingsLayout";
@@ -15,6 +16,7 @@ interface Props {
   busy: boolean;
   onChange: (field: SubagentField, value: SettingValue) => void;
   onRetryLoad: () => void;
+  onViewCode: () => void;
 }
 
 const automatic: SettingValue = { mode: "automatic" };
@@ -84,7 +86,7 @@ function NumberRow({ value, disabled, onChange }: {
       <div className="asb-segments" role="radiogroup" aria-label={t("codex.subagentPanel.concurrentModeAria")}>
         <RadioOption name={name} checked={!custom} disabled={disabled} label={t("codex.subagent.auto")}
           onChange={() => change(automatic)} />
-        <RadioOption name={name} checked={custom} disabled={disabled} label={t("codex.subagentPanel.specifyValue")}
+        <RadioOption name={name} checked={custom} disabled={disabled} label={t("clientConfig.settings.customValue")}
           onChange={() => change(explicit(current))} />
       </div>
       {custom && <div className="asb-subagent-input">
@@ -96,12 +98,17 @@ function NumberRow({ value, disabled, onChange }: {
   );
 }
 
-export function CodexSubagentSettingsPanel({ editorState: state, busy, onChange, onRetryLoad }: Props) {
+export function CodexSubagentSettingsPanel({ editorState: state, busy, onChange, onRetryLoad, onViewCode }: Props) {
   const { t } = useI18n();
-  const title = t("codex.subagentPanel.title");
-  if (state.phase === "idle" || state.phase === "loading") {
+  const title = t(codexSubagentSettingsTitle);
+  const loading = state.phase === "idle" || state.phase === "loading";
+  const group = {
+    title,
+    titleAction: <ClientSettingsCodeButton groupTitle={title} onClick={onViewCode} disabled={loading} />,
+  };
+  if (loading) {
     return (
-      <SettingsGroup title={title}>
+      <SettingsGroup {...group}>
         <div className="asb-settings-skeleton" role="status" aria-label={t("codex.loading")}>
           <div className="asb-skeleton" />
           <div className="asb-skeleton" />
@@ -113,7 +120,7 @@ export function CodexSubagentSettingsPanel({ editorState: state, busy, onChange,
   if (state.phase === "loadError" || !state.snapshot || !state.draft) {
     const error = state.error ? commandErrorText(state.error, t) : t("codex.subagentPanel.configUnavailable");
     return (
-      <SettingsGroup title={title}>
+      <SettingsGroup {...group}>
         <div className="asb-empty" role="alert">
           <p>{t("codex.subagentPanel.loadError", { error })}</p>
           <Button variant="secondary" disabled={busy} onClick={onRetryLoad}>{t("codex.subagentPanel.retryLoad")}</Button>
@@ -123,7 +130,7 @@ export function CodexSubagentSettingsPanel({ editorState: state, busy, onChange,
   }
   const issue = draftIssue(state.draft, t);
   return (
-    <SettingsGroup title={title} description={t("codex.subagentPanel.defaultsHelp")}>
+    <SettingsGroup {...group} description={t("codex.subagentPanel.defaultsHelp")}>
       <BooleanRow label={t("codex.subagentPanel.enabledLabel")} description={t("codex.subagentPanel.enabledDetail")}
         field="enabled" value={state.draft.enabled} disabled={busy} onChange={onChange} />
       <NumberRow value={state.draft.maxConcurrentThreadsPerSession} disabled={busy} onChange={onChange} />

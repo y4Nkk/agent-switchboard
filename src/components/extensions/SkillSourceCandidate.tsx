@@ -7,7 +7,7 @@ import { clientName } from "../../lib/client-name";
 import { Button } from "../Button";
 import { Tooltip } from "../Tooltip";
 import { CheckIcon, FolderOpenIcon } from "../icons";
-import { ExtensionMarketResult } from "./ExtensionMarket";
+import { ExtensionCard } from "./ExtensionCard";
 import { skillCandidateHost, sourceErrorMessage, type SkillSourceKind, type SkillSourceRow } from "./skill-source-model";
 import type { SkillSourceState } from "./useSkillSource";
 
@@ -49,8 +49,8 @@ export function SkillSourceCandidate({ row, installed, imports, source, busy, in
     : rejected ? t("extensions.sources.uninstallable") : source === "directory"
       ? t("extensions.registry.installSkillFor", { clients }) : t("extensions.sources.install");
   return (
-    <ExtensionMarketResult title={candidate.name} description={candidate.description ?? undefined}
-      origin={<Tooltip asChild label={row.label}>
+    <ExtensionCard title={candidate.name} description={candidate.description}
+      metadata={<Tooltip asChild label={row.label}>
         <p className="asb-skill-source-origin">
           {source === "catalog" || source === "directory" ? <FolderGit2 size={14} /> :
             source === "zip" ? <FileArchive size={14} /> : <FolderOpenIcon />}
@@ -61,7 +61,7 @@ export function SkillSourceCandidate({ row, installed, imports, source, busy, in
         <SkillSourceLink url={row.sourceUrl} label={t("extensions.sources.viewSourceAria", { name: candidate.name })} />
         {installed ? <span className="asb-skill-source-installed"><CheckIcon />{t("extensions.sources.installed")}</span>
           : hasOtherVersion ? <span className="asb-scope-note">{t("extensions.registry.useSkillUpdate")}</span>
-          : <Button variant="primary" disabled={busy || imports.busy || rejected}
+          : <Button variant="primary" size="compact" disabled={busy || imports.busy || rejected}
             onClick={() => void imports.install(candidate)} aria-label={`${label} ${candidate.name}`}>
             {installing ? <LoaderCircle size={16} className="asb-skill-source-spinner" /> : <Download size={16} />}
             {label}
@@ -76,6 +76,6 @@ export function SkillSourceCandidate({ row, installed, imports, source, busy, in
       {rejected && <ul className="asb-skill-source-diagnostics" aria-label={t("extensions.sources.diagnosticsAria", { name: candidate.name })}>
         {candidate.diagnostics.map((message, index) => <li key={index}>{sourceErrorMessage(message, t("extensions.sources.invalidManifest"))}</li>)}
       </ul>}
-    </ExtensionMarketResult>
+    </ExtensionCard>
   );
 }

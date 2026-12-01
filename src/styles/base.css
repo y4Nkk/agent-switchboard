@@ -39,6 +39,7 @@
 @import "./base/forms.css";
 @import "./base/tooltip-feedback.css";
 @import "./base/usage-workspace.css";
+@import "./base/service-status.css";
 @import "./base/consumption.css";
 @import "./base/resource-usage.css";
 @import "./base/tables-backups.css";
@@ -72,17 +73,30 @@
   min-width: 0;
 }
 
-/* Detent segments: shared-base pill row in the client-tab language. */
-.asb-segments {
+/* Radio segments and tabs share the same single-line rail. */
+.asb-segments,
+.asb-tabs {
   display: inline-flex;
   align-items: center;
-  /* An explicit inline size prevents flex/grid placement from stretching the rail. */
   inline-size: fit-content;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   gap: var(--asb-space-hairline);
   padding: var(--asb-space-concentric);
+  overflow: auto hidden;
+  scrollbar-width: thin;
   border: 1px solid var(--asb-hairline);
   border-radius: var(--asb-radius);
+}
+
+.asb-segments {
   background: var(--asb-code-bg);
+}
+
+.asb-seg-opt,
+.asb-tab {
+  flex: none;
+  white-space: nowrap;
 }
 
 .asb-seg-opt {
@@ -111,7 +125,7 @@
 
 .asb-seg-opt:has(input:focus-visible) {
   outline: 2px solid var(--asb-action);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 /* The selected segment stays flush with its rail: a surface step plus a

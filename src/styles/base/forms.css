@@ -308,13 +308,6 @@
   padding-inline: var(--asb-space-4);
 }
 
-.asb-editor-action-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--asb-space-2);
-}
-
 @media (max-width: 580px) {
   .asb-editor-section {
     padding: var(--asb-space-3);

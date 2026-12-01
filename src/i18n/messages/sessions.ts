@@ -4,6 +4,7 @@ import type { MessageEntry } from "../types";
  * "sessions." and must never collide with another domain file. */
 export const messages = {
   "sessions.sources.title": ["Claude 会话来源", "Claude session sources"],
+  "sessions.sources.directories": ["来源目录", "Source directories"],
   "sessions.sources.add": ["接入其他目录", "Connect another folder"],
   "sessions.sources.note": ["会话按本机项目保留，独立于账号。可选择其他账号原先使用的 Claude 配置目录（包含 projects 子目录）。停止读取来源不会删除已保留的会话。", "Sessions stay with local projects across account switches. Choose another account’s Claude configuration folder containing projects. Disconnecting a source keeps its saved sessions."],
   "sessions.sources.busy": ["正在读取并保留会话…", "Reading and preserving sessions…"],
@@ -32,6 +33,7 @@ export const messages = {
   "sessions.projects.none": ["未归属项目", "No project"],
   "sessions.projects.openHint": ["进入项目：{dir}", "Open project: {dir}"],
   "sessions.organize.heading": ["整理会话", "Organize session"],
+  "sessions.organize.details": ["别名与标签", "Alias and tags"],
   "sessions.organize.note": ["别名、置顶和标签仅保存在本机，不修改客户端会话。", "Aliases, pins, and tags stay on this device; the original session is unchanged."],
   "sessions.organize.alias": ["本地别名", "Local alias"],
   "sessions.organize.original": ["原标题：{title}", "Original title: {title}"],
@@ -173,6 +175,8 @@ export const messages = {
 
   "sessions.archive.title": ["已归档", "Archived"],
   "sessions.range.title": ["按日期处理", "Process by date"],
+  "sessions.operation.scope": ["操作范围", "Operation scope"],
+  "sessions.range.dates": ["日期范围", "Date range"],
   "sessions.range.scope": ["{client} · {state} · 全部项目（不受搜索、标签或分页限制）", "{client} · {state} · All projects (independent of search, tags, and pagination)"],
   "sessions.range.action": ["处理方式", "Action"],
   "sessions.range.archive": ["归档会话", "Archive sessions"],

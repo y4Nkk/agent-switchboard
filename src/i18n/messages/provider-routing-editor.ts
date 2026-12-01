@@ -3,7 +3,7 @@ export const messages = {
   "providerEditor.sections": ["供应商编辑分区", "Provider editor sections"],
   "providerEditor.section.connection": ["连接设置", "Connection"],
   "providerEditor.section.models": ["模型与路由", "Models & routing"],
-  "providerEditor.section.parameters": ["运行参数", "Runtime parameters"],
+  "providerEditor.section.parameters": ["运行参数", "Parameters"],
   "providerEditor.selfTarget": ["本供应商 · {name}", "This provider · {name}"],
   "providerEditor.routingTitle": ["配置模型去向", "Configure model destinations"],
   "providerEditor.resetPurposes": ["恢复用途自动路由", "Restore automatic purpose routing"],

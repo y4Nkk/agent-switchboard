@@ -21,6 +21,8 @@ import { ResourceUsagePage } from "../pages/ResourceUsagePage";
 import { useResourceUsage } from "../pages/use-resource-usage";
 import { useModelUsageReport } from "../pages/use-model-usage-report";
 import { useRequestUsage } from "../pages/use-request-usage";
+import { OpenAIServiceStatusPage } from "../pages/OpenAIServiceStatusPage";
+import { useOpenAIServiceStatus } from "../pages/use-openai-service-status";
 import { UsageWorkspaceHeader } from "./UsageWorkspaceHeader";
 import { useOnReturnToRoot } from "./PageRoot";
 import { useUsageOpenTiming } from "./usage-open-timing";
@@ -92,10 +94,13 @@ export function UsageWorkspace({ active, section, onSectionChange, probe, claude
   const quotaRead = useProviderQuotaRead(quotaActive, quotaProfiles);
   const officialReset = useCodexOfficialReset(quotaActive);
   const resetSignal = useCodexResetSignal(quotaActive);
+  const serviceStatusActive = visible && section === "serviceStatus";
+  const serviceStatus = useOpenAIServiceStatus(serviceStatusActive);
   const hasData: Record<UsageSection, boolean> = {
     consumption: usage.read !== null,
     requestPerformance: performance.report !== null,
     quota: quotaRead.ready && (!officialReset.cacheLoading || !resetSignal.runway.cacheLoading || !resetSignal.hub.cacheLoading),
+    serviceStatus: serviceStatus.summary.snapshot !== null,
     resources: resources.read !== null,
     radar: probe.questions !== null && probe.synchronized,
   };
@@ -104,7 +109,7 @@ export function UsageWorkspace({ active, section, onSectionChange, probe, claude
     <section className="asb-page-stack" aria-label={t("usage.workspace.aria")}>
       <div hidden={showHistory}>
         <UsageWorkspaceHeader id={id} section={section} onSectionChange={onSectionChange}
-          usage={usage} consumptionActive={consumptionActive}
+          usage={usage} consumptionActive={consumptionActive} serviceStatus={serviceStatus}
           onOpenHistory={() => { setHistoryOpened(true); setHistoryOpen(true); }} />
         <UsagePanel id={id} section="consumption" selected={section} active={active}>
           {consumptionActive && <UsagePage usage={usage} range={range} onRangeChange={setRange} />}
@@ -118,6 +123,9 @@ export function UsageWorkspace({ active, section, onSectionChange, probe, claude
             <ProviderQuotaOverview profiles={quotaProfiles} quota={quotaRead} refresh={providerQuota} />
             <CodexOfficialResetPanel read={officialReset} />
           </div>}
+        </UsagePanel>
+        <UsagePanel id={id} section="serviceStatus" selected={section} active={active}>
+          {serviceStatusActive && <OpenAIServiceStatusPage status={serviceStatus} />}
         </UsagePanel>
         <UsagePanel id={id} section="radar" selected={section} active={active && !showHistory}>
           {(section === "radar" || radarOpened) && <CodexProbePanel probe={probe} form={form}

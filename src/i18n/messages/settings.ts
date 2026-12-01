@@ -12,7 +12,6 @@ export const messages = {
   "settings.loadFailedDetail": ["原始偏好已保留，请查看具体原因后重新读取", "Original preferences are retained. Review the cause before reloading"],
   "settings.retry": ["重试", "Retry"],
 
-  "settings.about.tagline": ["Codex 与 Claude Code 的本地配置控制台。", "A local configuration console for Codex and Claude Code."],
 
   "settings.group.appearance": ["外观", "Appearance"],
   "settings.appearance.theme": ["界面主题", "Theme"],
@@ -46,7 +45,7 @@ export const messages = {
 
   "settings.language": ["界面语言", "Interface language"],
   "settings.language.detail": ["保存后主窗口与托盘立即切换，重启后保持。", "Applies to the main window and tray immediately after saving, and persists across restarts."],
-  "settings.language.system": ["跟随系统", "Follow system"],
+  "settings.language.system": ["跟随系统", "System"],
   "settings.language.zh": ["简体中文", "简体中文"],
   "settings.language.en": ["English", "English"],
 
@@ -57,8 +56,8 @@ export const messages = {
   "settings.window.alwaysOnTop": ["窗口始终置顶", "Always keep the window on top"],
   "settings.window.launchAtLogin": ["开机自动启动", "Launch at login"],
   "settings.window.loginStartupMode": ["启动方式", "Startup mode"],
-  "settings.window.loginStartupMode.showMain": ["显示主界面", "Show main window"],
-  "settings.window.loginStartupMode.hideToTray": ["最小化到托盘", "Minimize to tray"],
+  "settings.window.loginStartupMode.showMain": ["主窗口", "Main window"],
+  "settings.window.loginStartupMode.hideToTray": ["托盘", "To tray"],
   "settings.window.startupPage": ["启动页面", "Startup page"],
   "settings.window.startupPage.detail": ["下次启动生效；「上次访问」仅恢复顶层页面，不含草稿或待确认操作。", "Takes effect next launch; \"Last visited\" restores the top-level page only, not drafts or pending confirmations."],
   "settings.window.startupPage.providers": ["供应商切换", "Providers"],

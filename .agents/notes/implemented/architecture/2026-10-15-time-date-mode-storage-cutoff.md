@@ -16,7 +16,7 @@ Status: implemented
 
 范围边界：本次只迁移存储归档确认这一处日期边界展示。日期选择控件由全局 `DatePicker` 原语拥有（见 [全局日期选择原语](2026-10-15-global-date-picker-primitive.md)），不在本契约内；其余日期边界展示（如雷达按日分组）日后应走 `date` 模式，不再插原始字符串。
 
-同主题笔记审计：`implemented/feature/2026-10-14-tray-usage-alert-refresh.md` 是 `timeLabel` 的消费事实（不受影响）；`implemented/feature/2026-10-14-installer-ring-progress.md` 是进度语义（无关）；无旧笔记持有时间显示契约。
+同主题检索确认 `implemented/feature/2026-10-14-tray-usage-alert-refresh.md` 记录了 `timeLabel` 的消费。时间显示契约由本篇拥有。
 
 ## Alternatives considered
 

@@ -109,7 +109,10 @@ fn ensure_window(app: &AppHandle) -> Result<WebviewWindow, String> {
         .build()
         .map_err(|error| format!("托盘窗口创建失败: {error}"))?;
     #[cfg(target_os = "windows")]
-    apply_window_outline(&window)?;
+    {
+        apply_window_outline(&window)?;
+        let _ = crate::webview_lifecycle::set_tray_render_visibility(&window, false);
+    }
     Ok(window)
 }
 
@@ -321,7 +324,11 @@ fn show(app: &AppHandle) -> Result<(), String> {
     }
     let window = app.get_webview_window(LABEL).ok_or("托盘窗口不可用")?;
     let result = position(app, &window)
-        .and_then(|()| window.show().map_err(|error| error.to_string()))
+        .and_then(|()| {
+            #[cfg(windows)]
+            crate::webview_lifecycle::set_tray_render_visibility(&window, true)?;
+            window.show().map_err(|error| error.to_string())
+        })
         .and_then(|()| window.set_focus().map_err(|error| error.to_string()));
     if let Err(error) = result {
         let _ = hide(app);
@@ -359,6 +366,8 @@ pub fn resize(app: &AppHandle, height: f64) -> Result<(), String> {
 pub fn hide(app: &AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window(LABEL) {
         window.hide().map_err(|error| error.to_string())?;
+        #[cfg(windows)]
+        let _ = crate::webview_lifecycle::set_tray_render_visibility(&window, false);
         if let Err(error) = app.emit_to(LABEL, "tray-hidden", ()) {
             log::warn!("通知托盘窗口清除切换确认失败: {error}");
         }

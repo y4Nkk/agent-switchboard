@@ -3,15 +3,23 @@ import { localizedMessageText } from "../../i18n/errors";
 import { Button } from "../Button";
 import { DiffView } from "../DiffView";
 import { PreviewInspector } from "../PreviewInspector";
+import { SettingsGroup } from "../SettingsLayout";
 import type { ProviderRepairState } from "./use-provider-repair";
 
-export function ProviderRepairPane({ repair }: {
+export function ProviderRepairPane({ repair, canRepair, disabled }: {
   repair: ProviderRepairState;
+  canRepair: boolean;
+  disabled: boolean;
 }) {
   const { t } = useI18n();
   const pending = repair.pending;
-  return <section className="asb-doctor-repair" aria-label={t("doctor.repair")}>
-    <p className="asb-scope-note">{t("doctor.repairNote")}</p>
+  return <SettingsGroup title={t("doctor.repair")} description={t("doctor.repairNote")}
+    actions={!pending && <>
+      <Button variant="secondary" disabled={disabled || !canRepair}
+        onClick={() => void repair.preview("repair")}>{t("doctor.repair")}</Button>
+      {repair.receipt?.canUndo && <Button variant="secondary" disabled={disabled}
+        onClick={() => void repair.preview("undo")}>{t("doctor.undo")}</Button>}
+    </>}>
     {repair.status && <p role="status">{repair.status}</p>}
     {repair.error && <p className="asb-warn-text" role="alert">{repair.error}</p>}
     {repair.warnings.length > 0 && <ul className="asb-warnings">{repair.warnings.map((warning, index) =>
@@ -20,24 +28,17 @@ export function ProviderRepairPane({ repair }: {
     {repair.receipt && !repair.receipt.canUndo && <p className="asb-scope-note">{t("doctor.catalogOnly")}</p>}
     {pending?.kind === "repair" && <PreviewInspector filePreview={pending.preview.file} userConfigModel={null} userConfigWarnings={[]} />}
     {pending?.kind === "undo" && <DiffView changes={pending.preview.changes} label={t("doctor.undo")} />}
-  </section>;
+  </SettingsGroup>;
 }
 
-export function ProviderRepairActions({ repair, canRepair, disabled }: {
-  repair: ProviderRepairState; canRepair: boolean; disabled: boolean;
+export function ProviderRepairConfirmation({ repair, disabled }: {
+  repair: ProviderRepairState; disabled: boolean;
 }) {
   const { t } = useI18n();
   const pending = repair.pending;
-  return <div className="asb-panel-actions">
-      {pending ? <>
-        <Button variant="secondary" disabled={disabled} onClick={() => void repair.cancel()}>{t("doctor.cancelPreview")}</Button>
-        <Button variant="primary" disabled={disabled} onClick={() => void repair.confirm()}>
-          {t(pending.kind === "repair" ? "doctor.confirmRepair" : "doctor.confirmUndo")}</Button>
-      </> : <>
-        <Button variant="secondary" disabled={disabled || !canRepair}
-          onClick={() => void repair.preview("repair")}>{t("doctor.repair")}</Button>
-        {repair.receipt?.canUndo && <Button variant="secondary" disabled={disabled}
-          onClick={() => void repair.preview("undo")}>{t("doctor.undo")}</Button>}
-      </>}
-    </div>;
+  return pending && <>
+    <Button variant="secondary" disabled={disabled} onClick={() => void repair.cancel()}>{t("doctor.cancelPreview")}</Button>
+    <Button variant="primary" disabled={disabled} onClick={() => void repair.confirm()}>
+      {t(pending.kind === "repair" ? "doctor.confirmRepair" : "doctor.confirmUndo")}</Button>
+  </>;
 }

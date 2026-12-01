@@ -110,6 +110,9 @@ fn observe_client_file(
         }
         Err(error) if error.kind() == ErrorKind::NotFound => {
             status.client_settings = Some(asb_core::ownership::default_client_settings(kind));
+            if kind == AppKind::Codex {
+                status.codex_permission_profile = Some(adapter::codex::PermissionProfileStatus::default());
+            }
             return Ok(status);
         }
         Err(_) => {

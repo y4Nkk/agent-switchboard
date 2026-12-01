@@ -95,7 +95,7 @@ export const messages = {
 	"importDiscovery.toast.importedProvider": ["已导入供应商「{name}」", "Imported provider \"{name}\""],
 
 	// Extension discovery panel and scan toolbar (DiscoverPanel).
-	"importDiscovery.panel.aria": ["扫描已有扩展", "Scan existing extensions"],
+	"importDiscovery.scan.title": ["本机扫描", "Local scan"],
 	"importDiscovery.scan.scanning": ["正在扫描…", "Scanning…"],
 	"importDiscovery.scan.stale": ["上次扫描失败，结果未更新", "Last scan failed; results were not refreshed"],
 	"importDiscovery.scan.scannedAt": ["扫描于 {time}", "Scanned at {time}"],

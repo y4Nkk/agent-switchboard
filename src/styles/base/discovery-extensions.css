@@ -119,26 +119,7 @@
   color: var(--asb-danger);
 }
 
-/* Native imports are a selection list, not an administration table. */
-.asb-ext-import {
-  display: flex;
-  flex-direction: column;
-  gap: var(--asb-space-3);
-  min-height: 0;
-  padding: var(--asb-space-4);
-  border: 1px solid var(--asb-hairline);
-  border-radius: var(--asb-radius);
-  background: var(--asb-content);
-}
-
-.asb-ext-import-scan {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--asb-space-2);
-  padding-bottom: var(--asb-space-3);
-}
-/* The import shell is the only box; list rows separate by hairlines alone. */
+/* Native import candidates remain in the full-width selection list. */
 .asb-ext-import-list {
   margin: 0;
   padding: 0;
@@ -150,7 +131,7 @@
   gap: var(--asb-space-3);
   padding: var(--asb-space-1) var(--asb-space-3);
 }
-.asb-ext-import-row:last-child { border-bottom: 0; }
+.asb-ext-import-row + .asb-ext-import-row { border-block-start: 1px solid var(--asb-hairline); }
 .asb-ext-import-row:hover { background: var(--asb-content-muted); }
 .asb-ext-import-identity { flex: 1; min-width: 0; }
 .asb-ext-import-identity .asb-checkbox { font: var(--asb-text-label); font-weight: 600; overflow-wrap: anywhere; }

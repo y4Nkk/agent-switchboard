@@ -62,8 +62,6 @@ export function DiagnosticsPage(props: DiagnosticsPageProps) {
   const logs = useRuntimeLogs(visible && section === "logs", leaving);
   return (
     <section className="asb-diagnostics" aria-label={t("backup.diagnostics.aria")}>
-      {/* 设置内容区的子页：模块级 h3 标题独占第一行；第二行是分类页签与
-      页签级动作，视图控制行只挂当前页签自己的控制项。 */}
       <ModuleHeader
         title={t("backup.diagnostics.title")}
         primary={
@@ -72,9 +70,6 @@ export function DiagnosticsPage(props: DiagnosticsPageProps) {
         }
         primaryActions={section === "configuration" ? (
           <Button variant="secondary" disabled={busy} onClick={props.onRefresh}>{t("backup.diagnostics.refreshStatus")}</Button>
-        ) : undefined}
-        secondary={section === "logs" ? (
-          <LogControls logs={logs} logLevel={props.logLevel} onLogLevelChange={props.onLogLevelChange} busy={busy} />
         ) : undefined}
       />
       <div id="diagnostics-configuration-panel" role="tabpanel" aria-labelledby="diagnostics-configuration-tab" hidden={section !== "configuration"}>
@@ -88,7 +83,9 @@ export function DiagnosticsPage(props: DiagnosticsPageProps) {
       </div>
       <div id="diagnostics-logs-panel" role="tabpanel" aria-labelledby="diagnostics-logs-tab" hidden={section !== "logs"}>
         <PageErrorBoundary active={active && section === "logs"}>
-          {logsOpened && <LogsPage logs={logs} />}
+          {logsOpened && <LogsPage logs={logs} actions={
+            <LogControls logs={logs} logLevel={props.logLevel} onLogLevelChange={props.onLogLevelChange} busy={busy} />
+          } />}
         </PageErrorBoundary>
       </div>
     </section>

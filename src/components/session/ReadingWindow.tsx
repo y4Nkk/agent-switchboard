@@ -21,6 +21,12 @@ interface ReadingJump {
   afterContent?: "start" | "match";
 }
 
+export function sessionReadingViewport(node: HTMLElement | null): HTMLElement | null {
+  const transcript = node?.closest<HTMLElement>(".asb-session-transcript > .asb-scroll-viewport");
+  if (!transcript || getComputedStyle(transcript).overflowY !== "visible") return transcript ?? null;
+  return transcript.closest(".asb-session-detail")?.querySelector<HTMLElement>(":scope > .asb-scroll-viewport") ?? transcript;
+}
+
 function blockAt(count: number, offsetAt: (index: number) => number, position: number): number {
   let start = 0;
   let end = count;
@@ -59,11 +65,19 @@ function useWindowRange({ count, position, jump }: Props, offsets: Float64Array)
   const initialized = useRef(false);
   useLayoutEffect(() => {
     const root = host.current;
-    const view = root?.closest<HTMLElement>(".asb-session-transcript > .asb-scroll-viewport");
-    if (!view || !root || count === 0) return;
+    const initialView = sessionReadingViewport(root);
+    if (!initialView || !root || count === 0) return;
+    let view = initialView;
+    const section = view.closest<HTMLElement>(".asb-session-detail") ?? view;
     let frame = 0;
     const relativeTop = () => view.getBoundingClientRect().top - root.getBoundingClientRect().top;
     const sync = () => {
+      const nextView = sessionReadingViewport(root);
+      if (nextView && nextView !== view) {
+        size.unobserve(view);
+        view = nextView;
+        size.observe(view);
+      }
       if (jump?.afterContent && jump !== applied.current) {
         if (!seekLoadedBlock(root, view, Math.min(count - 1, jump.index), jump.afterContent)) return;
         applied.current = jump;
@@ -90,20 +104,21 @@ function useWindowRange({ count, position, jump }: Props, offsets: Float64Array)
     };
     const content = jump?.afterContent && jump !== applied.current ? new MutationObserver(schedule) : null;
     content?.observe(root, { subtree: true, attributes: true, attributeFilter: ["aria-busy"], childList: true });
+    const size = new ResizeObserver(schedule);
     if (!jump?.afterContent && (!initialized.current || (jump && jump !== applied.current))) {
       const index = Math.min(count - 1, Math.max(0, jump?.index ?? position?.current.index ?? 0));
       const inset = jump ? 0 : Math.max(0, Math.min(position?.current.inset ?? 0, offsets[index + 1] - offsets[index] - 1));
-      if (jump || position) view.scrollTop += offsets[index] + inset - relativeTop();
+      if (jump || (position && (index > 0 || inset > 0))) view.scrollTop += offsets[index] + inset - relativeTop();
       applied.current = jump ?? null;
       initialized.current = true;
     }
     if (content) schedule(); else sync();
-    view.addEventListener("scroll", schedule, { passive: true });
-    const size = new ResizeObserver(schedule);
+    const onScroll = (event: Event) => { if (event.target === view) schedule(); };
+    section.addEventListener("scroll", onScroll, { capture: true, passive: true });
     size.observe(view);
     size.observe(root);
     return () => {
-      view.removeEventListener("scroll", schedule);
+      section.removeEventListener("scroll", onScroll, true);
       size.disconnect();
       content?.disconnect();
       if (frame) window.cancelAnimationFrame(frame);

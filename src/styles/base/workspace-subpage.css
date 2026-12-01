@@ -1,12 +1,5 @@
-/* Only a visible subpage takes over from the main workspace viewport. */
-.asb-main > .asb-scroll-viewport:has(.asb-subpage-route:not([hidden], [hidden] *)) {
-  overflow: clip;
-}
-
 .asb-page-stack:has(.asb-subpage-route:not([hidden], [hidden] *)) {
-  flex: 1;
   gap: 0;
-  min-height: 0;
 }
 
 .asb-subpage-route {
@@ -27,7 +20,7 @@
 .asb-workspace-subpage > .asb-workspace-header {
   grid-row: 1;
   gap: var(--asb-space-1);
-  margin: 0 var(--asb-space-unit);
+  margin: var(--asb-space-4) var(--asb-space-4) 0;
 }
 
 .asb-subpage-scroll {
@@ -35,14 +28,27 @@
 }
 
 .asb-subpage-scroll > .asb-scroll-viewport {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  gap: var(--asb-space-3);
-  padding: var(--asb-space-1) var(--asb-space-unit);
+  padding: var(--asb-space-4) var(--asb-space-unit);
 }
 
-.asb-subpage-scroll > .asb-scroll-viewport > .asb-workspace-header {
+.asb-workspace-subpage > .asb-workspace-header + .asb-subpage-scroll > .asb-scroll-viewport {
+  padding-block: var(--asb-space-1);
+}
+
+.asb-subpage-scroll[data-floating-actions] > .asb-scroll-viewport {
+  padding-block-start: var(--asb-space-4);
+  scrollbar-gutter: stable;
+}
+
+.asb-subpage-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--asb-space-3);
+  min-width: 0;
+  padding-inline: calc(var(--asb-space-4) - var(--asb-space-unit));
+}
+
+.asb-subpage-content > .asb-workspace-header {
   gap: var(--asb-space-2);
   margin: 0;
 }
@@ -59,7 +65,7 @@
   justify-content: flex-end;
   gap: var(--asb-space-1) var(--asb-space-2);
   min-width: 0;
-  padding: var(--asb-space-1) var(--asb-space-unit) 0;
+  padding: var(--asb-space-1) var(--asb-space-4) var(--asb-space-4);
 }
 
 @media (max-width: 580px) {

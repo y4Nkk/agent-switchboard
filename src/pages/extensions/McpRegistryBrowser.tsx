@@ -3,7 +3,8 @@ import { searchMcpRegistry, type McpRegistryEntry, type McpRegistryPage } from "
 import { Button } from "../../components/Button";
 import { SearchInput } from "../../components/SearchInput";
 import { ExtensionLoading } from "../../components/extensions/ExtensionLoading";
-import { ExtensionMarket, ExtensionMarketResult, ExtensionMarketSearch } from "../../components/extensions/ExtensionMarket";
+import { ExtensionCard } from "../../components/extensions/ExtensionCard";
+import { ExtensionMarket, ExtensionMarketSearch } from "../../components/extensions/ExtensionMarket";
 import { SkillSourceLink } from "../../components/extensions/SkillSourceCandidate";
 import { useSkillSourceRequests } from "../../components/extensions/useSkillSourceRequests";
 import { SearchIcon } from "../../components/icons";
@@ -19,18 +20,18 @@ function RegistryEntry({ entry, workspace: w }: { entry: McpRegistryEntry; works
   const label = entry.title ?? entry.name;
   const version = t("extensions.registry.version", { version: entry.version });
   const origin = label === entry.name ? version : `${entry.name} · ${version}`;
-  return <ExtensionMarketResult title={label} description={entry.description}
-    origin={<p className="asb-skill-source-origin"><span>{origin}</span></p>}
+  return <ExtensionCard title={label} description={entry.description}
+    metadata={<p className="asb-skill-source-origin"><span>{origin}</span></p>}
     actions={<>
       <SkillSourceLink url={entry.docs} label={t("extensions.registry.docs", { name: label })} />
       {saved ? <span className="asb-scope-note">{t("extensions.registry.saved", { version: saved.mcpMetadata?.registry?.version ?? "" })}</span>
-        : source ? <Button variant="primary" disabled={w.writeBlocked}
+        : source ? <Button variant="primary" size="compact" disabled={w.writeBlocked}
           aria-label={t("extensions.registry.configureAria", { name: label })}
           onClick={() => w.nav.setDialog({ type: "newMcp", registryEntry: { ...entry, source } })}>{t("extensions.registry.configure")}</Button>
         : <span className="asb-scope-note">{t("extensions.registry.manualConfig")}</span>}
     </>}>
     {source && <p className="asb-skill-source-origin"><span>{t("mcp.transport.http")} · <code>{source.endpoint}</code></span></p>}
-  </ExtensionMarketResult>;
+  </ExtensionCard>;
 }
 
 export function McpRegistryBrowser({ workspace: w, active }: { workspace: ExtensionWorkspace; active: boolean }) {
@@ -63,14 +64,14 @@ export function McpRegistryBrowser({ workspace: w, active }: { workspace: Extens
     </ExtensionMarketSearch>
   }>
     {request.error && <p className="asb-warn-text" role="alert">{request.error}</p>}
-    {loading && !page && <ExtensionLoading />}
+    {loading && !page && <ExtensionLoading cards />}
     {!page && !loading && !request.error && <div className="asb-skill-source-empty" role="status">
       <SearchIcon /><p>{t("extensions.registry.notSearched")}</p>
     </div>}
     {page && <section aria-label={t("extensions.registry.results")} aria-busy={loading}>
       {page.items.length > 0 ? <>
         <p className="asb-skill-source-count asb-num" role="status">{t("extensions.registry.loadedCount", { count: page.items.length })}</p>
-        <ul className="asb-ext-market-list">
+        <ul className="asb-ext-card-grid" role="list">
           {page.items.map((entry) => <RegistryEntry key={entry.name} entry={entry} workspace={w} />)}
         </ul>
       </> : <div className="asb-skill-source-empty" role="status"><p>{t("extensions.registry.noMatches")}</p></div>}

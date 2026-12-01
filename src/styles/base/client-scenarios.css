@@ -187,12 +187,17 @@
 
 .asb-plan-card-title {
   display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--asb-space-1) var(--asb-space-2);
+  gap: var(--asb-space-2);
   min-width: 0;
   padding-inline-end: var(--asb-space-3);
+}
+
+/* Keep the tooltip target above the card-wide label hit area. */
+.asb-plan-card-title > .asb-status-dot {
+  position: relative;
+  z-index: 1;
 }
 
 .asb-plan-card-name {

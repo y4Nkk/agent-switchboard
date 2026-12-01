@@ -12,7 +12,7 @@ export function CodexModelMapping({ editor, busy }: { editor: CodexEditorState; 
   const update = (index: number, patch: Partial<(typeof draft.modelRoutes)[number]>) => setDraft((current) => ({ ...current,
     modelRoutes: current.modelRoutes.map((route, row) => row === index ? { ...route, ...patch } : route),
   }));
-  return <SettingsGroup title={t("providerSetup.mapping")} description={t("codex.model.mappingNote")} surface="plain" actions={
+  return <SettingsGroup title={t("providerSetup.mapping")} description={t("codex.model.mappingNote")} actions={
       <Button variant="ghost" size="compact" disabled={busy || !draft.catalog.length} onClick={() => setDraft((current) => ({ ...current,
         modelRoutes: [...current.modelRoutes, { clientModel: current.catalog[0].id, upstreamModel: "" }],
       }))}>{t("codex.model.mappingAdd")}</Button>

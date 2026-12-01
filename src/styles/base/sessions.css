@@ -1,20 +1,3 @@
-/* Session manager — a restrained master/detail workspace. The list stays
-   compact and operational; transcript entries render as GitHub-flavored
-   markdown inside side-aligned chat bubbles (user right, other roles left).
-   The panel fills the main area and every long region scrolls inside the
-   module, never the page. */
-.asb-panel:has(.asb-sessions) {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
-.asb-main:has(> .asb-scroll-viewport > .asb-panel:not([hidden]) .asb-sessions) > .asb-scroll-viewport {
-  min-height: 0;
-  overflow-y: hidden;
-}
-
 .asb-sessions {
   container: sessions / inline-size;
   display: flex;
@@ -23,6 +6,7 @@
   flex: 1;
   min-width: 0;
   min-height: 0;
+  padding-block: var(--asb-space-4);
 }
 
 /* The navigation row owns client selection and page actions. Project,
@@ -31,35 +15,34 @@
   flex: none;
 }
 
-/* The outer .asb-panel owns the base surface; the list reads as its own
-   rounded muted module inside it, so the master/detail split needs no
-   structural divider and the detail sits directly on the panel surface. */
+.asb-sessions > :is(.asb-workspace-header, .asb-session-bookmark-error, .asb-warn-text, .asb-scope-note) {
+  margin-inline: var(--asb-space-4);
+}
+
 .asb-session-layout {
+  --asb-session-pane-inset: var(--asb-space-3);
   display: grid;
   grid-template-columns: 320px minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   flex: 1;
   min-height: 0;
+  margin-inline-start: var(--asb-space-4);
 }
 
 .asb-session-list,
 .asb-session-detail {
   min-width: 0;
   min-height: 0;
-  padding: var(--asb-space-3);
+  padding-block: var(--asb-session-pane-inset);
 }
 
-.asb-session-detail { container: transcript / inline-size; }
+.asb-session-detail {
+  container: transcript / inline-size;
+  padding-inline-start: var(--asb-session-pane-inset);
+}
 
 .asb-session-sources { list-style: none; margin: 0; padding: 0; }
-.asb-session-sources > li {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--asb-space-3);
-  padding-block: var(--asb-space-3);
-}
-.asb-session-sources > li > div { min-width: 0; overflow-wrap: anywhere; }
+.asb-session-sources > li { border-block-start: 1px solid var(--asb-hairline); }
 
 .asb-session-list {
   display: flex;
@@ -68,6 +51,8 @@
   border-radius: var(--asb-radius-group);
   background: var(--asb-content-muted);
 }
+
+.asb-session-list > :not(.asb-session-items) { margin-inline: var(--asb-session-pane-inset); }
 
 .asb-session-list-heading,
 .asb-session-item-title,
@@ -104,6 +89,7 @@
   flex-direction: column;
   gap: var(--asb-space-1);
   min-height: 0;
+  padding-inline: var(--asb-session-pane-inset);
 }
 
 .asb-session-item {
@@ -156,10 +142,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--asb-space-3);
+  scrollbar-gutter: auto;
 }
 
-.asb-session-detail > .asb-scroll-viewport > :not(.asb-session-body) {
+.asb-session-detail > .asb-scroll-viewport > :not(.asb-session-body, .asb-session-transcript) {
   flex: none;
+  margin-inline-end: var(--asb-space-4);
 }
 
 .asb-session-empty-detail > .asb-scroll-viewport {
@@ -273,6 +261,8 @@
   gap: var(--asb-space-2);
 }
 
+.asb-session-conversation > .asb-session-list-heading { margin-inline-end: var(--asb-space-4); }
+
 .asb-session-toc {
   display: flex;
   flex-direction: column;
@@ -280,7 +270,6 @@
   --asb-session-toc-width: 248px;
   width: var(--asb-session-toc-width);
   min-height: 0;
-  padding-left: var(--asb-space-3);
 }
 
 .asb-session-toc-heading {
@@ -352,8 +341,10 @@
   flex-direction: column;
   gap: var(--asb-space-2);
   min-height: 0;
-  padding-right: var(--asb-space-1);
+  padding-inline-end: var(--asb-space-4);
 }
+
+.asb-session-transcript > .asb-scroll-viewport > .asb-collapsible { flex: none; }
 
 .asb-session-message-batch {
   display: flex;
@@ -465,12 +456,14 @@
 
 /* Adapt to the actual workspace width, including expanded navigation and zoom. */
 @container sessions (max-width: 68rem) {
-  .asb-session-layout { grid-template-columns: minmax(12rem, .7fr) minmax(0, 1.3fr); }
-  .asb-session-list, .asb-session-detail { padding: var(--asb-space-2); }
+  .asb-session-layout {
+    --asb-session-pane-inset: var(--asb-space-2);
+    grid-template-columns: minmax(12rem, .7fr) minmax(0, 1.3fr);
+  }
 }
 @container transcript (max-width: 42rem) {
   .asb-session-body { flex-direction: column; }
-  .asb-session-toc { order: -1; width: 100%; max-height: 8rem; padding-left: 0; flex: none; }
+  .asb-session-toc { width: 100%; max-height: 8rem; padding-inline-end: var(--asb-space-4); flex: none; }
   .asb-session-toc-items > .asb-scroll-viewport { flex-direction: row; gap: var(--asb-space-1); }
   .asb-session-toc-items > .asb-scroll-viewport > .asb-btn { flex: 0 0 12rem; }
 }

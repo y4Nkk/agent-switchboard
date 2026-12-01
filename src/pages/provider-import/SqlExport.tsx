@@ -3,7 +3,7 @@ import { exportProvidersSql, type ProviderSqlExport } from "../../api/discovery"
 import { pickDirectory, type CommandError } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
-import { ModuleHeader } from "../../components/WorkspaceHeader";
+import { SettingsGroup, SettingsRow } from "../../components/SettingsLayout";
 import { toast, toastMessage } from "../../components/use-toast";
 import { useI18n } from "../../i18n";
 
@@ -84,7 +84,6 @@ export function SqlExport({ busy, onError }: SqlExportProps) {
   };
   return (
     <>
-      <ModuleHeader title={t("importDiscovery.tab.sqlExport")} />
       <form
         className="asb-form"
         onSubmit={(event) => {
@@ -92,27 +91,19 @@ export function SqlExport({ busy, onError }: SqlExportProps) {
           void submit();
         }}
       >
-        <p className="asb-scope-note">
-          {t("importDiscovery.export.note")}
-        </p>
-        <label className="asb-field">
-          <span>{t("importDiscovery.export.pathLabel")}</span>
-          <Input
-            required
-            placeholder={`D:\\providers\\${DEFAULT_EXPORT_FILE_NAME}`}
-            value={path}
-            disabled={disabled}
-            onChange={(event) => setPath(event.target.value)}
-          />
-        </label>
-        <div className="asb-form-actions">
-          <Button variant="secondary" disabled={disabled} onClick={() => void pickFolder()}>
-            {t("importDiscovery.export.pickFolder")}
-          </Button>
-          <Button type="submit" variant="primary" disabled={disabled || !path.trim()}>
-            {working ? t("importDiscovery.export.working") : t("importDiscovery.export.toFile")}
-          </Button>
-        </div>
+        <SettingsGroup title={t("importDiscovery.tab.sqlExport")} description={t("importDiscovery.export.note")}>
+          <SettingsRow label={t("importDiscovery.export.pathLabel")}
+            field={<Input required aria-label={t("importDiscovery.export.pathLabel")}
+              placeholder={`D:\\providers\\${DEFAULT_EXPORT_FILE_NAME}`} value={path} disabled={disabled}
+              onChange={(event) => setPath(event.target.value)} />}>
+            <Button variant="secondary" disabled={disabled} onClick={() => void pickFolder()}>
+              {t("importDiscovery.export.pickFolder")}
+            </Button>
+            <Button type="submit" variant="primary" disabled={disabled || !path.trim()}>
+              {working ? t("importDiscovery.export.working") : t("importDiscovery.export.toFile")}
+            </Button>
+          </SettingsRow>
+        </SettingsGroup>
       </form>
       {result && <ExportResult result={result} />}
     </>

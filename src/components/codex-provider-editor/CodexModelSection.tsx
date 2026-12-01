@@ -7,7 +7,7 @@ import { catalogModel, providerPreset } from "../../lib/provider-catalog";
 import { Button } from "../Button";
 import { Input } from "../Input";
 import { Select } from "../Select";
-import { SettingsGroup } from "../SettingsLayout";
+import { SettingsGroup, SettingsRow } from "../SettingsLayout";
 import { ToggleChip } from "../ToggleChip";
 import { ModelCatalogCard } from "../provider-editor/ModelCatalogCard";
 import { ModelPickerDialog, type PickerCandidate } from "../provider-editor/ModelPickerDialog";
@@ -121,25 +121,20 @@ export function CodexModelSection({ editor, busy, userConfigModel, userConfigWar
     setDraft((current) => addCatalogModel(current, id));
     setPending("");
   };
-  return <SettingsGroup title={t("providerSetup.catalog")} surface="plain">
-    <div className="asb-editor-section-fields">
-      <div className="asb-provider-model-toolbar">
-        <div className="asb-provider-model-actions">
-          <Button variant="secondary" disabled={busy || connection.modelsBusy || !connection.baseUrl || !!connection.modelsEndpointError}
-            onClick={() => void fetchModels().then((models) => {
-              if (models !== null) setPicking(true);
-            })}>{t("providerEditor.fetchModels")}</Button>
-        </div>
-        <label className="asb-field"><span>{t("providerSetup.addModel")}</span>
-          <Input data-provider-model-entry="" code value={pending} list={listId} disabled={busy}
+  return <SettingsGroup title={t("providerSetup.catalog")} actions={
+    <Button variant="secondary" disabled={busy || connection.modelsBusy || !connection.baseUrl || !!connection.modelsEndpointError}
+      onClick={() => void fetchModels().then((models) => {
+        if (models !== null) setPicking(true);
+      })}>{t("providerEditor.fetchModels")}</Button>
+  }>
+    <SettingsRow label={t("providerSetup.addModel")} field={<>
+          <Input data-provider-model-entry="" aria-label={t("providerSetup.addModel")} code value={pending} list={listId} disabled={busy}
             onChange={(event) => setPending(event.target.value)}
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); add(); } }} />
           <datalist id={listId}>{suggestions.map(([id, name]) => <option key={id} value={id} label={name} />)}</datalist>
-        </label>
-        <div className="asb-provider-model-actions">
-          <Button variant="secondary" disabled={busy || !pending.trim()} onClick={add}>{t("providerSetup.add")}</Button>
-        </div>
-      </div>
+    </>}>
+      <Button variant="secondary" disabled={busy || !pending.trim()} onClick={add}>{t("providerSetup.add")}</Button>
+    </SettingsRow>
       {connection.modelsError && <p className="asb-field-error" role="alert">{connection.modelsError}</p>}
       {connection.modelsEndpointError && <p className="asb-field-help">{connection.modelsEndpointError}</p>}
       {draft.catalog.length ? draft.catalog.map((entry) => <ModelCard key={entry.id} entry={entry} busy={busy}
@@ -150,7 +145,6 @@ export function CodexModelSection({ editor, busy, userConfigModel, userConfigWar
         : <p className="asb-field-help">{t("providerSetup.noModels")}</p>}
       {userConfigModel && <p className="asb-field-help">{t("codex.model.userConfigModel", { model: userConfigModel })}</p>}
       {userConfigWarnings.map((warning) => <p key={warning.key} className="asb-warn-text">{localizedMessageText(warning, t)}</p>)}
-    </div>
     {picking && <ModelPickerDialog title={t("providerSetup.pickerTitle")} candidates={candidates} busy={busy}
       selected={new Set(draft.catalog.map(({ id }) => id))}
       onApply={(ids) => setDraft((current) => applyCatalogModels(current, ids))} onClose={() => setPicking(false)} />}

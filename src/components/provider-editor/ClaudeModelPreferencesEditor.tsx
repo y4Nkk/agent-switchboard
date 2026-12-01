@@ -4,7 +4,7 @@ import { useI18n } from "../../i18n";
 import { catalogText } from "../../i18n/errors";
 import { Button } from "../Button";
 import { Input } from "../Input";
-import { SettingsGroup } from "../SettingsLayout";
+import { SettingsGroup, SettingsRow } from "../SettingsLayout";
 import { RadioOption } from "../RadioOption";
 import { modeledPreferences, object, withModelPreference, type Fragment, type ModelPreference } from "./claude-model-preferences";
 
@@ -36,30 +36,30 @@ function ModelPreferencesRow({ scope, model, preferences, catalog, busy, onChang
         <RadioOption key={option.value} name={`${scope}-${field}`} checked={current === option.value} disabled={busy}
           label={option.label} onChange={() => apply(option.value)} />))}
     </div>;
-  return <div className="asb-model-preferences-fields">
+  return <div className="asb-model-preference-details">
     {(["effortLevel", "maxEffortLevel"] as const).map((key) => {
       const label = t(key === "effortLevel" ? "clientConfig.models.effort" : "clientConfig.models.cap");
-      return <div className="asb-setting-input-row" key={key}>
-        <span>{label}</span>
+      return <SettingsRow label={label} key={key}>
         {rail(key, label, typeof preferences[key] === "string" ? String(preferences[key]) : "inherit",
           (key === "effortLevel" ? catalog.effortOptions : catalog.capOptions)
             .map((option) => ({ value: option.value, label: catalogText(option.label, t) })),
           (value) => onChange(key, value === "inherit" ? undefined : value))}
-      </div>;
+      </SettingsRow>;
     })}
-    <div className="asb-setting-input-row">
-      <span>{t("clientConfig.models.window")}</span>
+    <SettingsRow label={t("clientConfig.models.window")}>
       {rail("autoCompactWindow", t("clientConfig.models.window"),
         window === "auto" ? "auto" : typeof window === "number" ? "custom" : "inherit",
         [{ value: "auto", label: t("clientConfig.models.nativeAuto") },
           { value: "custom", label: t("clientConfig.models.customWindow") }],
         (value) => onChange("autoCompactWindow",
           value === "inherit" ? undefined : value === "auto" ? "auto" : catalog.autoCompactMin))}
-      {typeof window === "number" && <Input code type="number" value={window} min={catalog.autoCompactMin} max={catalog.autoCompactMax}
-        step={1} disabled={busy} aria-label={t("clientConfig.models.windowTokens", { model })}
-        aria-invalid={!Number.isInteger(window) || window < catalog.autoCompactMin || window > catalog.autoCompactMax}
-        onChange={(event) => onChange("autoCompactWindow", Number(event.target.value))} />}
-    </div>
+      {typeof window === "number" && <div className="asb-model-preference-number">
+        <Input code type="number" value={window} min={catalog.autoCompactMin} max={catalog.autoCompactMax}
+          step={1} disabled={busy} aria-label={t("clientConfig.models.windowTokens", { model })}
+          aria-invalid={!Number.isInteger(window) || window < catalog.autoCompactMin || window > catalog.autoCompactMax}
+          onChange={(event) => onChange("autoCompactWindow", Number(event.target.value))} />
+      </div>}
+    </SettingsRow>
   </div>;
 }
 
@@ -76,26 +76,26 @@ export function ClaudeModelPreferencesEditor({ fragment, catalog, busy, onChange
     && Number.isInteger(window) && window >= catalog.autoCompactMin && window <= catalog.autoCompactMax);
   return <SettingsGroup title={t("clientConfig.models.title")}
     description={t("clientConfig.models.help", { min: catalog.autoCompactMin, max: catalog.autoCompactMax })}>
-    {entries.map(([name, preferences]) => <div className="asb-model-preferences-row" key={name}>
-      <code className="asb-model-effort-name">{name}</code>
-      <ModelPreferencesRow scope={`${newScope}-${name}`} model={name} preferences={object(preferences)} catalog={catalog} busy={busy}
-        onChange={(key, value) => onChange(withModelPreference(fragment, name, key, value))} />
-    </div>)}
-    <div className="asb-model-preferences-row">
-      <Input code value={model} disabled={busy} aria-label={t("clientConfig.models.model")}
-        placeholder={t("clientConfig.models.model")} onChange={(event) => setModel(event.target.value)} />
-      <ModelPreferencesRow scope={newScope} model={model || t("clientConfig.models.newModel")} preferences={pending}
+    {entries.map(([name, preferences]) => <SettingsRow key={name} label={<code className="asb-model-effort-name">{name}</code>}
+      details={<ModelPreferencesRow scope={`${newScope}-${name}`} model={name} preferences={object(preferences)} catalog={catalog} busy={busy}
+        onChange={(key, value) => onChange(withModelPreference(fragment, name, key, value))} />} />)}
+    <SettingsRow label={t("clientConfig.models.newModel")}
+      details={<ModelPreferencesRow scope={newScope} model={model || t("clientConfig.models.newModel")} preferences={pending}
         catalog={catalog} busy={busy}
         onChange={(key, value) => setPending((previous) => {
           const next = { ...previous };
           if (value === undefined) delete next[key]; else next[key] = value;
           return next;
-        })} />
+        })} />}>
+      <div className="asb-model-preference-name">
+        <Input code value={model} disabled={busy} aria-label={t("clientConfig.models.model")}
+          placeholder={t("clientConfig.models.model")} onChange={(event) => setModel(event.target.value)} />
+      </div>
       <Button variant="secondary" disabled={busy || !validModel || !validWindow || !Object.keys(pending).length} onClick={() => {
         const next = modeledPreferences.reduce((draft, key) => key in pending
           ? withModelPreference(draft, model, key, pending[key] as string | number) : draft, fragment);
         onChange(next); setModel(""); setPending({});
       }}>{t("clientConfig.models.add")}</Button>
-    </div>
+    </SettingsRow>
   </SettingsGroup>;
 }

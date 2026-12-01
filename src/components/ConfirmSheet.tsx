@@ -12,6 +12,7 @@ interface Props {
   busy?: boolean;
   confirmDisabled?: boolean;
   destructive?: boolean;
+  wide?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -28,12 +29,13 @@ export function ConfirmSheet({
   busy = false,
   confirmDisabled = false,
   destructive = false,
+  wide = false,
   onConfirm,
   onCancel,
 }: Props) {
   const { t } = useI18n();
   return (
-    <AppDialog title={title} busy={busy} narrow onClose={onCancel} footer={
+    <AppDialog title={title} busy={busy} wide={wide} narrow={!wide} onClose={onCancel} footer={
       <>
           <Button autoFocus variant="secondary" disabled={busy} onClick={onCancel}>
             {cancelLabel ?? t("confirm.cancel")}

@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ExtensionListItem } from "../../api/client";
 import { Button } from "../../components/Button";
 import { Input } from "../../components/Input";
 import { AppDialog } from "../../components/AppDialog";
+import { SettingsGroup, SettingsRow } from "../../components/SettingsLayout";
 import { useI18n } from "../../i18n";
 import type { ExtensionWorkspace } from "./useExtensionWorkspace";
 
@@ -15,6 +16,7 @@ export function PortableExportSheet({
 }) {
   const { t } = useI18n();
   const [path, setPath] = useState("");
+  const pathId = useId();
   return (
     <AppDialog title={t("extensions.export.title", { name: item.name })} busy={w.busy} onClose={w.nav.closeDialog}>
       <form
@@ -27,25 +29,17 @@ export function PortableExportSheet({
             });
         }}
       >
-        <p className="asb-scope-note">{t("extensions.export.note")}</p>
-        <label className="asb-field">
-          <span>{t("extensions.export.pathLabel")}</span>
-          <Input
-            required
-            placeholder="D:\skills\docs-portable.json"
-            value={path}
-            disabled={w.busy}
-            onChange={(event) => setPath(event.target.value)}
-          />
-        </label>
-        <div className="asb-form-actions">
-          <Button variant="secondary" disabled={w.busy} onClick={w.nav.closeDialog}>
-            {t("confirm.cancel")}
-          </Button>
-          <Button type="submit" variant="primary" disabled={w.writeBlocked || !path.trim()}>
-            {t("extensions.export.submit")}
-          </Button>
-        </div>
+        <SettingsGroup title={t("extensions.table.file")}>
+          <SettingsRow label={<label htmlFor={pathId}>{t("extensions.export.pathLabel")}</label>}
+            description={t("extensions.export.note")} descriptionId={`${pathId}-description`} field={
+              <Input id={pathId} required aria-describedby={`${pathId}-description`}
+                placeholder="D:\skills\docs-portable.json" value={path} disabled={w.busy}
+                onChange={(event) => setPath(event.target.value)} />
+            }>
+            <Button variant="secondary" disabled={w.busy} onClick={w.nav.closeDialog}>{t("confirm.cancel")}</Button>
+            <Button type="submit" variant="primary" disabled={w.writeBlocked || !path.trim()}>{t("extensions.export.submit")}</Button>
+          </SettingsRow>
+        </SettingsGroup>
       </form>
     </AppDialog>
   );

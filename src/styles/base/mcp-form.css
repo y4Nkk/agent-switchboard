@@ -85,8 +85,9 @@
 
 .asb-mcp-credential-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
-  grid-template-areas: "name kind remove" "value value remove";
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr) auto;
+  grid-template-areas: "name kind value remove";
+  align-items: start;
   gap: var(--asb-space-1);
   padding-bottom: var(--asb-space-1);
 }
@@ -128,7 +129,14 @@
   font: var(--asb-text-label);
 }
 
-@media (max-width: 25rem) {
+@container settings-card (max-width: 38rem) {
+  .asb-mcp-credential-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas: "name kind remove" "value value remove";
+  }
+}
+
+@container settings-card (max-width: 25rem) {
   .asb-mcp-bearer-row {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "kind" "value";

@@ -1,15 +1,16 @@
-import { useId, useState } from "react";
-import type { AppKind, ConfigValue, SettingSpec, SettingValue } from "../api/client";
+import { useId } from "react";
+import type { AppKind, SettingSpec, SettingValue } from "../api/client";
 import { useI18n, type TFunction } from "../i18n";
 import { catalogText } from "../i18n/errors";
 import { sameSettingValue } from "../lib/setting-values";
+import { ApprovalPolicyRow } from "./ApprovalPolicyInput";
 import { Button } from "./Button";
-import { Collapsible } from "./Collapsible";
-import { CodeIcon } from "./icons";
+import { ClientSettingsCodeButton } from "./ClientSettingsCodeDialog";
 import { RadioOption } from "./RadioOption";
-import { ScrollArea } from "./ScrollArea";
 import { Select } from "./Select";
-import { SettingInput } from "./SettingInput";
+import { SettingInput, type SettingEditorRowProps, type SettingInputProps } from "./SettingInput";
+import { SettingListRow } from "./SettingList";
+import { SettingTextRow } from "./SettingText";
 import { SettingsGroup, SettingsRow } from "./SettingsLayout";
 import { Slider } from "./Slider";
 import { Tooltip } from "./Tooltip";
@@ -27,6 +28,7 @@ interface Props {
   busy: boolean;
   onChange: (key: string, value: SettingValue) => void;
   onKeepFileValue?: (key: string) => void;
+  onViewGroupCode?: (group: string) => void;
   clientApp?: AppKind;
 }
 
@@ -55,11 +57,7 @@ function choiceLabel(spec: SettingSpec, value: SettingValue, t: TFunction): stri
         : typeof value.value === "object" ? JSON.stringify(value.value) : String(value.value));
 }
 
-interface SettingControlProps {
-  spec: SettingSpec;
-  value: SettingValue;
-  busy: boolean;
-  onChange: (value: SettingValue) => void;
+interface SettingControlProps extends SettingInputProps {
   clientApp?: AppKind;
 }
 
@@ -96,7 +94,7 @@ function SettingControl({ spec, value, busy, onChange, clientApp }: SettingContr
   return (
     <div className="asb-segments" role="radiogroup" aria-label={label}>
       <RadioOption name={name} checked={value.mode === "automatic"} disabled={busy}
-        label={t(clientApp ? "clientConfig.settings.removeUserValue" : "clientConfig.settings.automatic")} onChange={() => onChange(automatic)} />
+        label={t(clientApp ? "clientConfig.settings.notSet" : "clientConfig.settings.automatic")} onChange={() => onChange(automatic)} />
       {options.map((option) => (
         <RadioOption key={String(option.value)} name={name}
           checked={value.mode === "explicit" && value.value === option.value}
@@ -123,89 +121,44 @@ function providerParameterDetail(spec: SettingSpec, t: TFunction): string | unde
   return undefined;
 }
 
-function wideControl(spec: SettingSpec, value: SettingValue): boolean {
-  if (value.mode !== "explicit") return false;
-  return spec.control === "stringList" || spec.control === "multilineText" || spec.control === "editableChoice"
-    || (spec.control === "notifications" && Array.isArray(value.value))
-    || (spec.control === "approvalPolicy" && typeof value.value === "object");
-}
-
-function scalarCode(value: ConfigValue): string {
-  if (Array.isArray(value)) return "[" + value.map(scalarCode).join(", ") + "]";
-  if (typeof value === "object") {
-    return "{ " + Object.entries(value).map(([key, item]) => JSON.stringify(key) + " = " + scalarCode(item)).join(", ") + " }";
+function SettingValueRow({ clientApp, ...props }: SettingEditorRowProps & { clientApp?: AppKind }) {
+  switch (props.spec.control) {
+    case "stringList":
+    case "notifications":
+      return <SettingListRow {...props} />;
+    case "multilineText":
+    case "editableChoice":
+      return <SettingTextRow {...props} />;
+    case "approvalPolicy":
+      return <ApprovalPolicyRow {...props} />;
   }
-  return typeof value === "string" ? JSON.stringify(value) : String(value);
-}
-
-function settingCode(app: AppKind, key: string, value: SettingValue | undefined, t: TFunction): string {
-  if (!value || value.mode === "automatic") return t("clientConfig.settings.codeNotSet", { key });
-  const path = key.split(".");
-  if (app === "codex") {
-    const property = path.at(-1)!;
-    const table = path.slice(0, -1);
-    return (table.length > 0 ? "[" + table.join(".") + "]\n" : "") + property + " = " + scalarCode(value.value);
-  }
-  const root: Record<string, unknown> = {};
-  let target = root;
-  for (const segment of path.slice(0, -1)) {
-    const nested: Record<string, unknown> = {};
-    target[segment] = nested;
-    target = nested;
-  }
-  target[path.at(-1)!] = value.value;
-  return JSON.stringify(root, null, 2);
-}
-
-function CurrentSettingCode({ app, spec, actualValue, available }: {
-  app: AppKind;
-  spec: SettingSpec;
-  actualValue?: SettingValue;
-  available: boolean;
-}) {
-  const { t } = useI18n();
-  const code = available ? settingCode(app, spec.key, actualValue, t) : t("clientConfig.settings.codeUnreadable", { key: spec.key });
-  return <ScrollArea className="asb-client-setting-code-body" tabIndex={0}
-    aria-label={t("clientConfig.settings.viewCurrentCode", { label: catalogText(spec.label, t) })}>
-    <code>{code}</code>
-  </ScrollArea>;
+  const { spec, value, busy, onChange, children, ...row } = props;
+  return <SettingsRow {...row}>
+    <SettingControl spec={spec} value={value} busy={busy} onChange={onChange} clientApp={clientApp} />
+    {children}
+  </SettingsRow>;
 }
 
 interface ClientPreferenceRowProps extends SettingControlProps {
   clientApp: AppKind;
   baselineValue?: SettingValue;
   actualValue?: SettingValue;
-  showActual: boolean;
   versionUnavailable: boolean;
   keepFileValuePending?: boolean;
   onKeepFileValue?: () => void;
 }
 
-function ClientPreferenceRow({ spec, value, baselineValue, actualValue, showActual, busy, onChange, clientApp,
+function ClientPreferenceRow({ spec, value, baselineValue, actualValue, busy, onChange, clientApp,
   versionUnavailable, keepFileValuePending, onKeepFileValue }: ClientPreferenceRowProps) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-  const codeId = useId();
   const label = catalogText(spec.label, t);
-  const codeLabel = t("clientConfig.settings.viewCurrentCode", { label });
   const canUndo = baselineValue !== undefined && !sameSettingValue(baselineValue, value);
   return (
-    <SettingsRow label={label} description={preferenceDetail(spec, t)} wide={wideControl(spec, value)}
-      labelAction={<Tooltip label={codeLabel} asChild>
-        <Button variant="icon" size="compact" className="asb-client-setting-code-toggle" aria-label={codeLabel}
-          aria-expanded={open} aria-controls={open ? codeId : undefined} onClick={() => setOpen(!open)}>
-          <CodeIcon />
-        </Button>
-      </Tooltip>}
-      details={<>
-        {versionUnavailable && spec.minimumVersion && <p className="asb-field-help">
-          {t("clientConfig.settings.versionUnverified", { version: spec.minimumVersion })}
-        </p>}
-        <Collapsible open={open} id={codeId}>
-          <CurrentSettingCode app={clientApp} spec={spec} actualValue={actualValue} available={showActual} />
-        </Collapsible>
-      </>}>
-      <SettingControl spec={spec} value={value} busy={busy || versionUnavailable} onChange={onChange} clientApp={clientApp} />
+    <SettingValueRow label={label} description={preferenceDetail(spec, t)} spec={spec} value={value}
+      busy={busy || versionUnavailable} onChange={onChange} clientApp={clientApp}
+      details={versionUnavailable && spec.minimumVersion && <p className="asb-field-help">
+        {t("clientConfig.settings.versionUnverified", { version: spec.minimumVersion })}
+      </p>}>
       {versionUnavailable && actualValue?.mode === "explicit" && <Button variant="secondary" size="compact" disabled={busy}
         onClick={() => onChange(automatic)}>{t("clientConfig.settings.removeUserValue")}</Button>}
       {onKeepFileValue && <Tooltip asChild enabled={keepFileValuePending === true} label={t("clientConfig.settings.pendingKeepFile")}>
@@ -216,7 +169,7 @@ function ClientPreferenceRow({ spec, value, baselineValue, actualValue, showActu
       {canUndo && <Button variant="secondary" size="compact" disabled={busy} onClick={() => onChange(baselineValue)}>
         {t("clientConfig.settings.undoChange")}
       </Button>}
-    </SettingsRow>
+    </SettingValueRow>
   );
 }
 
@@ -233,21 +186,19 @@ export function ProviderParameterRow({ spec, value, baselineValue = automatic, b
   const changed = !sameSettingValue(baselineValue, value);
   const description = providerParameterDetail(spec, t);
   return (
-    <SettingsRow label={catalogText(spec.label, t)} wide={wideControl(spec, value)}
+    <SettingValueRow label={catalogText(spec.label, t)} spec={spec} value={value} busy={busy} onChange={onChange}
       description={<>
         {description && <span>{description}</span>}
         <span className="asb-setting-actual">{t("clientConfig.settings.currentSetting", { value: choiceLabel(spec, baselineValue, t) })}</span>
       </>}
-      details={changed && <p className="asb-setting-pending" role="status">{pendingParameterMessage(spec, value, t)}</p>}>
-      <SettingControl spec={spec} value={value} busy={busy} onChange={onChange} />
-    </SettingsRow>
+      details={changed && <p className="asb-setting-pending" role="status">{pendingParameterMessage(spec, value, t)}</p>} />
   );
 }
 
 /** The setting catalog supplies the groups, values and editor controls for both ownership domains. */
 export function SettingsFields({
   specs, groups, values, baselineValues, actualValues, supportedSettings,
-  savedValues, keepFileValues, onKeepFileValue, busy, onChange, clientApp,
+  savedValues, keepFileValues, onKeepFileValue, onViewGroupCode, busy, onChange, clientApp,
 }: Props) {
   const { t } = useI18n();
   return (
@@ -255,14 +206,16 @@ export function SettingsFields({
       {groups.map((group) => {
         const groupSpecs = specs.filter((spec) => spec.group === group);
         if (groupSpecs.length === 0) return null;
+        const title = catalogText(group, t);
         return (
-          <SettingsGroup key={group} title={catalogText(group, t)}
+          <SettingsGroup key={group} title={title}
+            titleAction={onViewGroupCode && <ClientSettingsCodeButton groupTitle={title} onClick={() => onViewGroupCode(group)} />}
             description={group === "ownership.group.sandbox" ? t("clientConfig.settings.sandboxPlatform") : undefined}>
             {groupSpecs.map((spec) => {
               const props = { spec, value: values[spec.key] ?? automatic, baselineValue: baselineValues?.[spec.key],
                 busy, onChange: (next: SettingValue) => onChange(spec.key, next) };
               return clientApp ? <ClientPreferenceRow key={spec.key} {...props} clientApp={clientApp}
-                actualValue={actualValues?.[spec.key]} showActual={actualValues !== undefined}
+                actualValue={actualValues?.[spec.key]}
                 versionUnavailable={!!spec.minimumVersion && !supportedSettings?.includes(spec.key)}
                 keepFileValuePending={keepFileValues?.includes(spec.key)}
                 onKeepFileValue={onKeepFileValue && savedValues?.[spec.key]?.mode === "explicit" ? () => onKeepFileValue(spec.key) : undefined} />

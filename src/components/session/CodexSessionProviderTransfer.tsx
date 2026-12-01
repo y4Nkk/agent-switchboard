@@ -8,6 +8,7 @@ import { AppDialog } from "../AppDialog";
 import { Button } from "../Button";
 import { Checkbox } from "../Checkbox";
 import { FactList } from "../FactList";
+import { SettingsGroup } from "../SettingsLayout";
 
 function Summary({ plan }: { plan: CodexSessionProviderPreview }) {
   const { t } = useI18n();
@@ -78,27 +79,30 @@ export function CodexSessionProviderTransfer({ onClose, onChanged }: { onClose: 
       }
     } finally { lock.current = false; if (mounted.current) setBusy(false); }
   };
-  return <AppDialog title={t("sessions.transfer.title")} busy={busy} onClose={onClose} footer={<>
-    {mode === "transfer" ? <><Button variant="secondary" disabled={busy} onClick={() => void run("preview")}>{t("sessions.transfer.preview")}</Button>
-      {plan && <Button variant="primary" disabled={busy || !confirmed || plan.sessions === 0} onClick={() => void run("apply")}>{t("sessions.transfer.apply")}</Button>}</>
-      : <Button variant="primary" disabled={busy || !confirmed} onClick={() => void run("restore")}>{t("sessions.transfer.confirmRestore")}</Button>}
-  </>}>
-    <p className="asb-scope-note">{t("sessions.transfer.scope")}</p>
-    <p className="asb-field-help">{t("sessions.transfer.policy")}</p>
-    {busy && <p role="status">{t("sessions.transfer.working")}</p>}
-    {error && <p className="asb-warn-text" role="alert">{error}</p>}
-    {statusError && <p className="asb-warn-text" role="alert">{statusError}</p>}
-    {mode === "transfer" && plan && <><Summary plan={plan} />
-      {plan.sessions === 0 ? <p role="status">{t("sessions.transfer.noChanges")}</p>
-        : <Checkbox checked={confirmed} disabled={busy} onChange={setConfirmed} label={t("sessions.transfer.confirmScope")} />}</>}
-    {latest && <section aria-label={t("sessions.transfer.lastOperation")}>
-      <p role="status">{t(`sessions.transfer.phase.${latest.phase}`)}</p>
+  return <AppDialog title={t("sessions.transfer.title")} busy={busy} onClose={onClose} footer={mode === "transfer"
+    ? plan && <Button variant="primary" disabled={busy || !confirmed || plan.sessions === 0}
+      onClick={() => void run("apply")}>{t("sessions.transfer.apply")}</Button>
+    : <Button variant="primary" disabled={busy || !confirmed} onClick={() => void run("restore")}>{t("sessions.transfer.confirmRestore")}</Button>}>
+    <SettingsGroup title={t("sessions.operation.scope")} description={<>
+      <span>{t("sessions.transfer.scope")}</span>
+      <span>{t("sessions.transfer.policy")}</span>
+    </>} actions={mode === "transfer" && <Button variant="secondary" disabled={busy}
+      onClick={() => void run("preview")}>{t("sessions.transfer.preview")}</Button>}>
+      {busy && <p role="status">{t("sessions.transfer.working")}</p>}
+      {error && <p className="asb-warn-text" role="alert">{error}</p>}
+      {statusError && <p className="asb-warn-text" role="alert">{statusError}</p>}
+      {mode === "transfer" && plan && <><Summary plan={plan} />
+        {plan.sessions === 0 ? <p role="status">{t("sessions.transfer.noChanges")}</p>
+          : <Checkbox checked={confirmed} disabled={busy} onChange={setConfirmed} label={t("sessions.transfer.confirmScope")} />}</>}
+    </SettingsGroup>
+    {latest && <SettingsGroup title={t("sessions.transfer.lastOperation")}
+      description={<span role="status">{t(`sessions.transfer.phase.${latest.phase}`)}</span>}
+      actions={mode === "transfer" && latest.phase !== "restored" && <Button variant="secondary" disabled={busy}
+        onClick={() => { setMode("restore"); setPlan(null); setConfirmed(false); }}>{t("sessions.transfer.restore")}</Button>}>
       <FactList rows={[{ label: t("sessions.transfer.backup"), icon: Archive,
         format: "code", value: latest.backupDirectory }]} />
-      {mode === "transfer" && latest.phase !== "restored" && <Button variant="secondary" disabled={busy}
-        onClick={() => { setMode("restore"); setPlan(null); setConfirmed(false); }}>{t("sessions.transfer.restore")}</Button>}
       {mode === "restore" && <><Summary plan={latest.preview} />
         <Checkbox checked={confirmed} disabled={busy} onChange={setConfirmed} label={t("sessions.transfer.confirmRestoreScope")} /></>}
-    </section>}
+    </SettingsGroup>}
   </AppDialog>;
 }

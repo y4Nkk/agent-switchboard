@@ -74,15 +74,14 @@ export function ProviderRoutingPanel({ document, inventory, onChange, busy }: Pr
     const route = roleRoute(document, role);
     return route !== null && (!("mode" in route) || route.mode === "provider");
   });
-  return <SettingsGroup title={t("providerEditor.routingTitle")} surface="plain">
+  return <SettingsGroup title={t("providerEditor.routingTitle")}
+    description={relayed ? t("modelRoutes.subagentHelp") : undefined}
+    actions={<Button variant="secondary" disabled={busy}
+      onClick={() => onChange(resetRouting(document))}>{t("providerEditor.resetPurposes")}</Button>}>
     <ul className="asb-purpose-cards" data-app={document.kind === "codex" ? "codex" : "claude"}
       aria-label={t("providerEditor.routingTitle")}>
       {roles.map((role) => <EditorPurpose key={role} document={document} inventory={inventory} role={role}
         busy={busy} onChange={onChange} />)}
     </ul>
-    <div className="asb-model-route-actions">
-      {relayed && <p className="asb-field-help">{t("modelRoutes.subagentHelp")}</p>}
-      <Button variant="secondary" disabled={busy}
-        onClick={() => onChange(resetRouting(document))}>{t("providerEditor.resetPurposes")}</Button></div>
   </SettingsGroup>;
 }

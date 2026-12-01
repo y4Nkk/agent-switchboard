@@ -1,6 +1,7 @@
 # Agent Note: 单页安装引导的步骤说明
 
 Status: implemented
+Archived: 2026-11-30
 
 ## Problem
 

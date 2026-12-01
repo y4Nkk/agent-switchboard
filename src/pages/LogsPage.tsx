@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { commandErrorText } from "../i18n/errors";
 import {
   type RuntimeLogEntry,
@@ -5,7 +6,7 @@ import {
 import { Pagination } from "../components/Pagination";
 import { Table, type TableColumn } from "../components/Table";
 import { Time } from "../components/Time";
-import { ModuleHeader } from "../components/WorkspaceHeader";
+import { SettingsGroup } from "../components/SettingsLayout";
 import { ScrollTextIcon } from "../components/icons";
 import { Button } from "../components/Button";
 import { useI18n, type TFunction } from "../i18n";
@@ -49,18 +50,16 @@ function logColumns(t: TFunction): Array<TableColumn<RuntimeLogEntry>> {
 }
 
 /** Read-only view of the application's own bounded diagnostic event files.
- * The record-level setting, level filter and refresh actions live in the
- * diagnostics page header; the card renders the current page of entries. */
-export function LogsPage({ logs }: { logs: ReturnType<typeof useRuntimeLogs> }) {
+ * The card groups the current entries with their recording and view controls. */
+export function LogsPage({ logs, actions }: { logs: ReturnType<typeof useRuntimeLogs>; actions: ReactNode }) {
   const { t } = useI18n();
   const { read, setPage, filter, loading, error, folderError } = logs;
 
   const columns = logColumns(t);
 
   return (
-    <section className="asb-panel asb-runtime-logs" aria-labelledby="runtime-logs-heading">
-      <ModuleHeader id="runtime-logs-heading" title={t("backup.logs.title")} />
-      {read && read.total > read.visible && <p className="asb-scope-note">{t("backup.logs.coverage", { shown: read.visible, total: read.total })}</p>}
+    <SettingsGroup title={t("backup.logs.title")} actions={actions} description={read && read.total > read.visible
+      ? t("backup.logs.coverage", { shown: read.visible, total: read.total }) : undefined}>
       {read && read.skipped > 0 && <p className="asb-warn-text" role="alert">{t("backup.logs.skipped", { count: read.skipped })}</p>}
       {error && (
         <p className="asb-runtime-log-notice" role="alert">
@@ -106,6 +105,6 @@ export function LogsPage({ logs }: { logs: ReturnType<typeof useRuntimeLogs> }) 
           />
         </>
       )}
-    </section>
+    </SettingsGroup>
   );
 }

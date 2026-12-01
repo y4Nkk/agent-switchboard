@@ -56,7 +56,7 @@ mod usage_history;
 mod usage_query;
 mod workspace_visibility;
 #[cfg(windows)]
-mod webview_memory;
+mod webview_lifecycle;
 mod xai_auth;
 
 pub use commands::local_config_paths;
@@ -207,7 +207,9 @@ fn start_application(app: &mut tauri::App, launched_at_login: bool,
     let start_in_tray = launched_at_login && initial_settings.as_ref().is_some_and(|settings| {
         settings.launch_at_login && settings.start_minimized
     });
-    if !start_in_tray {
+    if start_in_tray {
+        workspace_visibility::publish(app.handle());
+    } else {
         reveal_main_window(app.handle());
     }
     #[cfg(debug_assertions)]

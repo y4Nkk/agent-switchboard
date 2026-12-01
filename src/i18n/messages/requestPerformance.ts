@@ -78,7 +78,7 @@ export const messages = {
   "usagePerformance.notRecorded": ["未报告", "Not reported"],
   "usagePerformance.measurementScope": ["计量范围", "Measurement scope"],
   "usagePerformance.scope.generation": ["生成结果", "Generation"],
-  "usagePerformance.scope.transport": ["网络尝试", "Network operations"],
+  "usagePerformance.scope.transport": ["网络尝试", "Network"],
   "usagePerformance.window": ["记录时间", "Record window"],
   "usagePerformance.reportWindow": ["统计区间", "Report range"],
   "usagePerformance.range": ["性能时间范围", "Performance time range"],

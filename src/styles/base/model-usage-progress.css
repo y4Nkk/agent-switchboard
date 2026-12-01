@@ -1,31 +1,16 @@
-.asb-usage-progress {
-  width: 100%;
-  padding-block: var(--asb-space-3);
-  display: flex;
-  flex-direction: column;
-  gap: var(--asb-space-2);
+.asb-usage-progress.is-initial {
+  inline-size: min(100%, 38rem);
+  justify-self: center;
 }
 
-.asb-usage-progress[data-initial="true"] {
-  width: min(100%, 38rem);
-  align-self: center;
-  margin-block: auto;
-  padding-block: var(--asb-space-6);
-}
-
-.asb-usage-progress-heading,
-.asb-usage-progress-detail {
+.asb-usage-progress-indicator {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--asb-space-2);
+  gap: var(--asb-space-1) var(--asb-space-2);
+  color: var(--asb-text-muted);
   font: var(--asb-text-label);
 }
-
-.asb-usage-progress-percent { margin-left: auto; }
-.asb-usage-progress-detail { justify-content: space-between; flex-wrap: wrap; }
-.asb-usage-progress-detail,
-.asb-usage-progress-note { color: var(--asb-text-muted); }
-.asb-usage-progress-note { margin: 0; font: var(--asb-text-label); }
 
 .asb-usage-issues {
   margin: 0;

@@ -8,12 +8,13 @@ import { useMessageState } from "../../i18n/use-message-state";
 import { clientFullName } from "../../lib/client-name";
 import { Button } from "../Button";
 import { ClientLogo } from "../ClientLogo";
-import { CollapsibleSection } from "../Collapsible";
+import { Collapsible, CollapsibleTrigger } from "../Collapsible";
 import { FactList } from "../FactList";
 import { Time } from "../Time";
 import { ScrollArea } from "../ScrollArea";
 import { Tooltip } from "../Tooltip";
 import { copyText, sessionTitle } from "./session-content";
+import { sessionReadingViewport } from "./ReadingWindow";
 import { SessionOrganizationEditor } from "./SessionOrganizationEditor";
 import type { SessionOrganization } from "./use-session-organization";
 import { SessionTranscript, SessionTranscriptPreview } from "./SessionTranscript";
@@ -90,6 +91,46 @@ function SessionMoreActions({ session, organization, disabled, onExport, onOrgan
     ]} />;
 }
 
+function useSessionInformation(session: SessionMeta, copy: Parameters<typeof SessionFacts>[0]["copy"]) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const viewport = useRef<HTMLDivElement>(null);
+  const readingTop = useRef<number | null>(null);
+  const contentId = useId();
+  const toggle = (next: boolean) => {
+    if (next) {
+      const view = sessionReadingViewport(viewport.current);
+      readingTop.current ??= view?.scrollTop ?? null;
+      view?.scrollTo({ top: 0, behavior: "instant" });
+    }
+    setOpen(next);
+  };
+  const restoreReadingPosition = () => {
+    const top = readingTop.current;
+    readingTop.current = null;
+    if (top === null) return;
+    window.requestAnimationFrame(() => {
+      if (readingTop.current === null) sessionReadingViewport(viewport.current)?.scrollTo({ top, behavior: "instant" });
+    });
+  };
+
+  return {
+    viewport,
+    trigger: <div className="asb-collapsible-section is-quiet">
+      <CollapsibleTrigger className="asb-collapsible-summary" open={open} onOpenChange={toggle}
+        contentId={contentId} label={t("sessions.detail.information")} />
+    </div>,
+    content: <Collapsible id={contentId} open={open} onClosed={restoreReadingPosition}>
+      <div className="asb-session-information-content">
+        <SessionFacts session={session} copy={copy} />
+        {session.preservation && <p className="asb-scope-note">{t("sessions.preservation.resume")}</p>}
+        {session.preservation && !session.preservation.sourceAvailable && <p className="asb-scope-note">{t("sessions.preservation.sourceMissing")}</p>}
+        {!session.canDelete && <p className="asb-scope-note">{t("sessions.delete.unavailable")}</p>}
+      </div>
+    </Collapsible>,
+  };
+}
+
 export function SessionDetail({ detail, session, bookmarks, deleting, onDelete, organization }: {
   detail: SessionDetailState; session: SessionMeta; bookmarks: SessionBookmarks;
   organization: SessionOrganization;
@@ -97,9 +138,9 @@ export function SessionDetail({ detail, session, bookmarks, deleting, onDelete, 
 }) {
   const { t } = useI18n();
   const actions = useDetailActions(session);
+  const information = useSessionInformation(session, actions.copy);
   const title = sessionTitle(session);
   const [organizing, setOrganizing] = useState(false);
-  const [informationOpen, setInformationOpen] = useState(false);
   const [findSelection, setFindSelection] = useState<number | null>(null);
   const findId = useId();
   const findInput = useRef<HTMLInputElement>(null);
@@ -147,15 +188,7 @@ export function SessionDetail({ detail, session, bookmarks, deleting, onDelete, 
           onDelete={() => onDelete(session)} />
       </div>
     </header>
-    <CollapsibleSection quiet open={informationOpen}
-      onOpenChange={setInformationOpen} label={t("sessions.detail.information")}>
-      <div className="asb-session-information-content">
-        <SessionFacts session={session} copy={actions.copy} />
-        {session.preservation && <p className="asb-scope-note">{t("sessions.preservation.resume")}</p>}
-        {session.preservation && !session.preservation.sourceAvailable && <p className="asb-scope-note">{t("sessions.preservation.sourceMissing")}</p>}
-        {!session.canDelete && <p className="asb-scope-note">{t("sessions.delete.unavailable")}</p>}
-      </div>
-    </CollapsibleSection>
+    {information.trigger}
     {session.preservation?.needsAttention && <p className="asb-warn-text" role="status">{t("sessions.preservation.attention")}</p>}
     {organizing && <SessionOrganizationEditor session={session} organization={organization}
       disabled={deleting || detail.busy} onClose={() => setOrganizing(false)} />}
@@ -166,8 +199,10 @@ export function SessionDetail({ detail, session, bookmarks, deleting, onDelete, 
       onRetry={() => { clearMatch(); detail.setError(null); }} />}
     {detail.busy && !detail.preview.length && <p role="status">{t("sessions.transcript.loading.aria")}</p>}
     {detail.error && <p className="asb-warn-text" role="alert">{detail.error}</p>}
-    {!detail.page && detail.preview.length > 0 && <SessionTranscriptPreview detail={detail} />}
     {detail.page && <SessionTranscript key={`${detail.selectionRevision}:${detail.refreshRevision}:${detail.page.snapshot.revision}`}
-      session={session} detail={detail} bookmarks={bookmarks} />}
+      session={session} detail={detail} bookmarks={bookmarks} information={information.content} viewport={information.viewport} />}
+    {!detail.page && (detail.preview.length > 0 ? <SessionTranscriptPreview detail={detail}
+      information={information.content} viewport={information.viewport} /> : <ScrollArea className="asb-session-transcript"
+      viewportRef={information.viewport} aria-label={t("sessions.transcript.aria")}>{information.content}</ScrollArea>)}
   </ScrollArea>;
 }

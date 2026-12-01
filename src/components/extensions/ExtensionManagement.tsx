@@ -123,7 +123,7 @@ export function ExtensionManagement(props: ExtensionManagementProps) {
       <ExtensionInstallTargets {...props} />
       {item.kind === "mcp" && <ExtensionCheckPanel {...props} />}
       <ExtensionVersions {...props} />
-      <SettingsGroup title={t("extensions.management.details")} surface="plain" actions={
+      <SettingsGroup title={t("extensions.management.details")} actions={
         <CollapsibleTrigger open={factsOpen} onOpenChange={setFactsOpen} contentId={detailsId}
           label={t(factsOpen ? "extensions.management.collapseDetails" : "extensions.management.expandDetails")} />
       }>

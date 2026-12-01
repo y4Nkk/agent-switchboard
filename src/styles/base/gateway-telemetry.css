@@ -110,23 +110,7 @@
   .asb-gateway-chart-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Recent request details stay on the shared page surface. */
-
-.asb-gateway-recent {
-  display: grid;
-  gap: var(--asb-space-3);
-  min-width: 0;
-}
-
-.asb-gateway-recent-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--asb-space-3);
-}
-
-/* The table belongs to the page surface; only row separators remain. The
-   horizontal overflow lives in the shared Table wrap. */
+/* The table uses the surrounding card's surface and its own scroll area. */
 .asb-table-scroll:has(> .asb-scroll-viewport > .asb-gateway-recent-table) {
   border: 0;
   border-radius: 0;

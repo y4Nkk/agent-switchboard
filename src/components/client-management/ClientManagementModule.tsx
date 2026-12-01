@@ -26,7 +26,7 @@ export function ClientManagementModule({
   children,
 }: ClientManagementModuleProps) {
   return (
-    <SettingsGroup className="asb-client-management-module" title={title} busy={busy} surface="plain" actions={
+    <SettingsGroup className="asb-client-management-module" title={title} busy={busy} actions={
         <Tooltip label={refreshLabel}>
           <Button variant="icon" aria-label={refreshLabel}
             disabled={refreshDisabled ?? busy} onClick={onRefresh}><RefreshCw aria-hidden="true" /></Button>

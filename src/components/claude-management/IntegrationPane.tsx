@@ -6,6 +6,7 @@ import { AppDialog } from "../AppDialog";
 import { Button } from "../Button";
 import { Checkbox } from "../Checkbox";
 import { DiffView } from "../DiffView";
+import { StatusDot } from "../StatusDot";
 import { ClientManagementModule } from "../client-management/ClientManagementModule";
 import { useClientToolDialog } from "../client-management/use-client-tool-dialog";
 import { MarkerArt, type MarkerState } from "./MarkerArt";
@@ -42,10 +43,8 @@ function MarkerCard({ flag, busy, pluginIntegration, onPolicyChange, onPreview }
       <div className="asb-marker-head">
         <MarkerArt state={markerArt(flag)} />
         <div className="asb-marker-titles">
-          <span className={`asb-status-pill${flag.applied ? " is-ok" : " is-idle"}`}>
-            <span className="asb-status-pill-dot" aria-hidden="true" />{markerState(t, flag)}
-          </span>
           <h4 className="asb-group-title">{title}</h4>
+          <StatusDot tone={flag.applied ? "success" : "neutral"} label={markerState(t, flag)} />
         </div>
       </div>
       <p className="asb-marker-note">{t(meta.note)}</p>

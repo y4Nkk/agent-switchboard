@@ -127,22 +127,6 @@
   white-space: pre-wrap;
 }
 
-.asb-client-configuration-sources {
-  display: grid;
-  gap: var(--asb-space-3);
-}
-
-.asb-client-configuration-sources p {
-  margin: 0;
-}
-
-.asb-client-source-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--asb-space-2);
-}
-
 .asb-client-configuration-sources code,
 .asb-client-reset-selection li > code {
   overflow-wrap: anywhere;
@@ -199,45 +183,6 @@
   flex: 1 1 16rem;
 }
 
-.asb-client-configuration-review-scope {
-  display: grid;
-  gap: var(--asb-space-1);
-}
-
-/* The single real-configuration module: read-only review surface whose
-   heading edit icon turns it editable in place. It leads the review card,
-   so no separator is needed; the Claude extra editor below keeps one. */
-.asb-client-configuration-file,
-.asb-client-claude-extra-editor {
-  display: grid;
-  gap: var(--asb-space-3);
-}
-
-.asb-client-claude-extra-editor {
-  padding-top: var(--asb-space-3);
-}
-
-.asb-client-configuration-file-heading,
-.asb-client-configuration-file-actions,
-.asb-client-claude-extra-editor-heading,
-.asb-client-claude-extra-editor-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--asb-space-2);
-}
-
-.asb-client-configuration-file-heading > div,
-.asb-client-claude-extra-editor-heading > div {
-  min-width: 0;
-}
-
-.asb-client-configuration-file-actions,
-.asb-client-claude-extra-editor-actions {
-  justify-content: flex-end;
-}
-
 .asb-client-settings-reset-changes {
   min-width: 0;
 }
@@ -274,12 +219,6 @@
   height: 40px;
 }
 
-.asb-about-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
 .asb-diagnostics,
 .asb-diagnostics-configuration {
   display: flex;
@@ -292,17 +231,4 @@
     align-items: flex-start;
     flex-direction: column;
   }
-}
-
-.asb-model-preferences-row,
-.asb-model-preferences-fields {
-  display: flex;
-  flex-direction: column;
-  gap: var(--asb-space-3);
-  min-width: 0;
-}
-
-.asb-model-preferences-row + .asb-model-preferences-row {
-  padding-block: var(--asb-space-3);
-  border-top: 1px solid var(--asb-hairline);
 }

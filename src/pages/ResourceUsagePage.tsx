@@ -1,8 +1,9 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { ResourceGroup, ResourceGroupReading, ResourceIssue } from "../api/client";
 import { Button } from "../components/Button";
-import { Collapsible, CollapsibleSection, CollapsibleTrigger } from "../components/Collapsible";
-import { FactStatus } from "../components/FactList";
+import { Collapsible, CollapsibleTrigger } from "../components/Collapsible";
+import { SettingsGroup } from "../components/SettingsLayout";
+import { StatusDot } from "../components/StatusDot";
 import { Time } from "../components/Time";
 import { ModuleHeader } from "../components/WorkspaceHeader";
 import { ResourceMetric, formatResourceValue, resourceIssueText } from "../components/resource-usage/ResourceMetric";
@@ -24,12 +25,9 @@ function ResourceCard({ row, maximum, scopeIssues, id, open, onToggle }: {
   const name = t(`resources.group.${row.group}`);
   return <article className="asb-resource-card asb-usage-surface" aria-labelledby={`${id}-name`} data-resource-group={row.group}>
     <div className="asb-resource-card-head">
-      <h4 className="asb-resource-name-label asb-group-title" id={`${id}-name`}>
-        <span className="asb-resource-series-dot" aria-hidden="true" />{name}
-      </h4>
-      <FactStatus tone={row.presence === "running" ? "success" : row.presence === "indeterminate" ? "warning" : "neutral"}>
-        {t(`resources.presence.${row.presence}`)}
-      </FactStatus>
+      <h4 className="asb-group-title" id={`${id}-name`}>{name}</h4>
+      <StatusDot tone={row.presence === "running" ? "success" : row.presence === "indeterminate" ? "warning" : "neutral"}
+        label={t(`resources.presence.${row.presence}`)} />
     </div>
     <dl className="asb-resource-card-readings">
       <div><dt>CPU</dt><dd><ResourceUsageRing group={row.group} metric={row.cpu} kind="cpu" maximum={100} /></dd></div>
@@ -45,17 +43,13 @@ function ResourceCard({ row, maximum, scopeIssues, id, open, onToggle }: {
   </article>;
 }
 
-function ResourceNotes({ platform }: { platform: string }) {
+function ResourceSamplingDetails({ platform }: { platform: string }) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-  return <CollapsibleSection open={open} onOpenChange={setOpen} quiet label={t("resources.measurementNotes")}
-    value={PLATFORM_NAMES[platform] ?? platform}>
-    <div className="asb-resource-footnotes">
-      <p className="asb-field-help">{t(platform === "macos" || platform === "linux" ? "resources.memoryNoteSharedPages" : "resources.memoryNote")}</p>
-      <p className="asb-field-help">{t("resources.chart.memoryNote")}</p>
-      <p className="asb-field-help">{t("resources.scope")}</p>
-    </div>
-  </CollapsibleSection>;
+  return <div className="asb-resource-sampling">
+    <p className="asb-field-help">{t(platform === "macos" || platform === "linux" ? "resources.memoryNoteSharedPages" : "resources.memoryNote")}</p>
+    <p className="asb-field-help">{t("resources.chart.memoryNote")}</p>
+    <p className="asb-field-help">{t("resources.scope")}</p>
+  </div>;
 }
 
 function samplingIssues(read: NonNullable<Resources["read"]>): ResourceIssue[] {
@@ -98,22 +92,31 @@ function ResourceGroups({ resources, id }: { resources: Resources & { read: NonN
         </div>
       </Collapsible>;
     })}
-    <ResourceNotes platform={read.scope.platform} />
   </>;
 }
 
 export function ResourceUsagePage({ resources, active }: { resources: Resources; active: boolean }) {
   const { t, language } = useI18n();
   const id = useId();
+  const [samplingOpen, setSamplingOpen] = useState(false);
   const { read, memoryMaximum, refreshing, initialLoading, resampling } = resources;
-  return <section className="asb-usage-stack asb-resource-usage" aria-labelledby={`${id}-heading`} aria-busy={initialLoading}>
-    <ModuleHeader id={`${id}-heading`} title={t("resources.overview")} primary={read && <div className="asb-resource-meta">
+  const platform = read?.scope.platform;
+  const samplingId = `${id}-sampling`;
+  return <SettingsGroup className="asb-resource-usage" title={t("resources.overview")} busy={initialLoading}
+    description={read && <div className="asb-resource-meta">
       <span>{t(resampling ? "resources.resampling" : "resources.sampledAt")}<Time iso={read.sampledAt} precision="second" /></span>
       {memoryMaximum !== null && <span>{t("resources.chart.memory", { maximum: formatResourceValue(memoryMaximum, "memory", language) })}</span>}
-    </div>} primaryActions={<Button variant="secondary" className="asb-resource-refresh" aria-busy={refreshing}
-      disabled={initialLoading || refreshing || !active} onClick={resources.refresh}>
-      {t(refreshing ? "usage.action.refreshing" : "usage.action.refresh")}
-    </Button>} />
+    </div>} actions={<>
+      {platform && <CollapsibleTrigger open={samplingOpen} onOpenChange={setSamplingOpen} contentId={samplingId}
+        label={t("resources.measurementNotes")} value={PLATFORM_NAMES[platform] ?? platform} />}
+      <Button variant="secondary" className="asb-resource-refresh" aria-busy={refreshing}
+        disabled={initialLoading || refreshing || !active} onClick={resources.refresh}>
+        {t(refreshing ? "usage.action.refreshing" : "usage.action.refresh")}
+      </Button>
+    </>}>
+    {platform && <Collapsible id={samplingId} open={samplingOpen} ariaLabel={t("resources.measurementNotes")}>
+      <ResourceSamplingDetails platform={platform} />
+    </Collapsible>}
     {resources.error && <p className="asb-warn-text asb-resource-error" role="alert">
       {resources.error}{read && <> {t("resources.previousReading")}</>}
     </p>}
@@ -122,5 +125,5 @@ export function ResourceUsagePage({ resources, active }: { resources: Resources;
         {GROUPS.map((item) => <span key={item} className="asb-skeleton asb-resource-card-skeleton" aria-hidden="true" />)}
       </div>
       : !resources.error && <p className="asb-field-help">{t("resources.noReadings")}</p>}
-  </section>;
+  </SettingsGroup>;
 }

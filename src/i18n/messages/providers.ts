@@ -246,8 +246,6 @@ export const messages = {
 
   // Editor: Responses capabilities.
   "providers.editor.responses.title": ["Responses 能力", "Responses capabilities"],
-  "providers.editor.responses.incomplete": ["配置不完整", "Incomplete configuration"],
-  "providers.editor.responses.summary": ["HTTP/SSE · {mode}", "HTTP/SSE · {mode}"],
   "providers.editor.responses.missingNote": ["此 Responses 档案缺少能力配置，请重新选择 API 格式后保存。", "This Responses profile is missing its capabilities configuration; pick the API format again and save."],
   "providers.editor.responses.requestMode": ["请求模式", "Request mode"],
   "providers.editor.responses.standard": ["标准请求", "Standard requests"],

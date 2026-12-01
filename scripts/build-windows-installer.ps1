@@ -119,7 +119,6 @@ namespace AgentSwitchboard.Installer
     internal static class InstallerProductMetadata
     {
         internal const string ProductName = $(ConvertTo-VerbatimCSharpLiteral $config.productName);
-        internal const string Version = $(ConvertTo-VerbatimCSharpLiteral $version);
         internal const string ApplicationFileStem = $(ConvertTo-VerbatimCSharpLiteral $package.name);
         internal static readonly bool UsesMsiEngine = $($(if ($Engine -eq 'Msi') { 'true' } else { 'false' }));
     }

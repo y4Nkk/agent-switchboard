@@ -364,6 +364,7 @@ export function ClientConfigurationConfirmation({
   return (
     <ConfirmSheet
       title={t("clientConfig.apply.confirmTitle")}
+      wide
       confirmLabel={t("clientConfig.apply.confirmButton")}
       confirmDisabled={busy || applying}
       busy={busy || applying}

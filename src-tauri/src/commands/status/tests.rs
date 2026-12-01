@@ -98,7 +98,7 @@ fn invalid_preferences_preserve_their_diagnostic_without_changing_connection_ide
 
 #[test]
 fn public_status_contains_only_observations_identity_and_write_history() {
-    let live = "model = 'fixture-model'\n";
+    let live = "model = 'fixture-model'\ndefault_permissions = false\n";
     let status = ConfigFileStatus {
         app: AppKind::Codex,
         path: "isolated-config".into(),
@@ -126,5 +126,10 @@ fn public_status_contains_only_observations_identity_and_write_history() {
     assert_eq!(serialized["route"]["model"], "fixture-model");
     assert_eq!(serialized["recoveryIssue"], "isolated recovery detail");
     assert_eq!(serialized["clientSettingsError"], "isolated setting detail");
+    assert_eq!(serialized["codexPermissionProfile"], serde_json::json!({
+        "selection": { "kind": "invalid", "issue": "invalidType" },
+        "hasProfiles": true,
+        "legacySettings": [],
+    }));
     assert_eq!(serialized["lastSwitch"]["operation"], "restore");
 }

@@ -1,7 +1,8 @@
 import { usesClaudeManagedAuth } from "../../api/claude-accounts";
+import { useId } from "react";
 import type { UpstreamProtocol } from "../../api/client";
 import { useI18n } from "../../i18n";
-import { SettingsGroup } from "../SettingsLayout";
+import { SettingsGroup, SettingsRow } from "../SettingsLayout";
 import { clientName } from "../../lib/client-name";
 import { requiresGateway } from "../../lib/protocol";
 import { Input } from "../Input";
@@ -18,8 +19,7 @@ function ProtocolField({ editor, busy }: Props) {
   const { t } = useI18n();
   const { draft, setDraft } = editor;
   return (
-    <div className="asb-field">
-      <span>{t("providers.label.apiFormat")}</span>
+    <SettingsRow label={t("providers.label.apiFormat")}>
       <Select ariaLabel={t("providers.label.apiFormat")} value={draft.upstreamProtocol} disabled={busy}
         options={[
           { value: "anthropicMessages", label: "Anthropic Messages (/v1/messages)" },
@@ -38,32 +38,23 @@ function ProtocolField({ editor, busy }: Props) {
               ? { requestMode: "standard" } : null,
           }));
         }} />
-    </div>
-  );
-}
-
-function RouteNotice({ editor }: Pick<Props, "editor">) {
-  const { t } = useI18n();
-  const { draft, connection } = editor;
-  return (
-    <div className="asb-provider-route-note">
-      {draft.connection?.claudeNative ? <p className="asb-scope-note">{t("providers.editor.route.claudeNative", { kind: draft.connection.claudeNative.kind })}</p> : requiresGateway(draft)
-        ? <p className="asb-scope-note asb-warn-text">{connection.gatewayRouteWarning}</p>
-        : <p className="asb-scope-note">{t("providers.editor.route.direct", { client: clientName(draft.app) })}</p>}
-    </div>
+    </SettingsRow>
   );
 }
 
 export function ProviderConnectionFields({ editor, busy, autoFill }: Props) {
   const { t } = useI18n();
   const { draft, setDraft, connection } = editor;
+  const modelsHelp = useId();
+  const native = draft.connection?.claudeNative;
+  const managed = usesClaudeManagedAuth(draft.connection);
+  const routeDescription = native ? t("providers.editor.route.claudeNative", { kind: native.kind })
+    : requiresGateway(draft) ? <span className="asb-warn-text">{connection.gatewayRouteWarning}</span>
+    : t("providers.editor.route.direct", { client: clientName(draft.app) });
   return (
-    <SettingsGroup title={t("providers.editor.section.connection")}>
-      <div className="asb-editor-section-fields">
-        <div className="asb-provider-connection-choice">
-          <ProtocolField editor={editor} busy={busy || !!draft.connection?.claudeNative} />
-        </div>
-        <ProviderEndpointField busy={busy} required={!draft.connection?.claudeNative} baseUrl={draft.baseUrl} protocol={draft.upstreamProtocol}
+    <SettingsGroup title={t("providers.editor.section.connection")} description={routeDescription}>
+        <ProtocolField editor={editor} busy={busy || !!native} />
+        <ProviderEndpointField busy={busy} required={!native} baseUrl={draft.baseUrl} protocol={draft.upstreamProtocol}
           endpoints={connection.endpoints} endpointError={connection.endpointError}
           resolvingEndpoint={connection.resolvingEndpoint}
           onChange={(value) => setDraft((current) => {
@@ -73,20 +64,17 @@ export function ProviderConnectionFields({ editor, busy, autoFill }: Props) {
         <ProviderCredentialField key={`credential-${draft.app}`} busy={busy}
           value={draft.apiKey} protocol={draft.upstreamProtocol}
           authentication={draft.authentication}
-          required={!usesClaudeManagedAuth(draft.connection) && !draft.connection?.claudeNative}
+          required={!managed && !native}
           onChange={(value) => setDraft((current) => ({ ...current, apiKey: value }))} />
-        {!draft.connection?.claudeNative && !usesClaudeManagedAuth(draft.connection) && <label className="asb-field">
-          <span>{t("providers.editor.modelsUrl")}</span>
-          <Input type="url" value={draft.connection?.modelsUrl ?? ""} disabled={busy}
+        {!native && !managed && <SettingsRow label={t("providers.editor.modelsUrl")}
+          description={t("providers.editor.modelsUrlNote")} descriptionId={modelsHelp}
+          field={<Input type="url" aria-label={t("providers.editor.modelsUrl")} aria-describedby={modelsHelp}
+            value={draft.connection?.modelsUrl ?? ""} disabled={busy}
             placeholder={draft.connection?.isFullUrl ? t("providers.editor.modelsUrlRequired") : t("providers.editor.optional")}
             onChange={(event) => setDraft((current) => ({
               ...current,
               connection: { ...current.connection, modelsUrl: event.target.value.trim() || null },
-            }))} />
-          <p className="asb-scope-note">{t("providers.editor.modelsUrlNote")}</p>
-        </label>}
-        <RouteNotice editor={editor} />
-      </div>
+            }))} />} />}
     </SettingsGroup>
   );
 }

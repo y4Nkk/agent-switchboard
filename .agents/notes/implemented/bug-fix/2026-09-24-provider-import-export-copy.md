@@ -21,7 +21,7 @@ Status: implemented
 - 「测速候选」→「备选服务地址」，对齐契约层对 `custom_endpoints` 的定义（自动路由可用的额外请求目标）与全局「服务地址」术语；后端 `claude_endpoints.rs` 的错误文案同步。
 - 「导入 SQL」空态改为「预览各供应商的完整配置并按需导入」，不承诺全部导入。
 - 计数单位统一「项 / items」：`export.exported` 不再写「项供应商」。
-- 本机配置详情行的错误标签统一为「错误详情」（`local.errorDetail`），不再与状态胶囊撞词；「刷新配置」→「重新扫描」，与扩展发现页的同一动作同名。
+- 本机配置详情行的错误标签统一为「错误详情」（`local.errorDetail`），区块头的[状态点](../architecture/2026-10-15-fact-list-primitive.md)提供检测结果。「重新扫描」与扩展发现页的同一动作同名。
 
 ## Alternatives considered
 

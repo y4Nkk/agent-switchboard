@@ -4,6 +4,7 @@
 use super::client_configuration_apply::ClientFile;
 use super::error::{blocking, state, store_error, CommandError};
 pub(crate) mod software_policy;
+use asb_core::adapter::codex::{permission_profile_status, PermissionProfileSelection};
 use asb_core::contracts::{AppKind, ClientSettingsSnapshot, SettingsValues};
 use asb_core::ownership::{
     self, ChoiceControl, OfficialSettingDisposition, SettingControl, SettingOwner,
@@ -94,7 +95,7 @@ pub struct ClientSettingsSource {
     pub values: std::collections::BTreeMap<String, asb_core::contracts::SettingValue>,
     pub content_hash: String,
     pub exists: bool,
-    pub permission_profile: Option<String>,
+    pub permission_profile: Option<PermissionProfileSelection>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -276,7 +277,7 @@ fn preference_source(state: &crate::local_state::LocalState, target: AppKind) ->
     let values = asb_core::adapter::extract_client_settings(target, &file.text)
         .map_err(|error| error.to_string())?.settings;
     let permission_profile = if target == AppKind::Codex {
-        asb_core::adapter::codex::permission_profile_status(&file.text).map_err(|error| error.to_string())?.selected
+        Some(permission_profile_status(&file.text).map_err(|error| error.to_string())?.selection)
     } else { None };
     Ok(ClientSettingsSource { values, content_hash: asb_switch::sha256_hex(&file.text), exists: file.exists, permission_profile })
 }

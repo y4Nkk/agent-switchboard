@@ -96,8 +96,15 @@ export interface ClientSettingsSource {
   values: Record<string, SettingValue>;
   contentHash: string;
   exists: boolean;
-  permissionProfile: string | null;
+  permissionProfile: CodexPermissionProfileSelection | null;
 }
+
+export type CodexPermissionProfileIssue = "invalidType" | "invalidName";
+
+export type CodexPermissionProfileSelection =
+  | { kind: "unset" }
+  | { kind: "selected"; name: string }
+  | { kind: "invalid"; issue: CodexPermissionProfileIssue };
 
 export interface ClientConfigurationChanges {
   settings: Record<string, SettingValue>;

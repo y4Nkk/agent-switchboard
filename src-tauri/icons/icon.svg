@@ -1,22 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
   <title id="title">Agent Switchboard</title>
-  <desc id="desc">Two opposing folded routes form an S in translucent liquid glass, flowing from blue and violet through pink to orange.</desc>
+  <desc id="desc">Two opposing folded routes form an S in translucent liquid glass with a blue, violet, pink, and orange gradient.</desc>
   <style>
-    .asb-icon-flow { animation: asb-icon-flow 7s ease-in-out infinite; }
-    .asb-icon-flow-alt { animation-delay: -3.5s; }
-    .asb-icon-flow-b { opacity: 0; animation: asb-icon-flow 7s ease-in-out infinite, asb-icon-color-swap 9s ease-in-out infinite; animation-delay: -2.3s, 0s; }
-    @keyframes asb-icon-flow {
-      0%, 100% { transform: translate(0, 0); }
-      50% { transform: translate(-144px, 104px); }
-    }
-    @keyframes asb-icon-color-swap {
-      0%, 100% { opacity: 0; }
-      50% { opacity: 1; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .asb-icon-flow, .asb-icon-flow-alt, .asb-icon-flow-b { animation: none; }
-    }
-    :root[data-motion="reduce"] .asb-icon-flow { animation: none; }
     @media (forced-colors: active) {
       .asb-icon-glass { display: none; }
       .asb-icon-outline { fill: CanvasText; stroke: none; }
@@ -42,14 +27,6 @@
       <stop offset=".36" stop-color="#8055ED" stop-opacity=".62"/>
       <stop offset=".68" stop-color="#ED68AB" stop-opacity=".68"/>
       <stop offset="1" stop-color="#FFB36B" stop-opacity=".8"/>
-    </linearGradient>
-    <linearGradient id="asb-route-spectrum" x1="0" y1="512" x2="512" y2="0" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#4C8DFF" stop-opacity=".62"/>
-      <stop offset=".22" stop-color="#8B7CFF" stop-opacity=".55"/>
-      <stop offset=".44" stop-color="#ED68AB" stop-opacity=".52"/>
-      <stop offset=".66" stop-color="#FFB36B" stop-opacity=".58"/>
-      <stop offset=".85" stop-color="#8B7CFF" stop-opacity=".55"/>
-      <stop offset="1" stop-color="#4C8DFF" stop-opacity=".62"/>
     </linearGradient>
     <linearGradient id="asb-icon-sheen" x1="64" y1="64" x2="448" y2="448" gradientUnits="userSpaceOnUse">
       <stop stop-color="#FFFFFF" stop-opacity=".34"/>
@@ -89,9 +66,8 @@
         <use href="#asb-route-a"/>
         <use href="#asb-route-b"/>
       </g>
-      <rect class="asb-icon-flow" x="-256" y="-256" width="1024" height="1024" fill="url(#asb-route-body)"/>
-      <rect class="asb-icon-flow asb-icon-flow-b" x="-256" y="-256" width="1024" height="1024" fill="url(#asb-route-spectrum)" opacity="0"/>
-      <rect class="asb-icon-flow asb-icon-flow-alt" x="-256" y="-256" width="1024" height="1024" fill="url(#asb-icon-sheen)"/>
+      <rect width="512" height="512" fill="url(#asb-route-body)"/>
+      <rect width="512" height="512" fill="url(#asb-icon-sheen)"/>
       <g fill="none" stroke="url(#asb-route-body)" stroke-width="18" opacity=".38">
         <use href="#asb-route-a"/>
         <use href="#asb-route-b"/>

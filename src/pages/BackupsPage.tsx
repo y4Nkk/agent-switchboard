@@ -121,7 +121,7 @@ export function BackupsPage({
         aria-labelledby="backup-local-tab"
         hidden={activeTab !== "local"}
       >
-        <SettingsGroup title={t("backup.history.title")} surface="plain">
+        <SettingsGroup title={t("backup.history.title")}>
           <LocalArchive records={records} lastSwitch={lastSwitch} busy={busy} configurationReady={configurationReady}
             active={visible && activeTab === "local"} onUndo={onUndo} />
           <BackupHistory records={records} busy={busy} onRestore={onRestore}

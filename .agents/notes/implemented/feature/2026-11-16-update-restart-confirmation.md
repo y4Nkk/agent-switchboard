@@ -20,9 +20,8 @@ Windows 由现有安装器完成窗口承载同一确认语义：首次安装提
 
 ## Related decisions
 
-- [单页安装引导的步骤说明](2026-11-16-installer-step-guidance.md)：部分重叠，安装器第三步说明重启选择，确认边界与执行所有权保持本篇决定。
+- [Windows 安装引导的单状态布局](2026-11-30-focused-windows-installer.md)拥有 Windows 安装器的当前版式与进度投影。本篇拥有确认边界与执行语义。
 - [可取消的更新下载](../../implemented/feature/2026-11-04-cancellable-update-download.md)：部分重叠，继续拥有下载、取消和状态投影；本篇拥有安装后的确认重启。
-- [安装器环形进度](../../implemented/feature/2026-10-14-installer-ring-progress.md)：相邻，保留进度契约与原安装引擎。
 - 已检索活跃笔记，未发现其他重启确认提案或被拒方案，无需归档。
 
 ## Alternatives considered

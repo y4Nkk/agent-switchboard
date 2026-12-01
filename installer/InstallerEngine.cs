@@ -12,20 +12,14 @@ namespace AgentSwitchboard.Installer
     {
         RuntimeDownload,
         RuntimeInstall,
-        EngineExtract,
-        EngineInstall,
+        Application,
     }
 
-    /// One progress report on the way to a finished install. `Fraction` is the
-    /// global 0..1 position owned by the engine's weights; `Bytes`/`TotalBytes`
-    /// carry the measurable sub-step's byte counts (total null when the engine
-    /// is writing files whose final size is unknown).
+    /// An in-flight progress report. Completion is the successful return of Run.
     internal sealed class InstallProgress
     {
         internal double Fraction { get; set; }
         internal InstallPhase Phase { get; set; }
-        internal long Bytes { get; set; }
-        internal long? TotalBytes { get; set; }
     }
 
     internal static partial class InstallerEngine
@@ -42,13 +36,11 @@ namespace AgentSwitchboard.Installer
         {
             internal Weights(bool runtimeMissing, long payloadBytes)
             {
-                this.runtimeMissing = runtimeMissing;
                 this.payloadBytes = payloadBytes;
                 ExtractStart = runtimeMissing ? 0.40 : 0.0;
                 ExtractEnd = runtimeMissing ? 0.55 : 0.30;
             }
 
-            private readonly bool runtimeMissing;
             private readonly long payloadBytes;
             private readonly double ExtractStart;
             private readonly double ExtractEnd;
@@ -66,7 +58,7 @@ namespace AgentSwitchboard.Installer
 
             internal InstallProgress Extract(long bytes, long total)
             {
-                return Segment(InstallPhase.EngineExtract, ExtractStart, ExtractEnd, bytes, total);
+                return Segment(InstallPhase.Application, ExtractStart, ExtractEnd, bytes, total);
             }
 
             internal InstallProgress Engine(long bytes)
@@ -74,8 +66,7 @@ namespace AgentSwitchboard.Installer
                 return new InstallProgress
                 {
                     Fraction = ExtractEnd + (EngineCap - ExtractEnd) * (1.0 - Math.Exp(-bytes / (double)Math.Max(1, payloadBytes))),
-                    Phase = InstallPhase.EngineInstall,
-                    Bytes = bytes,
+                    Phase = InstallPhase.Application,
                 };
             }
 
@@ -87,8 +78,6 @@ namespace AgentSwitchboard.Installer
                 {
                     Fraction = start + (end - start) * sub,
                     Phase = phase,
-                    Bytes = bytes,
-                    TotalBytes = total,
                 };
             }
         }
@@ -111,8 +100,6 @@ namespace AgentSwitchboard.Installer
                         "The installation engine returned a non-zero exit code.",
                         null,
                         exitCode);
-
-                if (progress != null) progress.Report(new InstallProgress { Fraction = 1.0, Phase = InstallPhase.EngineInstall });
             }
             finally
             {
@@ -257,17 +244,15 @@ namespace AgentSwitchboard.Installer
         /// One engine invocation. The command lines of both engines live here
         /// and nowhere else: NSIS runs the extracted setup directly, the MSI
         /// engine is driven through an elevated msiexec. While the engine
-        /// writes files, its destination directory is polled so the ring keeps
-        /// moving on real bytes; the final size is unknown, so the reported
-        /// fraction converges and never pretends completion before the exit.
+        /// writes files, the observed destination size drives progress toward
+        /// the in-flight cap because the final size is unknown.
         private static async Task<int> RunEngine(
             string engine,
             InstallationRequest request,
             IProgress<InstallProgress> progress,
             Weights weights)
         {
-            // Updates may delete before they write; the ring only ever moves
-            // forward, so the reported size is the peak observed so far.
+            // Updates may delete before they write. Use the peak to keep progress monotonic.
             long peak = 0;
             var heartbeat = progress == null ? (Action)null : delegate
             {

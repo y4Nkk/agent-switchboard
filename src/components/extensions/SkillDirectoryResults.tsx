@@ -5,7 +5,7 @@ import { useI18n } from "../../i18n";
 import { Button } from "../Button";
 import { Pagination } from "../Pagination";
 import { SearchIcon } from "../icons";
-import { ExtensionMarketResult } from "./ExtensionMarket";
+import { ExtensionCard } from "./ExtensionCard";
 import { ExtensionLoading } from "./ExtensionLoading";
 import { skillCandidateInstalled, skillSourceHasOtherVersion } from "./skill-source-model";
 import { skillRepositoryLabel, skillSourceUrl } from "./skill-repository-model";
@@ -22,11 +22,11 @@ function DirectoryEntry({ entry, state, busy }: { entry: SkillDirectoryEntry; st
   const empty = state.directory.resolutions[key]?.length === 0;
   const actionLabel = resolving ? t("extensions.sources.installing") : empty ? t("extensions.sources.retry") : t("extensions.registry.inspectSkill");
   return (
-    <ExtensionMarketResult title={entry.name}
-      origin={<p className="asb-skill-source-origin"><FolderGit2 size={14} /><span>{skillRepositoryLabel(entry)}</span></p>}
+    <ExtensionCard title={entry.name}
+      metadata={<p className="asb-skill-source-origin"><FolderGit2 size={14} /><span>{skillRepositoryLabel(entry)}</span></p>}
       actions={<>
         <SkillSourceLink url={skillSourceUrl(entry.repo, entry.readmeUrl)} label={t("extensions.sources.viewSourceAria", { name: entry.name })} />
-        <Button variant="primary" disabled={busy || state.loading || state.imports.busy}
+        <Button variant="primary" size="compact" disabled={busy || state.loading || state.imports.busy}
           aria-label={`${actionLabel} ${entry.name}`}
           onClick={() => void state.inspectDirectory(entry)}>
           {resolving ? <LoaderCircle size={16} className="asb-skill-source-spinner" /> : <SearchIcon />}
@@ -35,7 +35,7 @@ function DirectoryEntry({ entry, state, busy }: { entry: SkillDirectoryEntry; st
       </>}>
       <span className="asb-skill-source-meta asb-num">{t("extensions.sources.installs", { count: entry.installs.toLocaleString() })}</span>
       {empty && <p className="asb-warn-text">{t("extensions.directory.noSkillMd")}</p>}
-    </ExtensionMarketResult>
+    </ExtensionCard>
   );
 }
 
@@ -46,7 +46,7 @@ export function SkillDirectoryResults({ state, busy, items }: {
   const { directory } = state;
   if (!directory.result) return directory.searching ? (
     <section className="asb-skill-source-results" aria-label={t("extensions.directory.resultsAria")} aria-busy="true">
-      <ExtensionLoading />
+      <ExtensionLoading cards />
     </section>
   ) : (
     <div className="asb-skill-source-empty" role="status">
@@ -64,7 +64,7 @@ export function SkillDirectoryResults({ state, busy, items }: {
         })}
       </p>
       {results.length === 0 ? <div className="asb-skill-source-empty"><p>{t("extensions.directory.noMatches")}</p></div> :
-        <ul className="asb-ext-market-list">
+        <ul className="asb-ext-card-grid" role="list">
           {results.slice(first, first + PAGE_SIZE).flatMap((entry) => {
             const key = skillDirectoryKey(entry);
             const candidates = directory.resolutions[key];

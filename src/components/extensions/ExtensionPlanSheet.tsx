@@ -10,6 +10,7 @@ import { Button } from "../Button";
 import { DiffView } from "../DiffView";
 import { Select } from "../Select";
 import { AppDialog } from "../AppDialog";
+import { SettingsGroup } from "../SettingsLayout";
 import { Table } from "../Table";
 import { OPERATION_LABELS, targetLabel } from "./labels";
 
@@ -35,7 +36,7 @@ function TargetPreview({ target, label }: { target: PlannedTargetView; label: st
   const { t } = useI18n();
   return (
     <div className="asb-ext-plan-target">
-      <h4 className="asb-section-title">{label}</h4>
+      <h5 className="asb-group-title">{label}</h5>
       {target.warnings.map((warning) => (
         <p key={warning} className="asb-warn-text">
           {t("extensions.plan.warning", { warning })}
@@ -90,25 +91,25 @@ export function ExtensionPlanSheet({ view, busy, projectNames, resourceNames, on
         </>
       }
     >
-      <p className="asb-scope-note">
-        {t("extensions.plan.note")}
-        {view.operations.length > 1 && ` ${t("extensions.plan.multiNote")}`}
-      </p>
-      {view.operations.map((entry, index) => (
-        <section key={index} className="asb-ext-section">
-          <h3 className="asb-section-title">
-            {resourceNames.get(entry.definitionId) ?? entry.definitionId}
-            <span className="asb-scope-note"> · {t(OPERATION_LABELS[entry.operation])}</span>
-          </h3>
-          {entry.targets.map((target, targetIndex) => (
-            <TargetPreview
-              key={targetIndex}
-              target={target}
-              label={targetLabel(target.target, projectNames)}
-            />
-          ))}
-        </section>
-      ))}
+      <SettingsGroup title={t("extensions.plan.scope")} description={
+        <>{t("extensions.plan.note")}{view.operations.length > 1 && <span>{t("extensions.plan.multiNote")}</span>}</>
+      }>
+        {view.operations.map((entry, index) => (
+          <section key={index} className="asb-ext-section">
+            <h4 className="asb-section-title">
+              {resourceNames.get(entry.definitionId) ?? entry.definitionId}
+              <span className="asb-scope-note"> · {t(OPERATION_LABELS[entry.operation])}</span>
+            </h4>
+            {entry.targets.map((target, targetIndex) => (
+              <TargetPreview
+                key={targetIndex}
+                target={target}
+                label={targetLabel(target.target, projectNames)}
+              />
+            ))}
+          </section>
+        ))}
+      </SettingsGroup>
     </AppDialog>
   );
 }

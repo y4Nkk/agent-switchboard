@@ -58,16 +58,29 @@ function renderLine(line: string): ReactNode {
 interface CodePreviewProps {
   target: string;
   content: string;
+  fitContent?: boolean;
 }
 
 /** Pretty-printed candidate configuration file: line numbers, light token
     coloring, near-solid code backdrop (DESIGN.md §6 — config text stays
     high-contrast without blur). */
-export function CodePreview({ target, content }: CodePreviewProps) {
+export function CodePreview({ target, content, fitContent = false }: CodePreviewProps) {
   const { t } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const id = useId();
   const lines = content.replace(/\n$/, "").split("\n");
+  const preview = (
+    <pre className="asb-filepreview-content">
+      {lines.map((line, index) => (
+        <span className="asb-filepreview-line" key={index}>
+          <span className="asb-filepreview-num" aria-hidden="true">
+            {index + 1}
+          </span>
+          <span className="asb-filepreview-text">{renderLine(line)}</span>
+        </span>
+      ))}
+    </pre>
+  );
   return (
     <div className="asb-filepreview" aria-label={t("providers.code.previewAria", { target })}>
       <div className="asb-filepreview-head">
@@ -75,24 +88,16 @@ export function CodePreview({ target, content }: CodePreviewProps) {
         <div className="asb-panel-actions">
           <span className="asb-filepreview-meta">{t("providers.code.lines", { count: lines.length })}</span>
           <CopyButton content={content} />
-          {lines.length > 12 && <Button variant="secondary" aria-expanded={expanded} aria-controls={id}
+          {!fitContent && lines.length > 12 && <Button variant="secondary" aria-expanded={expanded} aria-controls={id}
             onClick={() => setExpanded((value) => !value)}>
             {t(expanded ? "common.collapsePreview" : "common.expandPreview")}
           </Button>}
         </div>
       </div>
-      <ScrollArea id={id} tabIndex={0} aria-label={target} className={`asb-filepreview-body${expanded ? " is-expanded" : ""}`}>
-        <pre className="asb-filepreview-content">
-          {lines.map((line, index) => (
-            <span className="asb-filepreview-line" key={index}>
-              <span className="asb-filepreview-num" aria-hidden="true">
-                {index + 1}
-              </span>
-              <span className="asb-filepreview-text">{renderLine(line)}</span>
-            </span>
-          ))}
-        </pre>
-      </ScrollArea>
+      {fitContent ? <div className="asb-filepreview-body" data-fit-content>{preview}</div>
+        : <ScrollArea id={id} tabIndex={0} aria-label={target} className={`asb-filepreview-body${expanded ? " is-expanded" : ""}`}>
+          {preview}
+        </ScrollArea>}
     </div>
   );
 }

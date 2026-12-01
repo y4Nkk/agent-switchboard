@@ -151,14 +151,15 @@ export function useClientSettings(deps: ClientSettingsDeps) {
       return { ...current, [target]: changedState(latest, { draft, keepFileValues }) };
     });
   }, [busy]);
-  const changePermissionProfile = useCallback((value: SettingValue) => {
+  const changePermissionProfile = useCallback((value?: SettingValue) => {
     if (busy) return;
     setStates((current) => {
       const latest = current.codex;
-      if (!latest.editor?.source || (latest.phase !== "clean" && latest.phase !== "dirty")) return current;
-      const selected = latest.editor.source.permissionProfile;
-      const baseline: SettingValue = selected === null ? automatic : { mode: "explicit", value: selected };
-      const permissionProfile = sameSettingValue(value, baseline) ? undefined : value;
+      const baseline = latest.editor?.source?.permissionProfile;
+      if (!baseline || (latest.phase !== "clean" && latest.phase !== "dirty")) return current;
+      const matchesFile = (value?.mode === "automatic" && baseline.kind === "unset") ||
+        (value?.mode === "explicit" && baseline.kind === "selected" && value.value === baseline.name);
+      const permissionProfile = matchesFile ? undefined : value;
       return { ...current, codex: changedState(latest, { permissionProfile }) };
     });
   }, [busy]);

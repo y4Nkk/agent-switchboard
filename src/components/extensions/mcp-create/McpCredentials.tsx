@@ -1,9 +1,10 @@
 import { useRef } from "react";
 import { useI18n } from "../../../i18n";
 import { Button } from "../../Button";
-import { Checkbox } from "../../Checkbox";
 import { Input } from "../../Input";
 import { Select } from "../../Select";
+import { SettingsRow } from "../../SettingsLayout";
+import { Switch } from "../../Switch";
 import { Textarea } from "../../Textarea";
 import { Tooltip } from "../../Tooltip";
 import { PlusIcon, TrashIcon } from "../../icons";
@@ -59,17 +60,9 @@ export function McpCredentialRows({ rows, kind, busy, onChange }: RowsProps) {
   const isEnv = kind === "env";
   const label = t(isEnv ? "mcp.field.env" : "mcp.field.headers");
   const nextId = useRef(Math.max(0, ...rows.map(({ id }) => id)) + 1);
+  const addLabel = t(isEnv ? "mcp.env.add" : "mcp.headers.add");
   return (
-    <div className="asb-mcp-wizard-section" role="group" aria-label={label}>
-      <div className="asb-mcp-field-heading">
-        <span>{label}</span>
-        <Tooltip label={t(isEnv ? "mcp.env.add" : "mcp.headers.add")}>
-          <Button variant="icon" disabled={busy} aria-label={t(isEnv ? "mcp.env.add" : "mcp.headers.add")}
-            onClick={() => onChange([...rows, { id: nextId.current++, name: "", value: { mode: "plain", value: "" } }])}>
-            <PlusIcon />
-          </Button>
-        </Tooltip>
-      </div>
+    <SettingsRow label={label} details={rows.length > 0 && <div role="group" aria-label={label}>
       {rows.map((row, index) => (
         <div className="asb-mcp-credential-row" key={row.id}>
           <div className="asb-mcp-slot-name">
@@ -89,7 +82,14 @@ export function McpCredentialRows({ rows, kind, busy, onChange }: RowsProps) {
           </div>
         </div>
       ))}
-    </div>
+    </div>}>
+      <Tooltip label={addLabel}>
+        <Button variant="icon" disabled={busy} aria-label={addLabel}
+          onClick={() => onChange([...rows, { id: nextId.current++, name: "", value: { mode: "plain", value: "" } }])}>
+          <PlusIcon />
+        </Button>
+      </Tooltip>
+    </SettingsRow>
   );
 }
 
@@ -97,12 +97,14 @@ export function McpBearerField({ value, busy, canKeep, onChange }: {
   value?: CreateCredential; busy: boolean; canKeep?: boolean; onChange: (value: CreateCredential | undefined) => void;
 }) {
   const { t } = useI18n();
+  const label = t("mcp.credential.bearer");
   return (
-    <div className="asb-mcp-wizard-section">
-      <Checkbox label={t("mcp.credential.bearer")} checked={value !== undefined} disabled={busy}
+    <SettingsRow label={label} details={
+      value && <div className="asb-mcp-bearer-row"><CredentialFields value={value} label={label}
+        busy={busy} canKeep={canKeep} onChange={onChange} /></div>
+    }>
+      <Switch label={label} checked={value !== undefined} disabled={busy}
         onChange={(checked) => onChange(checked ? canKeep ? { mode: "secretConfigured" } : { mode: "envRef", name: "" } : undefined)} />
-      {value && <div className="asb-mcp-bearer-row"><CredentialFields value={value} label={t("mcp.credential.bearer")}
-        busy={busy} canKeep={canKeep} onChange={onChange} /></div>}
-    </div>
+    </SettingsRow>
   );
 }

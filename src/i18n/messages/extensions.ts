@@ -207,9 +207,6 @@ export const messages = {
   "extensions.libraryOp.unlockedBody": ["该目标重新跟随扩展库的当前内容版本。", "This target follows the library's current content version again."],
   "extensions.libraryOp.projectRegistered": ["已注册项目目录", "Project directory registered"],
 
-  "extensions.list.colDefinition": ["扩展", "Extension"],
-  "extensions.list.colClients": ["客户端", "Clients"],
-  "extensions.list.colActions": ["操作", "Actions"],
   "extensions.list.aria": ["扩展列表", "Extension list"],
   "extensions.list.argsDetail": ["{command} · {count} 个启动参数", "{command} · {count} startup arguments"],
   "extensions.list.checkPassed": ["最近检测通过", "Last check passed"],
@@ -269,6 +266,7 @@ export const messages = {
 
   "extensions.plan.confirmTitle": ["确认{operation}（写入敏感数据）", "Confirm {operation} (writes sensitive data)"],
   "extensions.plan.confirmWrite": ["确认写入", "Confirm write"],
+  "extensions.plan.scope": ["写入范围", "Write scope"],
   "extensions.plan.warning": ["警告：{warning}", "Warning: {warning}"],
   "extensions.plan.diffLabel": ["{target} 变更预览", "{target} change preview"],
   "extensions.plan.fileChanges": ["文件变更", "File changes"],
@@ -292,8 +290,6 @@ export const messages = {
   "extensions.remove.unboundBody": ["此操作不改动任何客户端配置文件。", "This operation does not touch any client configuration files."],
 
   "extensions.repo.title": ["Skill 仓库", "Skill repositories"],
-  "extensions.repo.summaryLead": ["共 ", "Total: "],
-  "extensions.repo.summaryTail": [" 个仓库", " repositories"],
   "extensions.repo.add": ["添加仓库", "Add repository"],
   "extensions.repo.backToSearch": ["返回 Skills 市场", "Back to Skills marketplace"],
   "extensions.repo.retryLoad": ["重试加载仓库", "Retry loading repositories"],

@@ -158,6 +158,7 @@ export * from "./provider-conversion";
 export * from "./provider-request";
 export * from "./switching";
 export * from "./status";
+export * from "./openai-service-status";
 export * from "./settings";
 export * from "./subagent-settings";
 export * from "./sessions";

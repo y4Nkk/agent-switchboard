@@ -24,6 +24,16 @@ pub(super) async fn usage(app: &AppHandle, request: &InvokeRequest) -> Result<Op
         "read_model_usage_refresh" => command!(commands::model_usage::read_model_usage_refresh(app.clone(), argument(&request.args, "id")?)),
         "read_request_usage" => command!(commands::request_usage::read_request_usage(
             app.clone(), argument(&request.args, "request")?)),
+        "read_openai_service_summary" => {
+            command!(commands::openai_service_status::read_openai_service_summary())
+        }
+        "read_openai_service_history" => command!(commands::openai_service_status::read_openai_service_history(
+            argument(&request.args, "startAt")?,
+            argument(&request.args, "endAt")?,
+        )),
+        "read_openai_service_incidents" => {
+            command!(commands::openai_service_status::read_openai_service_incidents())
+        }
         "read_native_telemetry" => command!(commands::native_telemetry::read_native_telemetry(app.clone())),
         "retry_native_telemetry" => command!(commands::native_telemetry::retry_native_telemetry(app.clone())),
         "preview_native_telemetry" => command!(commands::native_telemetry::preview_native_telemetry(

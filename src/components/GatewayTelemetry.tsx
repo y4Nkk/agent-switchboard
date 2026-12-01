@@ -10,6 +10,7 @@ import { ModuleHeader } from "./WorkspaceHeader";
 import { AppDialog } from "./AppDialog";
 import { Button } from "./Button";
 import { Pagination } from "./Pagination";
+import { SettingsGroup } from "./SettingsLayout";
 
 const RECENT_ROW_COUNT = 20;
 
@@ -58,22 +59,16 @@ function GatewayRecentRequests({ samples, profileNames, focus }: {
   const scoped = focus === "all" ? samples : samples.filter((sample) => sample.app === focus);
   const recent = scoped.slice(-RECENT_ROW_COUNT).reverse();
   return (
-    <section className="asb-gateway-recent" aria-label={t("gateway.recentTitle")}>
-      <header className="asb-gateway-recent-heading">
-        <h4 className="asb-group-title">{t("gateway.recentTitle")}</h4>
-        <Button variant="secondary" size="compact" aria-haspopup="dialog" disabled={recent.length === 0}
-          onClick={() => setHistory(scoped.slice().reverse())}>{t("gateway.viewAllRequests")}</Button>
-      </header>
+    <SettingsGroup title={t("gateway.recentTitle")} description={t("gateway.telemetryNote")}
+      actions={<Button variant="secondary" size="compact" aria-haspopup="dialog" disabled={recent.length === 0}
+        onClick={() => setHistory(scoped.slice().reverse())}>{t("gateway.viewAllRequests")}</Button>}>
       {recent.length > 0
         ? <GatewayRequestTable rows={recent} profileNames={profileNames} label={t("gateway.recentTableAriaLabel")} />
         : <p className="asb-gateway-note" role="status">{t("gateway.noRecords")}</p>}
-      <p className="asb-gateway-note">
-        {t("gateway.telemetryNote")}
-      </p>
       {history && <GatewayRequestHistory rows={history} profileNames={profileNames}
         title={focus === "all" ? t("gateway.allRequests") : t("gateway.clientRequests", { app: clientFullName(focus) })}
         onClose={() => setHistory(null)} />}
-    </section>
+    </SettingsGroup>
   );
 }
 

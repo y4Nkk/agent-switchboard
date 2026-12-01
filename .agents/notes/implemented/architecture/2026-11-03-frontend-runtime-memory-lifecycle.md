@@ -42,7 +42,7 @@ Skill 来源浏览器保留来源、查询、筛选、路径与管理表单；�
 
 ### 原生目标
 
-src-tauri/src/webview_memory.rs 只控制 Windows 主窗口；workspace_visibility 继续拥有可见性事实。一次主线程任务重读最新可见性，使用当前依赖已有的 ICoreWebView2_19/SetMemoryUsageTargetLevel，再发布实际可见性。with_webview 回调只调用原生接口，必须退出回调后才能发布 Tauri 事件；当前 Wry 在主线程同步派发时仍持有 WebView 分派锁，回调中 emit 会重入同一锁，真实最小化测试已复现界面与后续 IPC 一起卡住。成功目标去重；失败不确认成功状态且保留具体诊断，同一失败不随重复事件刷日志。过期的隐藏请求不能在恢复后再次施加 Low。
+Windows 主窗的内存等级由 `src-tauri/src/webview_lifecycle.rs` 管理。`workspace_visibility` 拥有主窗可见性事实。同一次同步还处理[Windows 控制器绘制状态](../bug-fix/2026-11-30-idle-webview-rendering.md)。一次主线程任务重读最新可见性，使用当前依赖已有的 ICoreWebView2_19/SetMemoryUsageTargetLevel，再发布实际可见性。with_webview 回调只调用原生接口，必须退出回调后才能发布 Tauri 事件；当前 Wry 在主线程同步派发时仍持有 WebView 分派锁，回调中 emit 会重入同一锁，真实最小化测试已复现界面与后续 IPC 一起卡住。成功目标去重；失败不确认成功状态且保留具体诊断，同一失败不随重复事件刷日志。过期的隐藏请求不能在恢复后再次施加 Low。
 
 Low/Normal 允许脚本继续运行，不混用 TrySuspend/Resume。浏览器开发模式不控制承载后端的隐藏壳窗口；其他平台使用前端生命周期回收，没有伪造原生支持。没有强制 GC、工作集清空、定期主窗重载或自动删除业务历史。
 

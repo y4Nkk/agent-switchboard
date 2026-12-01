@@ -6,8 +6,9 @@ import { useI18n, type TFunction } from "../i18n";
 import { localizedMessageText } from "../i18n/errors";
 import { Button } from "./Button";
 import { ClientLogo } from "./ClientLogo";
-import { FactList, FactStatus, type FactListRow } from "./FactList";
+import { FactList, type FactListRow } from "./FactList";
 import { FactPath } from "./FactPath";
+import { StatusDot, type StatusTone } from "./StatusDot";
 import { Time } from "./Time";
 import { ModuleHeader } from "./WorkspaceHeader";
 
@@ -35,25 +36,29 @@ function lockLabel(t: TFunction, status: LockStatus | undefined): string {
   }
 }
 
-function statusPill(t: TFunction, status: ConfigFileStatus): { ok: boolean; text: string } {
-  if (status.recoveryIssue) return { ok: false, text: t("clientConfig.pill.recoveryPending") };
-  if (status.readError) return { ok: false, text: t("clientConfig.pill.readFailed") };
-  if (!status.exists) return { ok: false, text: t("clientConfig.pill.missing") };
-  if (!status.syntaxOk) return { ok: false, text: t("clientConfig.pill.syntaxError") };
-  if (status.clientSettingsError) return { ok: false, text: t("clientConfig.pill.settingsError") };
-  return { ok: true, text: t("clientConfig.pill.ok") };
+function configFileStatus(t: TFunction, status: ConfigFileStatus): { tone: StatusTone; label: string; showFileIssue?: true } {
+  if (status.recoveryIssue) return { tone: "warning", label: t("clientConfig.fileStatus.recoveryPending") };
+  if (status.readError) return { tone: "danger", label: t("clientConfig.fileStatus.readFailed") };
+  if (!status.exists) return { tone: "warning", label: t("clientConfig.fileStatus.missing"), showFileIssue: true };
+  if (!status.syntaxOk) return { tone: "danger", label: t("clientConfig.fileStatus.syntaxError"), showFileIssue: true };
+  if (status.clientSettingsError) return { tone: "danger", label: t("clientConfig.fileStatus.settingsError") };
+  return { tone: "success", label: t("clientConfig.fileStatus.ok") };
 }
 
-function ConfigStatusDetails({ status, profiles, lock }: {
+function ConfigStatusDetails({ status, profiles, lock, fileIssue }: {
   status: ConfigFileStatus;
   profiles: ProviderProfile[];
   lock: LockStatus | undefined;
+  fileIssue: string | null;
 }) {
   const { t } = useI18n();
   const readable = !status.readError && status.exists && status.syntaxOk;
   const rows: FactListRow[] = [
     { label: t("clientConfig.details.configFile"), icon: FileText,
-      value: <FactPath path={status.path} open={() => openConfigFileLocation(status.app)} /> },
+      value: <>
+        <FactPath path={status.path} open={() => openConfigFileLocation(status.app)} />
+        {fileIssue && <span className="asb-warn-text asb-status-warn">{fileIssue}</span>}
+      </> },
   ];
   if (status.recoveryIssue) rows.push({ label: t("clientConfig.details.recoveryBlocked"), icon: TriangleAlert, tone: "warning",
     value: <><span role="status" className="asb-status-warn">{status.recoveryIssue}</span>
@@ -85,10 +90,10 @@ function ConfigStatusDetails({ status, profiles, lock }: {
   if ((status.route?.scopeWarnings.length ?? 0) > 0) rows.push({
     label: t("clientConfig.details.scopeWarnings"), icon: TriangleAlert, tone: "warning",
     value: <>{status.route?.scopeWarnings.map((warning) => <span key={warning.key} className="asb-warn-text asb-status-warn">{localizedMessageText(warning, t)}</span>)}</> });
-  const lockTone = lock?.state === "free" ? "success"
-    : lock?.state === "stale" || lock?.state === "indeterminate" ? "warning" : "neutral";
+  const lockText = lockLabel(t, lock);
   rows.push({ label: t("clientConfig.details.writeLock"), icon: LockKeyhole,
-    value: <FactStatus tone={lockTone}>{lockLabel(t, lock)}</FactStatus> });
+    value: !lock || lock.state === "free" ? <StatusDot tone={lock ? "success" : "neutral"} label={lockText} />
+      : <span className={lock.state === "held" ? undefined : "asb-warn-text"}>{lockText}</span> });
   return <FactList rows={rows} />;
 }
 
@@ -100,16 +105,15 @@ function ConfigStatusCard({ status, profiles, lock, busy, onRecoverLock }: {
   onRecoverLock: (app: AppKind) => void;
 }) {
   const { t } = useI18n();
-  const pill = statusPill(t, status);
+  const fileStatus = configFileStatus(t, status);
   return (
     <article className="asb-client-status" aria-label={t("clientConfig.details.statusAria", { name: clientName(status.app) })}>
       <header className="asb-client-status-head">
         <span className="asb-client-status-name"><ClientLogo app={status.app} className="asb-status-logo" />{clientName(status.app)}</span>
-        <span className={`asb-status-pill${pill.ok ? " is-ok" : ""}`}>
-          <span className="asb-status-pill-dot" aria-hidden="true" />{pill.text}
-        </span>
+        <StatusDot tone={fileStatus.tone} label={fileStatus.label} />
       </header>
-      <ConfigStatusDetails status={status} profiles={profiles} lock={lock} />
+      <ConfigStatusDetails status={status} profiles={profiles} lock={lock}
+        fileIssue={fileStatus.showFileIssue ? fileStatus.label : null} />
       {lock?.state === "stale" && (
         <div className="asb-kv-actions">
           <Button variant="secondary" disabled={busy} onClick={() => onRecoverLock(status.app)}>{t("clientConfig.details.recoverLock")}</Button>

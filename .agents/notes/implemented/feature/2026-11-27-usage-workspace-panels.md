@@ -14,6 +14,8 @@ Status: implemented
 
 ## Related decisions
 
+[运行监控中的 OpenAI 官方服务状态](2026-12-01-openai-service-status.md)记录当前工作区名称及新增页签。
+
 [消耗统计概览](2026-11-27-consumption-dashboard.md)与这四页共用报告底色。[性能图表层级](2026-11-12-request-performance-visual-hierarchy.md)、[重置信号来源](2026-10-28-reset-signal-second-source.md)、[原生资源监控](../architecture/2026-10-23-native-process-resource-monitor.md)与[雷达视觉判定](2026-10-13-pelican-probe.md)继续拥有各自的数据口径、执行边界和结果。此处记录四个页面新的组织方式。
 
 ## Alternatives considered

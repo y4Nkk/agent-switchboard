@@ -59,7 +59,7 @@ fn codex_current_keys_replace_retired_keys_without_duplicate_settings() {
 fn native_permission_profiles_are_visible_preserved_and_cannot_be_mixed() {
     let current = "default_permissions = 'workspace'\n[permissions.workspace]\nfilesystem = { ':workspace' = 'write' }\n";
     let status = codex::permission_profile_status(current).unwrap();
-    assert_eq!(status.selected.as_deref(), Some("workspace"));
+    assert_eq!(status.selection, codex::PermissionProfileSelection::Selected { name: "workspace".into() });
     assert!(status.has_profiles && status.legacy_settings.is_empty());
     let mut settings = ownership::default_client_settings(AppKind::Codex);
     let rendered = project_test_preferences(AppKind::Codex, current, &settings).unwrap();
@@ -72,6 +72,29 @@ fn native_permission_profiles_are_visible_preserved_and_cannot_be_mixed() {
     let pruned = remove_unmanaged_entries(AppKind::Codex, current, "").unwrap();
     let reset = reset_client_settings(AppKind::Codex, &pruned).unwrap();
     assert!(reset.contains("[permissions.workspace]"));
+}
+
+#[test]
+fn invalid_native_permission_profiles_are_distinct_from_unset_and_can_be_repaired() {
+    use codex::{PermissionProfileIssue as Issue, PermissionProfileSelection as Selection};
+
+    assert_eq!(codex::permission_profile_status("keep = 7\n").unwrap().selection, Selection::Unset);
+    for (value, issue) in [("false", Issue::InvalidType), ("''", Issue::InvalidName), ("' workspace '", Issue::InvalidName)] {
+        let current = format!("default_permissions = {value}\nkeep = 7\n");
+        let status = codex::permission_profile_status(&current).unwrap();
+        assert_eq!(status.selection, Selection::Invalid { issue });
+        assert!(status.has_profiles);
+        assert!(codex::validate_permission_configuration(&current).is_err());
+
+        let removal = ClientConfigurationChanges { permission_profile: Some(SettingValue::Automatic), ..Default::default() };
+        let rendered = render_client_changes(AppKind::Codex, &current, &removal).unwrap();
+        assert_eq!(rendered, "keep = 7\n");
+
+        let replacement = ClientConfigurationChanges { permission_profile: Some(explicit(json!(":workspace"))), ..Default::default() };
+        let rendered = render_client_changes(AppKind::Codex, &current, &replacement).unwrap();
+        assert_eq!(codex::permission_profile_status(&rendered).unwrap().selection, Selection::Selected { name: ":workspace".into() });
+        assert!(rendered.contains("keep = 7"));
+    }
 }
 
 #[test]

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { UpstreamProtocol } from "../../api/client";
 import { useI18n } from "../../i18n";
 import { Button } from "../Button";
 import { EyeOffIcon, PreviewIcon } from "../icons";
 import { Input } from "../Input";
+import { SettingsRow } from "../SettingsLayout";
 import { PROTOCOL_AUTHENTICATION_NOTES } from "./draft";
 
 interface Props {
@@ -20,23 +21,20 @@ interface Props {
 export function ProviderCredentialField({ value, protocol, authentication, busy, required = true, onChange }: Props) {
   const { t } = useI18n();
   const [apiKeyVisible, setApiKeyVisible] = useState(false);
+  const id = useId();
+  const help = protocol && t(PROTOCOL_AUTHENTICATION_NOTES[authentication === "bearer" ? "responses"
+    : authentication === "xApiKey" ? "anthropicMessages" : authentication === "xGoogApiKey" ? "geminiGenerateContent" : protocol]);
   return (
-    <div className="asb-field">
-      <span>{t("providers.editor.apiKey")}</span>
-      <div className="asb-secret-control">
-        <Input aria-label={t("providers.editor.apiKey")} type={apiKeyVisible ? "text" : "password"} required={required}
-          value={value} disabled={busy}
-          onChange={(event) => onChange(event.target.value)} />
-        <Button variant="secondary" aria-pressed={apiKeyVisible} disabled={busy}
-          onClick={() => setApiKeyVisible((current) => !current)}>
-          {apiKeyVisible ? <EyeOffIcon size={16} /> : <PreviewIcon size={16} />}
-          {apiKeyVisible ? t("providers.editor.hideKey") : t("providers.editor.showKey")}
-        </Button>
-      </div>
-      {protocol && <p className="asb-scope-note">
-        {t(PROTOCOL_AUTHENTICATION_NOTES[authentication === "bearer" ? "responses"
-          : authentication === "xApiKey" ? "anthropicMessages" : authentication === "xGoogApiKey" ? "geminiGenerateContent" : protocol])}
-      </p>}
-    </div>
+    <SettingsRow label={<label htmlFor={id}>{t("providers.editor.apiKey")}</label>}
+      description={help} descriptionId={`${id}-help`}
+      field={<Input id={id} type={apiKeyVisible ? "text" : "password"} required={required}
+        aria-describedby={help ? `${id}-help` : undefined} value={value} disabled={busy}
+        onChange={(event) => onChange(event.target.value)} />}>
+      <Button variant="secondary" aria-pressed={apiKeyVisible} disabled={busy}
+        onClick={() => setApiKeyVisible((current) => !current)}>
+        {apiKeyVisible ? <EyeOffIcon size={16} /> : <PreviewIcon size={16} />}
+        {apiKeyVisible ? t("providers.editor.hideKey") : t("providers.editor.showKey")}
+      </Button>
+    </SettingsRow>
   );
 }

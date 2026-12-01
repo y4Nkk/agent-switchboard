@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { errorText, localizedMessageText } from "../i18n/errors";
 import type { LocalizedMessage } from "../api/client";
 import {
@@ -8,6 +9,7 @@ import { useI18n } from "../i18n";
 import { Button } from "./Button";
 import { Input } from "./Input";
 import { AppDialog } from "./AppDialog";
+import { SettingsGroup } from "./SettingsLayout";
 import { MIN_PORT, MAX_PORT, useGatewayPortChange } from "./useGatewayPortChange";
 
 const APP_LABELS: Record<AppKind, string> = { codex: "Codex", claude: "Claude Code" };
@@ -33,7 +35,7 @@ export function GatewayPortChangeSheet({ state, configuredPort, onState, onRefre
   const { t } = useI18n();
   const flow = useGatewayPortChange(state, configuredPort, onState, onRefreshed);
   return (
-    <AppDialog title={t("gateway.sheetTitle")} busy={flow.busy} narrow onClose={flow.cancel}
+    <AppDialog title={t("gateway.sheetTitle")} busy={flow.busy} onClose={flow.cancel}
       footer={<PortActions stage={state.stage} flow={flow} />}>
           {state.stage === "input" && (
             <PortInput state={state} configuredPort={configuredPort} onState={onState} flow={flow} />
@@ -62,20 +64,20 @@ type PortFlow = ReturnType<typeof useGatewayPortChange>;
 
 function PortInput({ state, configuredPort, onState, flow }: Omit<Props, "onRefreshed"> & { flow: PortFlow }) {
   const { t } = useI18n();
-  return <>
-    <label className="asb-field is-narrow">
-      <span>{t("gateway.newPortLabel", { port: configuredPort })}</span>
+  const hintId = useId();
+  const label = t("gateway.newPortLabel", { port: configuredPort });
+  return <SettingsGroup title={label}
+    description={<span id={hintId}>{t("gateway.portRangeNote", { min: MIN_PORT, max: MAX_PORT })}</span>}
+    actions={<div className="asb-field is-narrow">
       <Input type="number" min={MIN_PORT} max={MAX_PORT} step={1} value={state.port ?? ""}
-        autoFocus disabled={flow.busy}
+        autoFocus disabled={flow.busy} aria-label={label} aria-describedby={hintId}
         onChange={(event) => onState({ ...state, port: event.target.value, error: null })}
         onKeyDown={(event) => {
           if (event.key === "Enter" && !event.nativeEvent.isComposing) {
             event.preventDefault(); void flow.prepare();
           }
         }} />
-    </label>
-    <p className="asb-scope-note">{t("gateway.portRangeNote", { min: MIN_PORT, max: MAX_PORT })}</p>
-  </>;
+    </div>} />;
 }
 
 function PortActions({ stage, flow }: { stage: PortSheetState["stage"]; flow: PortFlow }) {

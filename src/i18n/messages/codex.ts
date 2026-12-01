@@ -81,7 +81,7 @@ export const messages = {
   "codex.params.reset": ["恢复运行参数默认值", "Reset runtime parameters to defaults"],
 
   // Subagent model row (editor)
-  "codex.subagent.auto": ["自动", "Automatic"],
+  "codex.subagent.auto": ["自动", "Auto"],
   "codex.subagent.missingTarget": ["引用的供应商档案不存在；请重新选择", "The referenced provider profile no longer exists; choose again"],
   "codex.subagent.authBoundTarget": ["目标档案绑定了账号凭据；请重新选择", "The target profile is bound to account credentials; choose again"],
   "codex.subagent.modelNotInCatalog": ["模型不在目标档案目录中；请重新选择", "The model is not in the target profile's catalog; choose again"],
@@ -377,7 +377,7 @@ export const messages = {
   "codex.plans.refresh": ["重新读取场景", "Reload scenarios"],
   "codex.plans.none": ["无", "None"],
   "codex.plans.selectAria": ["选择工作场景", "Choose a work scenario"],
-  "codex.plans.currentPill": ["当前场景", "Current"],
+  "codex.plans.currentStatus": ["当前场景", "Current"],
   "codex.plans.nameLabel": ["场景名称", "Scenario name"],
   "codex.plans.newNameLabel": ["新场景名称", "New scenario name"],
   "codex.plans.saveName": ["保存名称", "Save name"],
@@ -433,7 +433,6 @@ export const messages = {
   "codex.subagentPanel.concurrentLabel": ["最大并发子 agent 线程数", "Max concurrent subagent threads"],
   "codex.subagentPanel.concurrentDetail": ["不设时由 Codex 决定本会话可同时运行的子 agent 数。", "When unset, Codex decides how many subagents may run concurrently in this session."],
   "codex.subagentPanel.concurrentModeAria": ["最大并发子 agent 线程数配置方式", "Max concurrent subagent threads mode"],
-  "codex.subagentPanel.specifyValue": ["指定", "Specific"],
   "codex.subagentPanel.concurrentValueAria": ["最大并发子 agent 线程数值", "Max concurrent subagent threads value"],
   "codex.subagentPanel.concurrentInvalid": ["最大并发必须是可准确表示且不小于 1 的整数，或改回自动。", "The maximum concurrency must be an exactly representable integer of at least 1, or set back to automatic."],
   "codex.subagentPanel.booleanInvalid": ["{label}只能设为开启、关闭或自动。", "{label} can only be set to on, off, or automatic."],

@@ -1,8 +1,9 @@
 import { FileText, Link2, LockKeyhole, Plug, Server, ShieldCheck, TriangleAlert } from "lucide-react";
 import { openConfigFileLocation, type AppKind, type ClaudeImportProposal, type CodexImportProposal, type DiscoveredFile, type DiscoveryReport } from "../../api/client";
 import { Button } from "../../components/Button";
-import { FactList, FactStatus, type FactListRow } from "../../components/FactList";
+import { FactList, type FactListRow } from "../../components/FactList";
 import { FactPath } from "../../components/FactPath";
+import { StatusDot } from "../../components/StatusDot";
 import { ModuleHeader } from "../../components/WorkspaceHeader";
 import { SearchIcon } from "../../components/icons";
 import { useI18n, type TFunction } from "../../i18n";
@@ -35,9 +36,8 @@ function localRouteFacts(file: DiscoveredFile, t: TFunction): FactListRow[] {
   if (route.baseUrl) rows.push({ label: t("importDiscovery.local.serviceUrl"), icon: Link2, format: "code", value: route.baseUrl });
   if (route.apiKey) rows.push({ label: t("importDiscovery.local.credentialVar"), icon: LockKeyhole, format: "code", value: route.apiKey });
   rows.push({ label: t("importDiscovery.local.managedState"), icon: ShieldCheck,
-    value: <FactStatus tone={managed ? "success" : "neutral"}>
-      {t(managed ? "importDiscovery.local.managed" : "importDiscovery.local.unmanaged")}
-    </FactStatus> });
+    value: <StatusDot tone={managed ? "success" : "neutral"}
+      label={t(managed ? "importDiscovery.local.managed" : "importDiscovery.local.unmanaged")} /> });
   if (warnings.length > 0 || (!importable && !managed)) rows.push({
     label: t("importDiscovery.local.warnings"), icon: TriangleAlert, tone: "warning",
     value: <>
@@ -54,17 +54,19 @@ function LocalConfigCard({ file, proposal, busy, onImport }: {
   onImport: () => void;
 }) {
   const { t } = useI18n();
+  const label = stateLabel(file, t);
   return (
     <article className="asb-client-status" aria-label={t("importDiscovery.local.cardAria", { client: clientName(file.app) })}>
       <header className="asb-client-status-head">
         <span className="asb-client-status-name">{clientName(file.app)}</span>
-        <span className={`asb-status-pill${file.state.kind === "ok" ? " is-ok" : ""}`}>
-          <span className="asb-status-pill-dot" aria-hidden="true" />{stateLabel(file, t)}
-        </span>
+        <StatusDot label={label} tone={file.state.kind === "ok" ? "success" : file.state.kind === "missing" ? "warning" : "danger"} />
       </header>
       <FactList rows={[
         { label: t("importDiscovery.local.configFile"), icon: FileText,
-          value: <FactPath path={file.path} open={() => openConfigFileLocation(file.app)} /> },
+          value: <>
+            <FactPath path={file.path} open={() => openConfigFileLocation(file.app)} />
+            {file.state.kind === "missing" && <span className="asb-warn-text asb-status-warn">{label}</span>}
+          </> },
         ...(file.state.kind === "readError" ? [{ label: t("importDiscovery.local.errorDetail"), icon: TriangleAlert, tone: "warning" as const,
           value: <span className="asb-warn-text">{localizedMessageText(file.state.message, t)}</span> }] : []),
         ...(file.state.kind === "parseError" ? [{ label: t("importDiscovery.local.errorDetail"), icon: TriangleAlert, tone: "warning" as const,

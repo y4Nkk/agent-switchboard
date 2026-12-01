@@ -206,7 +206,6 @@ export function CodexProvidersPage(props: Props) {
       <UsageQueryWorkspace
         key={usageRecord.profile.id}
         active={props.active}
-        providerName={usageRecord.profile.name}
         value={usageRecord.usageQuery ?? null}
         apiKey={usageRecord.profile.apiKey}
         authentication={usageRecord.profile.authentication ?? null}

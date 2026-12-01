@@ -1,7 +1,7 @@
 .asb-setting-input {
   display: flex;
   flex-direction: column;
-  gap: var(--asb-space-3);
+  gap: var(--asb-space-1);
   min-width: 0;
   width: 100%;
 }
@@ -10,14 +10,37 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--asb-space-3);
+  gap: var(--asb-space-1) var(--asb-space-2);
   min-width: 0;
-  margin-block: var(--asb-space-3);
 }
 
 .asb-setting-input-row > .asb-input {
   flex: 1 1 12rem;
   min-width: 0;
+}
+
+.asb-setting-editor-content {
+  display: grid;
+  gap: var(--asb-space-1);
+  max-inline-size: var(--asb-measure-form);
+}
+
+.asb-approval-required,
+.asb-approval-optional {
+  display: grid;
+  gap: var(--asb-space-1) var(--asb-space-4);
+}
+
+.asb-approval-required {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+}
+
+.asb-approval-optional {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+}
+
+.asb-approval-optional > .asb-setting-input-row {
+  justify-content: space-between;
 }
 
 /* The model name heads a column of preference rows: it only needs to wrap. */

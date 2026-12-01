@@ -8,8 +8,6 @@
 .asb-resource-refresh { min-inline-size: 8em; }
 .asb-resource-process-table { min-width: 760px; }
 
-.asb-resource-usage > .asb-module-header { margin: 0; gap: var(--asb-space-2); }
-
 .asb-resource-meta,
 .asb-resource-card-head,
 .asb-resource-card-footer {
@@ -82,20 +80,6 @@
 .asb-resource-usage [data-resource-group="codex"] { --asb-resource-color: var(--asb-action); }
 .asb-resource-usage [data-resource-group="claude"] { --asb-resource-color: var(--asb-claude); }
 
-.asb-resource-name-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--asb-space-1);
-}
-
-.asb-resource-series-dot {
-  flex: none;
-  width: var(--asb-space-1);
-  height: var(--asb-space-1);
-  border-radius: var(--asb-radius-pill);
-  background: var(--asb-resource-color);
-}
-
 .asb-resource-ring {
   display: flex;
   align-items: center;
@@ -125,7 +109,6 @@
 }
 
 .asb-resource-ring-track { stroke: var(--asb-hairline); }
-.asb-resource-ring-value { transition: stroke-dasharray var(--asb-motion-fast) var(--asb-easing); }
 .asb-resource-ring[data-state="partial"] .asb-resource-ring-value { opacity: 0.35; }
 
 .asb-resource-ring[data-available="false"] .asb-resource-ring-track {
@@ -133,7 +116,7 @@
   stroke-dasharray: 2 4;
 }
 
-.asb-resource-footnotes {
+.asb-resource-sampling {
   display: flex;
   flex-direction: column;
   gap: var(--asb-space-1);

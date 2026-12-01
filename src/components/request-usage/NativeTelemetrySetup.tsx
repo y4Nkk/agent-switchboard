@@ -9,6 +9,7 @@ import { Button } from "../Button";
 import { ConfirmSheet } from "../ConfirmSheet";
 import { DiffView } from "../DiffView";
 import { FactList } from "../FactList";
+import { StatusDot } from "../StatusDot";
 import { Switch } from "../Switch";
 import { Time } from "../Time";
 import { useNativeTelemetry, type PendingTelemetryExport } from "./use-native-telemetry";
@@ -18,14 +19,15 @@ export function NativeTelemetrySetup({ active, onApplied }: { active: boolean; o
   const state = useNativeTelemetry(active, onApplied);
   const [open, setOpen] = useState(false);
   const receiver = state.data?.receiver;
-  const listening = receiver?.listening && !state.readError;
+  const receiverState = state.readError ? "usagePerformance.receiverUnavailable" : receiver
+    ? receiver.listening ? "usagePerformance.listening" : "usagePerformance.notListening" : "usagePerformance.loading";
+  const receiverTone = receiverState === "usagePerformance.listening" ? "success"
+    : state.readError || receiver?.error ? "warning" : "neutral";
   return <section className="asb-native-telemetry-setup asb-usage-surface" aria-label={t("usagePerformance.receiver")}>
     <div className="asb-native-telemetry-toolbar">
       <p className="asb-request-usage-status" role="status">
-        <span className={`asb-status-pill ${listening ? "is-ok" : "is-idle"}`}>
-          <span className="asb-status-pill-dot" aria-hidden="true" />
-          {t("usagePerformance.receiver")} · {t(state.readError ? "usagePerformance.receiverUnavailable" : receiver
-            ? receiver.listening ? "usagePerformance.listening" : "usagePerformance.notListening" : "usagePerformance.loading")}
+        <span>
+          <StatusDot tone={receiverTone} label={t(receiverState)} />{t("usagePerformance.receiver")}
         </span>
         {receiver?.lastExportAtMs != null && <span>{t("usagePerformance.lastExport")}
           <Time iso={new Date(receiver.lastExportAtMs).toISOString()} mode="relative" /></span>}

@@ -1,28 +1,12 @@
-/* Usage query workspace — a dedicated provider subview entered from its card.
-   Modules are the shared editor section cards and prose owned by forms.css
-   (.asb-editor-section / .asb-usage-editor scope); this file keeps only the
-   usage-specific pieces: the paths grid, the script contract inset, the run
-   trigger, and the result caption. */
+/* Usage query workspace uses the shared cards and setting rows. */
 .asb-usage-workspace {
   display: grid;
   gap: var(--asb-space-3);
   min-width: 0;
 }
 
-/* Provider context beside the mode tabs in the header's primary row. */
-.asb-usage-provider {
-  margin: 0;
-  overflow: hidden;
-  color: var(--asb-text-muted);
-  font: var(--asb-text-label);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.asb-usage-paths {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: var(--asb-space-2);
+.asb-usage-workspace .asb-settings-row-controls > .asb-input {
+  inline-size: min(100%, 20rem);
 }
 
 /* Script I/O contract — the one muted inset nested in the white section. */
@@ -51,16 +35,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--asb-space-1);
-}
-
-/* Result module: the timestamp caption above the framed readings table —
-   the rounded table itself remains the data boundary inside the card. */
-.asb-usage-readout-head {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--asb-space-2);
-  color: var(--asb-text-muted);
-  font: var(--asb-text-label);
 }
 
 .asb-usage-stack {

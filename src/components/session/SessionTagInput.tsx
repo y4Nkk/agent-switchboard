@@ -5,8 +5,8 @@ import { Input } from "../Input";
 import { Tooltip } from "../Tooltip";
 import { PlusIcon } from "../icons";
 
-export function SessionTagInput({ tags, onChange, disabled }: {
-  tags: string[]; onChange: (tags: string[]) => void; disabled: boolean;
+export function SessionTagInput({ tags, onChange, disabled, labelId }: {
+  tags: string[]; onChange: (tags: string[]) => void; disabled: boolean; labelId?: string;
 }) {
   const { t } = useI18n();
   const id = useId();
@@ -19,9 +19,9 @@ export function SessionTagInput({ tags, onChange, disabled }: {
     setDraft("");
   };
   return <div className="asb-session-tag-input">
-    <label htmlFor={id}>{t("sessions.organize.tags")}</label>
+    {!labelId && <label htmlFor={id}>{t("sessions.organize.tags")}</label>}
     <div className="asb-session-tag-draft">
-      <Input id={id} value={draft} disabled={disabled} placeholder={t("sessions.organize.tagInput")}
+      <Input id={id} aria-labelledby={labelId} value={draft} disabled={disabled} placeholder={t("sessions.organize.tagInput")}
         onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => {
           if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); add(); }
         }} />

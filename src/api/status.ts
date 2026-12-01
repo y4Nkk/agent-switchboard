@@ -1,7 +1,7 @@
 import type { LocalizedMessage } from "./switching";
 import { invoke } from "./client";
 import type { AppKind, UpstreamProtocol } from "./shared";
-import type { SettingsValues } from "./settings";
+import type { CodexPermissionProfileSelection, SettingsValues } from "./settings";
 import type { RouteState, ConfigWriteRecord } from "./switching";
 import type { RuntimeLogAction, RuntimeLogSeverity } from "../lib/runtime-log-labels";
 export type { RuntimeLogAction, RuntimeLogLevel, RuntimeLogSeverity } from "../lib/runtime-log-labels";
@@ -27,7 +27,7 @@ export interface ConfigFileStatus {
   /** Values read from the real client configuration, never from ASB storage. */
   clientSettings: SettingsValues | null;
   clientSettingsError: string | null;
-  codexPermissionProfile: { selected: string | null; hasProfiles: boolean; legacySettings: string[] } | null;
+  codexPermissionProfile: { selection: CodexPermissionProfileSelection; hasProfiles: boolean; legacySettings: string[] } | null;
   /** Connection identity, independent of model, preferences and file health. */
   activeProfileId: string | null;
   lastSwitch: ConfigWriteRecord | null;

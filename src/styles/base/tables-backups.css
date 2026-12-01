@@ -2,12 +2,10 @@
    treatment replicates the Frosted Relay data table (user-directed
    2026-09-02): a full-width muted label band, then airy borderless rows
    carried by spacing alone. Numeric columns align right; hover stays neutral.
-   The fixed component frame carries the hairline border and control-radius
-   corners; content and row surfaces clip there while the table scrolls.
+   The frame carries the hairline border and control-radius corners.
    The scroll region is the component's own wrap
    (2026-10-15): wide tables pan horizontally there, no module rolls its
-   own overflow wrapper. Modules tune width with min-width on the table;
-   Table's explicit viewport mode owns bounded height and pinned headers. */
+   own overflow wrapper. Modules tune width with min-width on the table. */
 .asb-table {
   width: 100%;
   border-collapse: separate;
@@ -22,9 +20,9 @@
   flex: none;
   min-width: 0;
   max-width: 100%;
+  overflow: hidden;
   border: 1px solid var(--asb-hairline);
   border-radius: var(--asb-radius);
-  overflow: hidden;
 }
 
 .asb-table-scroll > .asb-scroll-viewport {
@@ -32,25 +30,6 @@
   overflow-y: hidden;
   overscroll-behavior-x: contain;
   scrollbar-gutter: auto;
-}
-
-/* A primary workspace list replaces the enclosing body's vertical scroll. */
-.asb-table-scroll[data-scroll-mode="viewport"] {
-  flex: 1;
-  min-height: 0;
-}
-
-.asb-table-scroll[data-scroll-mode="viewport"] > .asb-scroll-viewport {
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  scroll-padding-block-start: calc(var(--asb-control-height) + var(--asb-space-2));
-}
-
-.asb-table-scroll[data-scroll-mode="viewport"] > .asb-scroll-viewport > .asb-table > thead > tr > th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
 }
 
 /* Tables compare numbers down columns, so figures are tabular table-wide. */
@@ -210,16 +189,6 @@
   overflow-wrap: anywhere;
 }
 
-/* The date and its preview action share one row; the row spans the copy
-   column so the picker keeps a form width instead of shrinking to content. */
-.asb-backup-cleanup-controls {
-  align-self: stretch;
-  display: grid;
-  grid-template-columns: minmax(0, 22rem) max-content;
-  align-items: end;
-  gap: var(--asb-space-3);
-}
-
 .asb-backup-cleanup-result {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -371,11 +340,6 @@
 @container settings-layout (max-width: 40rem) {
   .asb-backup-hero {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .asb-backup-cleanup-controls {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: start;
   }
 
   .asb-backup-point {

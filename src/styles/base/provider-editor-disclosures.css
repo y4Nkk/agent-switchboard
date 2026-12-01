@@ -43,13 +43,3 @@
 .asb-provider-advanced-action strong { font: var(--asb-text-label); font-weight: 600; }
 .asb-provider-advanced-action span { color: var(--asb-text-muted); font: var(--asb-text-label); }
 .asb-provider-advanced-group { display: grid; gap: var(--asb-space-2); min-width: 0; }
-.asb-provider-advanced-heading {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--asb-space-2);
-  margin: 0;
-  font: var(--asb-text-label);
-  font-weight: 600;
-}
-.asb-provider-advanced-value { color: var(--asb-text-muted); font-weight: 400; overflow-wrap: anywhere; }

@@ -20,9 +20,11 @@ export function McpCodexOptions({ value, busy, onChange }: {
     </SettingsRow>
     {([["startupTimeoutSec", "mcp.codex.startupTimeout"], ["toolTimeoutSec", "mcp.codex.toolTimeout"]] as const).map(([key, labelKey]) =>
       <SettingsRow key={key} label={t(labelKey)}>
-        <Input type="number" aria-label={t(labelKey)} min={0} step={1} max={Number.MAX_SAFE_INTEGER}
-          value={value?.[key] ?? ""} disabled={busy}
-          onChange={(event) => update(key, event.target.value === "" ? undefined : Number(event.target.value))} />
+        <div className="asb-field is-narrow">
+          <Input type="number" aria-label={t(labelKey)} min={0} step={1} max={Number.MAX_SAFE_INTEGER}
+            value={value?.[key] ?? ""} disabled={busy}
+            onChange={(event) => update(key, event.target.value === "" ? undefined : Number(event.target.value))} />
+        </div>
       </SettingsRow>)}
     <SettingsRow label={t("mcp.codex.required")}>
       <Select ariaLabel={t("mcp.codex.required")} value={value?.required == null ? "" : String(value.required)} disabled={busy}

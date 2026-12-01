@@ -21,9 +21,6 @@ interface Props<T> {
   ariaLabel: string;
   /** Module-owned width and cell styles appended to the table element. */
   className?: string;
-  /** Module tables grow with their page; a workspace's primary list may
-   * fill a bounded flex column and own both axes with a pinned header. */
-  scrollMode?: "horizontal" | "viewport";
   /** Optional whole-row activation (pointer); keyboard users keep the
    * in-cell buttons. */
   onRowClick?: (row: T) => void;
@@ -36,16 +33,14 @@ interface Props<T> {
 /**
  * The single data-table renderer: one markup and style contract for every
  * tabular module. Module tables expand vertically inside the enclosing page
- * or dialog, with horizontal panning here. Only a workspace's primary list
- * opts into a bounded viewport; this component then owns its vertical scroll
- * and pinned header as well. Visual values come from
+ * or dialog, with horizontal panning here. Visual values come from
  * styles/base/tables-backups.css via the .asb-table rules.
  */
 export function Table<T>({
-  columns, rows, rowKey, ariaLabel, className, scrollMode = "horizontal", onRowClick, renderExpansion,
+  columns, rows, rowKey, ariaLabel, className, onRowClick, renderExpansion,
 }: Props<T>) {
   return (
-    <ScrollArea className="asb-table-scroll" data-scroll-mode={scrollMode} role="region" aria-label={ariaLabel} tabIndex={0}>
+    <ScrollArea className="asb-table-scroll" role="region" aria-label={ariaLabel} tabIndex={0}>
       <table className={cx("asb-table", className)} aria-label={ariaLabel}>
         <thead>
           <tr>

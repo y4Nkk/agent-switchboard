@@ -52,7 +52,7 @@ export function AppWorkspace({ model }: { model: SwitchboardModel }) {
           <ExtensionsWorkspace model={model} active={page === "extensions"} />
         </WorkspaceBoundary>
       </div>}</PageRoot>
-      <PageRoot page="sessions" request={model.pageRoot}>{visited("sessions") && <section className="asb-panel" hidden={page !== "sessions"} aria-label={t("shell.sessions.aria")}>
+      <PageRoot page="sessions" request={model.pageRoot}>{visited("sessions") && <section className="asb-page-stack" hidden={page !== "sessions"} aria-label={t("shell.sessions.aria")}>
         <WorkspaceBoundary active={page === "sessions"}>
           <SessionManager active={page === "sessions"} />
         </WorkspaceBoundary>

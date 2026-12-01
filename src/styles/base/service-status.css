@@ -1,0 +1,214 @@
+.asb-service-status-overview {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+
+.asb-service-status-overview[data-tone="success"] { --asb-service-status-art-color: var(--asb-safe); }
+.asb-service-status-overview[data-tone="warning"] { --asb-service-status-art-color: #dca51c; }
+.asb-service-status-overview[data-tone="danger"] { --asb-service-status-art-color: var(--asb-danger); }
+
+.asb-service-status-art {
+  position: absolute;
+  inset-inline-start: min(15%, 8rem);
+  inset-block-end: 0;
+  z-index: -1;
+  inline-size: min(11.5rem, 58%);
+  block-size: auto;
+  max-block-size: 100%;
+  color: var(--asb-service-status-art-color, var(--asb-text-muted));
+  pointer-events: none;
+}
+
+.asb-service-status-art-layer {
+  fill: color-mix(in srgb, currentColor var(--asb-service-status-art-tint), var(--asb-usage-surface));
+  stroke: currentColor;
+  stroke-opacity: .26;
+}
+
+.asb-service-status-art-layer[data-depth="rear"] { --asb-service-status-art-tint: 6%; }
+.asb-service-status-art-layer[data-depth="middle"] { --asb-service-status-art-tint: 10%; }
+.asb-service-status-art-layer[data-depth="front"] { --asb-service-status-art-tint: 14%; }
+
+.asb-service-status-overview[data-tone="warning"] .asb-service-status-overall .asb-status-dot {
+  color: color-mix(in srgb, var(--asb-service-status-art-color) 66%, var(--asb-text));
+}
+
+.asb-service-status-overview-line,
+.asb-service-status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--asb-space-1) var(--asb-space-3);
+}
+
+.asb-service-status-overall {
+  font: var(--asb-text-title);
+}
+
+.asb-service-status-overview-line > .asb-service-status-source,
+.asb-service-status-row > .asb-service-status-uptime {
+  margin-inline-start: auto;
+}
+
+.asb-service-status-source {
+  min-width: 0;
+  display: grid;
+  justify-items: end;
+  gap: var(--asb-space-1);
+}
+
+.asb-service-status-period {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--asb-space-1);
+  min-width: 0;
+}
+
+.asb-service-status-period-label,
+.asb-service-status-uptime,
+.asb-service-status-meta,
+.asb-service-status-incident-meta,
+.asb-service-status-update time {
+  color: var(--asb-text-muted);
+  font: var(--asb-text-label);
+}
+
+.asb-service-status-period-label,
+.asb-service-status-uptime {
+  font-variant-numeric: var(--asb-num-font-variant);
+}
+
+.asb-service-status-groups,
+.asb-service-status-components,
+.asb-service-status-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.asb-service-status-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--asb-space-2);
+  padding-block: var(--asb-space-3);
+  border-block-start: 1px solid var(--asb-hairline);
+}
+
+.asb-service-status-group:last-child {
+  padding-block-end: 0;
+}
+
+.asb-service-status-group-trigger {
+  min-width: 0;
+  height: auto;
+}
+
+.asb-service-status-group-trigger > .asb-collapsible-chevron {
+  order: 1;
+}
+
+.asb-service-status-name {
+  overflow-wrap: anywhere;
+}
+
+.asb-service-status-item-name,
+.asb-service-status-state,
+.asb-service-status-incident-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--asb-space-1) var(--asb-space-2);
+}
+
+.asb-service-status-state .asb-status-dot,
+.asb-service-status-item-name .asb-status-dot {
+  margin-inline-end: calc(-1 * var(--asb-space-1));
+}
+
+.asb-service-status-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: clamp(1px, 0.2vw, 3px);
+  min-width: 0;
+}
+
+.asb-service-status-day {
+  height: var(--asb-space-3);
+  border-radius: 1px;
+  background: var(--asb-hairline);
+}
+
+.asb-service-status-day[data-condition="operational"] { background: var(--asb-safe); }
+.asb-service-status-day[data-condition="under_maintenance"] { background: var(--asb-action); }
+.asb-service-status-day[data-condition="degraded_performance"] { background: var(--asb-warning); }
+.asb-service-status-day[data-condition="partial_outage"] {
+  background: color-mix(in srgb, var(--asb-danger) 56%, var(--asb-warning));
+}
+.asb-service-status-day[data-condition="full_outage"] { background: var(--asb-danger); }
+
+.asb-service-status-day:focus-visible {
+  outline: 2px solid var(--asb-focus-ring);
+  outline-offset: 1px;
+  position: relative;
+  z-index: 1;
+}
+
+.asb-service-status-components {
+  margin-inline-start: var(--asb-space-1);
+  padding-inline-start: var(--asb-space-2);
+  border-inline-start: 1px solid var(--asb-hairline);
+}
+
+.asb-service-status-component {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--asb-space-1) var(--asb-space-3);
+  padding-block: var(--asb-space-1);
+  color: var(--asb-text-muted);
+  font: var(--asb-text-label);
+}
+
+.asb-service-status-component > .asb-service-status-name {
+  flex: 1 1 10rem;
+  min-width: 0;
+  color: var(--asb-text);
+}
+
+.asb-service-status-history-action {
+  display: flex;
+  justify-content: center;
+}
+
+.asb-service-status-list {
+  display: grid;
+  gap: var(--asb-space-2);
+}
+
+.asb-service-status-update {
+  padding-block: var(--asb-space-1);
+  overflow-wrap: anywhere;
+}
+
+.asb-service-status-update p {
+  margin: var(--asb-space-1) 0 0;
+  white-space: pre-line;
+}
+
+.asb-service-status-error {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .asb-service-status-art {
+    display: none;
+  }
+
+  .asb-service-status-day {
+    forced-color-adjust: none;
+  }
+}

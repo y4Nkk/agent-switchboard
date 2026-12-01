@@ -1,9 +1,8 @@
-import { Link2 } from "lucide-react";
 import { useId } from "react";
 import type { ProviderEndpoints, UpstreamProtocol } from "../../api/client";
 import { useI18n } from "../../i18n";
 import { Input } from "../Input";
-import { FactList } from "../FactList";
+import { SettingsRow } from "../SettingsLayout";
 import { PROTOCOL_NOTES } from "./draft";
 
 interface Props {
@@ -24,23 +23,21 @@ export function ProviderEndpointField({
   const urlId = useId();
   const helpId = `${urlId}-help`;
   const resultId = `${urlId}-result`;
+  const feedback = resolvingEndpoint || endpointError || endpoints;
   return (
-    <div className="asb-field asb-provider-endpoint">
-      <label htmlFor={urlId}>{t("providers.label.serviceAddress")}</label>
-      <Input id={urlId} code type="url" required={required} value={baseUrl ?? ""}
-        disabled={busy} aria-describedby={`${helpId} ${resultId}`}
+    <SettingsRow label={<label htmlFor={urlId}>{t("providers.label.serviceAddress")}</label>}
+      description={protocol ? t(PROTOCOL_NOTES[protocol]) : undefined} descriptionId={helpId}
+      field={<Input id={urlId} code type="url" required={required} value={baseUrl ?? ""}
+        disabled={busy} aria-describedby={[protocol && helpId, feedback && resultId].filter(Boolean).join(" ") || undefined}
         aria-invalid={endpointError ? true : undefined}
-        onChange={(event) => onChange(event.target.value)} />
-      {protocol && <p className="asb-scope-note" id={helpId}>
-        {t(PROTOCOL_NOTES[protocol])}
-      </p>}
-      <div id={resultId} aria-live="polite">
-        {resolvingEndpoint && <p className="asb-scope-note">{t("providers.editor.resolvingEndpoint")}</p>}
-        {endpointError && <p className="asb-scope-note asb-warn-text" role="alert">{endpointError}</p>}
-        {endpoints && <FactList rows={[
-          { label: t("providers.label.requestUrl"), icon: Link2, format: "code", value: endpoints.requestUrl },
-        ]} />}
-      </div>
-    </div>
+        onChange={(event) => onChange(event.target.value)} />}
+      details={feedback && <div id={resultId} aria-live="polite">
+        {resolvingEndpoint && <p className="asb-field-help">{t("providers.editor.resolvingEndpoint")}</p>}
+        {endpointError && <p className="asb-field-error" role="alert">{endpointError}</p>}
+        {endpoints && <label className="asb-field">
+          <span>{t("providers.label.requestUrl")}</span>
+          <Input code readOnly value={endpoints.requestUrl} />
+        </label>}
+      </div>} />
   );
 }

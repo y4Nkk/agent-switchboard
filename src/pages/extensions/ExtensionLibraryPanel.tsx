@@ -3,7 +3,7 @@ import { ExtensionLoading } from "../../components/extensions/ExtensionLoading";
 import { SearchIcon } from "../../components/icons";
 import { useI18n } from "../../i18n";
 import { Server, Sparkles } from "lucide-react";
-import { ExtensionList } from "./ExtensionList";
+import { ExtensionLibraryCards } from "./ExtensionLibraryCards";
 import { ScrollArea } from "../../components/ScrollArea";
 import type { ExtensionWorkspace } from "./useExtensionWorkspace";
 
@@ -37,7 +37,7 @@ function EmptyLibrary({ workspace }: { workspace: ExtensionWorkspace }) {
 
 function LibraryState({ workspace }: { workspace: ExtensionWorkspace }) {
   const { t } = useI18n();
-  if (!workspace.ext.loaded) return <ExtensionLoading />;
+  if (!workspace.ext.loaded) return <ExtensionLoading cards />;
   if (!workspace.ext.workspace)
     return (
       <div className="asb-empty-state" role="alert">
@@ -60,13 +60,11 @@ export function ExtensionLibraryPanel({ workspace }: { workspace: ExtensionWorks
   const filtered = loaded && workspace.visible.length !== workspace.kindItems.length;
   return (
     <section className="asb-ext-library-panel" aria-label={t("extensions.library.aria")}>
-      {loaded && workspace.visible.length > 0 ? (
-        <ExtensionList workspace={workspace} />
-      ) : (
-        <ScrollArea className="asb-ext-library-state" role="region" aria-label={t("extensions.library.aria")} tabIndex={0}>
-          <LibraryState workspace={workspace} />
-        </ScrollArea>
-      )}
+      <ScrollArea className="asb-ext-library-results" role="region" aria-label={t("extensions.list.aria")} tabIndex={0}>
+        {loaded && workspace.visible.length > 0
+          ? <ExtensionLibraryCards workspace={workspace} />
+          : <LibraryState workspace={workspace} />}
+      </ScrollArea>
       {filtered && (
         <p className="asb-ext-result-count" role="status">{t("extensions.library.showing", { count: workspace.visible.length })}</p>
       )}

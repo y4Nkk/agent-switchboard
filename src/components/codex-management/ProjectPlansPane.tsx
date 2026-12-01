@@ -8,6 +8,7 @@ import { Button } from "../Button";
 import { ConfirmSheet } from "../ConfirmSheet";
 import { FactList } from "../FactList";
 import { Input } from "../Input";
+import { StatusDot } from "../StatusDot";
 import { ClientManagementModule } from "../client-management/ClientManagementModule";
 import { useClientToolDialog } from "../client-management/use-client-tool-dialog";
 import { McpKindIcon, ProviderKindIcon, ScrollTextIcon, SkillKindIcon } from "../icons";
@@ -143,9 +144,7 @@ function ScenarioGallery({ view, selectedId, disabled, headingRef, onSelect }: {
               <input type="radio" name={groupName} checked={plan.id === selectedId} disabled={disabled}
                 onChange={() => onSelect(plan.id)} />
               <span className="asb-plan-card-name">{plan.name}</span>
-              {plan.id === view.current && <span className="asb-status-pill is-ok">
-                <span className="asb-status-pill-dot" aria-hidden="true" />{t("codex.plans.currentPill")}
-              </span>}
+              {plan.id === view.current && <StatusDot tone="success" label={t("codex.plans.currentStatus")} />}
             </label>
             <SlotStrip values={scenarioSlots(view, plan, t)} />
           </div>

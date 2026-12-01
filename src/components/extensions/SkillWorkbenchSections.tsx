@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { SkillVersion } from "../../api/client";
 import { useI18n } from "../../i18n";
 import { Button } from "../Button";
 import { ConfirmSheet } from "../ConfirmSheet";
 import { Input } from "../Input";
 import { Select } from "../Select";
-import { SettingsGroup } from "../SettingsLayout";
+import { SettingsGroup, SettingsRow } from "../SettingsLayout";
 import { Textarea } from "../Textarea";
 import type { useSkillDependencies, useSkillFiles } from "./useSkillWorkbench";
 
@@ -16,12 +16,14 @@ function formatBytes(size: number) {
 export function SkillFiles({ files, busy }: { files: ReturnType<typeof useSkillFiles>; busy: boolean }) {
   const { t } = useI18n();
   const [path, setPath] = useState("");
+  const pathId = useId();
   const document = files.document;
   if (!document) return null;
   const validPath = path.trim() !== "" && !files.paths.includes(path.trim());
-  return <SettingsGroup title={t("extensions.workbench.files")}>
-    <p className="asb-scope-note">{t("extensions.workbench.revisionLead", { revision: document.view.revision })}
-      <code>{document.view.contentDigest.slice(0, 12)}</code>{t("extensions.workbench.revisionTail")}</p>
+  return <SettingsGroup title={t("extensions.workbench.files")} description={
+    <span>{t("extensions.workbench.revisionLead", { revision: document.view.revision })}
+      <code>{document.view.contentDigest.slice(0, 12)}</code>{t("extensions.workbench.revisionTail")}</span>
+  }>
     <ul className="asb-ext-binding-list">{files.paths.map((name) => {
       const stored = document.view.files.find((file) => file.relativePath === name);
       const binary = stored?.text === null;
@@ -33,11 +35,14 @@ export function SkillFiles({ files, busy }: { files: ReturnType<typeof useSkillF
         {modified && <span className="asb-scope-note">{t("extensions.workbench.modified")}</span>}
         {binary && stored && <span className="asb-pill-status">{t("extensions.workbench.binary", { size: formatBytes(stored.size) })}</span>}</li>;
     })}</ul>
-    <div className="asb-ext-actions asb-skill-file-create"><Input value={path} disabled={busy} aria-label={t("extensions.workbench.newPathAria")}
-      placeholder={t("extensions.workbench.newPathPlaceholder")} onChange={(event) => setPath(event.target.value)} />
+    <SettingsRow label={<label htmlFor={pathId}>{t("extensions.workbench.newPathAria")}</label>} field={
+      <Input id={pathId} value={path} disabled={busy} placeholder={t("extensions.workbench.newPathPlaceholder")}
+        onChange={(event) => setPath(event.target.value)} />
+    }>
       <Button variant="secondary" disabled={busy || !validPath} onClick={() => {
         const name = path.trim(); files.change(name, ""); files.select(name); setPath("");
-      }}>{t("extensions.workbench.addFile")}</Button></div>
+      }}>{t("extensions.workbench.addFile")}</Button>
+    </SettingsRow>
     {files.selected && document.drafts[files.selected] !== undefined && <Textarea code rows={18} disabled={busy}
       aria-label={t("extensions.workbench.editFileAria", { file: files.selected })} value={document.drafts[files.selected]}
       onChange={(event) => { if (files.selected) files.change(files.selected, event.target.value); }} />}

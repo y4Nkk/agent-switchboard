@@ -1,10 +1,10 @@
 import { useMessageState } from "../../i18n/use-message-state";
 import { uiMessage } from "../../i18n/errors";
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { CodexUpstream } from "../../api/client";
 import type { ProviderConnectionOptions } from "../../api/providers";
 import { useI18n } from "../../i18n";
-import { SettingsGroup } from "../SettingsLayout";
+import { SettingsGroup, SettingsRow } from "../SettingsLayout";
 import { clientName } from "../../lib/client-name";
 import { requiresGateway } from "../../lib/protocol";
 import { Input } from "../Input";
@@ -22,8 +22,7 @@ function ProtocolField({ editor, busy }: Props) {
   const { t } = useI18n();
   const { draft, setDraft } = editor;
   return (
-    <div className="asb-field">
-      <span>{t("codex.connection.apiFormat")}</span>
+    <SettingsRow label={t("codex.connection.apiFormat")}>
       <Select ariaLabel={t("codex.connection.apiFormat")} value={draft.upstream} disabled={busy}
         options={[
           { value: "responses", label: "Responses (/responses)" },
@@ -32,7 +31,7 @@ function ProtocolField({ editor, busy }: Props) {
         ]}
         onChange={(value) => setDraft((current) =>
           reconcileCodexUpstream(current, value as CodexUpstream))} />
-    </div>
+    </SettingsRow>
   );
 }
 
@@ -56,12 +55,13 @@ function OverrideFields({ editor, busy }: Props) {
     } });
   };
   return (
-    <div className="asb-provider-route-note">
-      <label className="asb-field"><span>{t("codex.connection.customUserAgent")}</span>
-        <Input value={draft.connection.customUserAgent ?? ""} disabled={busy}
-          onChange={(e) => update({ customUserAgent: e.target.value || null })} /></label>
-      <label className="asb-field"><span>{t("codex.connection.headersOverride")}</span>
-        <Textarea code value={headers} disabled={busy}
+    <>
+      <SettingsRow label={t("codex.connection.customUserAgent")}>
+        <Input aria-label={t("codex.connection.customUserAgent")} value={draft.connection.customUserAgent ?? ""} disabled={busy}
+          onChange={(e) => update({ customUserAgent: e.target.value || null })} />
+      </SettingsRow>
+      <SettingsRow label={t("codex.connection.headersOverride")} description={t("codex.connection.overrideNote")}
+        details={<Textarea code aria-label={t("codex.connection.headersOverride")} value={headers} disabled={busy}
           onChange={(e) => {
             setHeaders(e.target.value);
             try {
@@ -75,9 +75,9 @@ function OverrideFields({ editor, busy }: Props) {
             } catch (error) {
               setProblem(error);
             }
-          }} /></label>
-      <label className="asb-field"><span>{t("codex.connection.bodyOverride")}</span>
-        <Textarea code value={body} disabled={busy}
+          }} />} />
+      <SettingsRow label={t("codex.connection.bodyOverride")}
+        details={<Textarea code aria-label={t("codex.connection.bodyOverride")} value={body} disabled={busy}
           onChange={(e) => {
             setBody(e.target.value);
             try {
@@ -87,12 +87,9 @@ function OverrideFields({ editor, busy }: Props) {
             } catch (error) {
               setProblem(error);
             }
-          }} /></label>
-      {problem && <p className="asb-scope-note asb-warn-text">{problem}</p>}
-      <p className="asb-scope-note">
-        {t("codex.connection.overrideNote")}
-      </p>
-    </div>
+          }} />} />
+      {problem && <p className="asb-field-error" role="alert">{problem}</p>}
+    </>
   );
 }
 
@@ -118,6 +115,7 @@ function parseBody(raw: string): Record<string, unknown> {
 export function CodexConnectionFields({ editor, busy, autoFill }: Props) {
   const { t } = useI18n();
   const { draft, setDraft, connection } = editor;
+  const modelsHelp = useId();
   const gatewayRoute = requiresGateway({
     app: "codex",
     routeMode: "custom",
@@ -130,11 +128,12 @@ export function CodexConnectionFields({ editor, busy, autoFill }: Props) {
     authentication: draft.authentication,
   });
   return (
-    <SettingsGroup title={t("codex.connection.title")}>
-      <div className="asb-editor-section-fields">
-        <div className="asb-provider-connection-choice">
-          <ProtocolField editor={editor} busy={busy} />
-        </div>
+    <SettingsGroup title={t("codex.connection.title")} description={<>
+      {gatewayRoute ? <span className="asb-warn-text">{connection.gatewayRouteWarning}</span>
+        : t("providers.editor.route.direct", { client: clientName("codex") })}
+      {draft.upstream !== "responses" && <span className="asb-warn-text">{t("codex.connection.chatRouteWarning")}</span>}
+    </>}>
+        <ProtocolField editor={editor} busy={busy} />
         <ProviderEndpointField busy={busy} baseUrl={draft.endpoint} protocol={draft.upstream}
           endpoints={connection.endpoints} endpointError={connection.endpointError}
           resolvingEndpoint={connection.resolvingEndpoint}
@@ -146,30 +145,15 @@ export function CodexConnectionFields({ editor, busy, autoFill }: Props) {
         <ProviderCredentialField busy={busy} value={draft.apiKey} protocol={draft.upstream}
           authentication={draft.authentication}
           onChange={(value) => setDraft((current) => ({ ...current, apiKey: value }))} />
-        <label className="asb-field">
-          <span>{t("codex.connection.modelsUrl")}</span>
-          <Input type="url" value={draft.connection.modelsUrl ?? ""} disabled={busy}
+        <SettingsRow label={t("codex.connection.modelsUrl")} description={t("providers.editor.modelsUrlNote")} descriptionId={modelsHelp}
+          field={<Input type="url" aria-label={t("codex.connection.modelsUrl")} aria-describedby={modelsHelp}
+            value={draft.connection.modelsUrl ?? ""} disabled={busy}
             placeholder={draft.connection.isFullUrl ? t("codex.connection.modelsUrlRequired") : t("codex.optional")}
             onChange={(event) => setDraft((current) => ({
               ...current,
               connection: { ...current.connection, modelsUrl: event.target.value.trim() || null },
-            }))} />
-          <p className="asb-scope-note">{t("providers.editor.modelsUrlNote")}</p>
-        </label>
-        <div className="asb-provider-route-note">
-          {gatewayRoute
-            ? <p className="asb-scope-note asb-warn-text">{connection.gatewayRouteWarning}</p>
-            : <p className="asb-scope-note">
-              {t("providers.editor.route.direct", { client: clientName("codex") })}
-            </p>}
-          {draft.upstream !== "responses" && (
-            <p className="asb-scope-note asb-warn-text">
-              {t("codex.connection.chatRouteWarning")}
-            </p>
-          )}
-        </div>
+            }))} />} />
         {gatewayRoute && <OverrideFields editor={editor} busy={busy} />}
-      </div>
     </SettingsGroup>
   );
 }

@@ -78,6 +78,3 @@
 .asb-model-picker-dialog-list .asb-checkbox { flex: 1 1 auto; min-width: 0; }
 .asb-model-picker-dialog-list .asb-checkbox-label { overflow-wrap: anywhere; }
 .asb-model-picker-dialog-list .asb-field-help { flex: none; white-space: nowrap; }
-@media (max-width: 600px) {
-  .asb-provider-editor .asb-tabs { max-width: 100%; }
-}

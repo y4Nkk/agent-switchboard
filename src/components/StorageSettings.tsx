@@ -8,7 +8,7 @@ import { localizedMessageText } from "../i18n/errors";
 import { Button } from "./Button";
 import { ConfirmSheet } from "./ConfirmSheet";
 import { DatePicker } from "./DatePicker";
-import { ModuleHeader } from "./WorkspaceHeader";
+import { SettingsGroup, SettingsLayout } from "./SettingsLayout";
 import { StorageArtwork } from "./StorageArtwork";
 import { Time } from "./Time";
 
@@ -105,10 +105,10 @@ function Meter({ percent, exceeded = false }: { percent: number | null; exceeded
 type Reading = { size: ReactNode; note?: string; percent: number | null };
 
 function BayFacts({ title, reading, exceeded }: {
-  title: string; reading: Reading; exceeded?: boolean;
+  title?: string; reading: Reading; exceeded?: boolean;
 }) {
   return <>
-    <h4 className="asb-storage-bay-title">{title}</h4>
+    {title && <h4 className="asb-storage-bay-title">{title}</h4>}
     <span className="asb-storage-reading">
       {reading.size}{reading.note && <span className="asb-storage-note">{reading.note}</span>}
     </span>
@@ -125,11 +125,8 @@ function StorageArchive({ reading, disabled, outcome, onPreview, onCutoffChange 
 }) {
   const { t } = useI18n();
   const [cutoff, setCutoff] = useState(defaultCutoff);
-  return <section className="asb-storage-bay asb-storage-bench">
-    <div className="asb-storage-bench-facts">
-      <BayFacts title={t("storage.history")} reading={reading} />
-    </div>
-    <div className="asb-storage-bench-controls">
+  return <SettingsGroup title={t("storage.history")} description={t("storage.archivePolicy")} actions={
+    <div className="asb-settings-date-actions">
       <label className="asb-cutoff-field">{t("storage.cutoff")}
         <DatePicker value={cutoff} disabled={disabled} ariaLabel={t("storage.cutoff")}
           onChange={(value) => { setCutoff(value); onCutoffChange(); }} />
@@ -138,12 +135,15 @@ function StorageArchive({ reading, disabled, outcome, onPreview, onCutoffChange 
         {t("storage.previewArchive")}
       </Button>
     </div>
-    <p className="asb-field-help">{t("storage.archivePolicy")}</p>
+  }>
+    <div className="asb-storage-bench-facts">
+      <BayFacts reading={reading} />
+    </div>
     {outcome && <div className="asb-storage-receipt" role="status">
       <p>{t("storage.archived", { count: outcome.removed, path: outcome.path })}</p>
       {outcome.warnings.map((warning, index) => <p className="asb-warn-text" key={index}>{localizedMessageText(warning, t)}</p>)}
     </div>}
-  </section>;
+  </SettingsGroup>;
 }
 
 function StorageCache({ usage, bytes, disabled, onClear }: {
@@ -152,21 +152,19 @@ function StorageCache({ usage, bytes, disabled, onClear }: {
   const { t } = useI18n();
   const { cacheBytes, cacheBudgetBytes, cacheClearing } = usage;
   const exceeded = cacheBudgetBytes > 0 && cacheBytes > cacheBudgetBytes;
-  return <section className="asb-storage-bay asb-storage-bench asb-storage-cache">
+  return <SettingsGroup title={t("storage.cache")} description={t("storage.cachePolicy")} actions={
+    <Button variant="secondary" disabled={disabled || cacheClearing} onClick={onClear}>
+      {t("storage.clearCache")}
+    </Button>
+  }>
     <div className="asb-storage-bench-facts">
-      <BayFacts title={t("storage.cache")} exceeded={exceeded} reading={{
+      <BayFacts exceeded={exceeded} reading={{
         size: <span className="asb-num">{bytes(cacheBytes)}</span>,
         note: t("storage.cacheBudget", { budget: bytes(cacheBudgetBytes) }),
         percent: cacheBudgetBytes > 0 ? (cacheBytes / cacheBudgetBytes) * 100 : null,
       }} />
     </div>
-    <div className="asb-storage-bench-controls">
-      <Button variant="secondary" disabled={disabled || cacheClearing} onClick={onClear}>
-        {t("storage.clearCache")}
-      </Button>
-    </div>
-    <p className="asb-field-help">{t("storage.cachePolicy")}</p>
-  </section>;
+  </SettingsGroup>;
 }
 
 function StorageReview({ confirmation, disabled, working, error, indexSize, onClose, onConfirm }: {
@@ -215,39 +213,38 @@ export function StorageSettings({ active, busy, onArchived }: { active: boolean;
     return { size: size(part, render), percent, note: value ? t("storage.share", { percent: value }) : undefined };
   };
 
-  return <section className="asb-panel asb-storage-settings" aria-labelledby={`${id}-heading`}>
-    <ModuleHeader id={`${id}-heading`} title={t("storage.title")} />
-    <p className="asb-field-help">{t("storage.description")}</p>
-    <div className="asb-storage-hero">
-      <div className="asb-storage-overview">
-        <div className="asb-storage-artwork"><StorageArtwork active={visible} /></div>
-        <div className="asb-storage-total">
-          <span id={`${id}-whole`} className="asb-storage-total-label">{t("storage.data")}</span>
-          <div className="asb-storage-total-line">
-            {size(usage?.dataBytes)}
-            <Button variant="secondary" size="compact" disabled={disabled || state.reading}
-              onClick={() => void state.refresh()}>{t("storage.refresh")}</Button>
+  return <SettingsLayout>
+    <SettingsGroup title={t("storage.title")} description={t("storage.description")} actions={
+      <Button variant="secondary" size="compact" disabled={disabled || state.reading}
+        onClick={() => void state.refresh()}>{t("storage.refresh")}</Button>
+    }>
+      <div className="asb-storage-hero">
+        <div className="asb-storage-overview">
+          <div className="asb-storage-artwork"><StorageArtwork active={visible} /></div>
+          <div className="asb-storage-total">
+            <span id={`${id}-whole`} className="asb-storage-total-label">{t("storage.data")}</span>
+            <div className="asb-storage-total-line">{size(usage?.dataBytes)}</div>
+            {state.reading && <p className="asb-field-help" role="status">{t("storage.reading")}</p>}
+            {state.readError && <p className="asb-warn-text" role="alert">
+              {t(usage ? "storage.readFailedStale" : "storage.readFailed", { detail: state.readError })}
+            </p>}
           </div>
-          {state.reading && <p className="asb-field-help" role="status">{t("storage.reading")}</p>}
-          {state.readError && <p className="asb-warn-text" role="alert">
-            {t(usage ? "storage.readFailedStale" : "storage.readFailed", { detail: state.readError })}
-          </p>}
         </div>
+        <ul className="asb-storage-bays" role="list" aria-labelledby={`${id}-whole`}>
+          <li className="asb-storage-bay">
+            <BayFacts title={t("storage.sessionIndex")} reading={reading("sessionIndexBytes", indexSize)} />
+            <Button variant="secondary" size="compact" disabled={disabled || !usage?.sessionIndexBytes}
+              onClick={state.requestIndexCleanup}>{t("storage.clearSessionIndex")}</Button>
+            {outcome?.kind === "index" && <p className="asb-storage-receipt" role="status">
+              {t("storage.sessionIndexCleared", { size: indexSize(outcome.bytes) })}
+            </p>}
+          </li>
+          <li className="asb-storage-bay">
+            <BayFacts title={t("storage.backups")} reading={reading("backupBytes")} />
+          </li>
+        </ul>
       </div>
-      <ul className="asb-storage-bays" role="list" aria-labelledby={`${id}-whole`}>
-        <li className="asb-storage-bay">
-          <BayFacts title={t("storage.sessionIndex")} reading={reading("sessionIndexBytes", indexSize)} />
-          <Button variant="secondary" size="compact" disabled={disabled || !usage?.sessionIndexBytes}
-            onClick={state.requestIndexCleanup}>{t("storage.clearSessionIndex")}</Button>
-          {outcome?.kind === "index" && <p className="asb-storage-receipt" role="status">
-            {t("storage.sessionIndexCleared", { size: indexSize(outcome.bytes) })}
-          </p>}
-        </li>
-        <li className="asb-storage-bay">
-          <BayFacts title={t("storage.backups")} reading={reading("backupBytes")} />
-        </li>
-      </ul>
-    </div>
+    </SettingsGroup>
     <StorageArchive reading={reading("historyBytes")} disabled={disabled}
       outcome={outcome?.kind === "archive" ? outcome.result : null}
       onCutoffChange={() => state.setConfirmation(null)}
@@ -258,5 +255,5 @@ export function StorageSettings({ active, busy, onArchived }: { active: boolean;
     {active && confirmation && <StorageReview confirmation={confirmation} disabled={disabled} working={state.working}
       error={state.error} indexSize={indexSize} onClose={() => state.setConfirmation(null)}
       onConfirm={() => void state.run({ kind: confirmation.kind })} />}
-  </section>;
+  </SettingsLayout>;
 }

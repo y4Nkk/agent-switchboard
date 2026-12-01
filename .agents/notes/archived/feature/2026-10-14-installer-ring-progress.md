@@ -1,6 +1,7 @@
 # Agent Note: 安装器环形百分比进度
 
 Status: implemented
+Archived: 2026-11-30
 
 ## Problem
 

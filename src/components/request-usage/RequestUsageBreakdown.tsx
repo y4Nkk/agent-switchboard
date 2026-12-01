@@ -1,17 +1,16 @@
-import { useId, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import type { RequestUsageReport } from "../../api/client";
 import { useI18n } from "../../i18n";
 import { clientName } from "../../lib/client-name";
+import { SettingsGroup } from "../SettingsLayout";
 import { Table, type TableColumn } from "../Table";
 import { Time } from "../Time";
-import { ModuleHeader } from "../WorkspaceHeader";
 import { RequestUsagePoints } from "./RequestUsagePoints";
 import { RequestUsageQuality } from "./RequestUsageQuality";
 import { cost, duration, number, tokens } from "./format";
 
 export function RequestUsageBreakdown({ report }: { report: RequestUsageReport }) {
   const { t, language } = useI18n();
-  const id = useId();
   const m = report.summary;
   const timings = [
     { key: "usagePerformance.durationP50", value: m.durationP50Ms, samples: m.durationSamples },
@@ -19,8 +18,11 @@ export function RequestUsageBreakdown({ report }: { report: RequestUsageReport }
     { key: "usagePerformance.firstContentP50", value: m.firstContentP50Ms, samples: m.firstContentSamples },
   ] as const;
   return <>
-    {m.records > 0 && <section className="asb-usage-surface asb-request-usage-breakdown" aria-labelledby={id}>
-      <ModuleHeader id={id} title={t("usagePerformance.breakdown")} />
+    {m.records > 0 && <SettingsGroup title={t("usagePerformance.breakdown")}
+      description={m.estimatedCostUsd !== null && <span className="asb-num">
+        {t("usagePerformance.cost")} {cost(m.estimatedCostUsd, language)}
+        {" · "}{t("usagePerformance.samples", { count: m.costSamples })}
+      </span>}>
       <div className="asb-request-usage-breakdown-grid">
         <ComparisonPlot title={t("usagePerformance.tokenFacts")} format={tokens}
           items={m.tokens.map((token) => ({ id: token.kind, label: t(`usagePerformance.token.${token.kind}`),
@@ -30,18 +32,13 @@ export function RequestUsageBreakdown({ report }: { report: RequestUsageReport }
             note: t("usagePerformance.samples", { count: item.samples }) }))} />
         <RequestUsageQuality metrics={m} />
       </div>
-      {m.estimatedCostUsd !== null && <p className="asb-request-usage-status">
-        {t("usagePerformance.cost")} {cost(m.estimatedCostUsd, language)}
-        {" · "}{t("usagePerformance.samples", { count: m.costSamples })}
-      </p>}
-    </section>}
+    </SettingsGroup>}
     <RequestUsageSources report={report} />
   </>;
 }
 
 function RequestUsageSources({ report }: { report: RequestUsageReport }) {
   const { t, language } = useI18n();
-  const heading = useId();
   const { sources, startAtMs, endAtMs } = report;
   const sourceMaximum = Math.max(0, ...sources.map((source) => source.verifiedRecords));
   const label = t("usagePerformance.sourceCoverage");
@@ -57,13 +54,12 @@ function RequestUsageSources({ report }: { report: RequestUsageReport }) {
       {source.latestAtMs !== null && <> — <Time iso={new Date(source.latestAtMs).toISOString()} precision="second" /></>}
     </> : t("usagePerformance.notRecorded") },
   ];
-  return <section className="asb-usage-surface" aria-labelledby={heading}>
-    <ModuleHeader id={heading} title={label} primary={<span className="asb-request-usage-caption">
+  return <SettingsGroup title={label} description={<span>
       {t("usagePerformance.reportWindow")} <Time iso={new Date(startAtMs).toISOString()} precision="second" />
       {" — "}<Time iso={new Date(endAtMs).toISOString()} precision="second" />
-    </span>} />
+    </span>}>
     <Table ariaLabel={label} columns={sourceColumns} rows={sources} rowKey={(source) => source.app} />
-  </section>;
+  </SettingsGroup>;
 }
 
 interface ComparisonItem { id: string; label: string; value: number | null; note: string }

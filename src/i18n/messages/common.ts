@@ -11,7 +11,7 @@ export const messages = {
   "nav.page.clientConfiguration": ["客户端配置", "Client Config"],
   "nav.page.extensions": ["扩展", "Extensions"],
   "nav.page.sessions": ["会话记录", "Sessions"],
-  "nav.page.usage": ["用量监控", "Usage"],
+  "nav.page.usage": ["运行监控", "Monitoring"],
   "nav.page.settings": ["设置", "Settings"],
 
   "nav.section.application": ["偏好设置", "Preferences"],
@@ -24,6 +24,7 @@ export const messages = {
   "nav.section.consumption": ["消耗统计", "Consumption"],
   "nav.section.requestPerformance": ["请求性能", "Request performance"],
   "nav.section.quota": ["重置与额度", "Resets & Quota"],
+  "nav.section.serviceStatus": ["服务状态", "Service status"],
   "nav.section.resources": ["资源占用", "Resources"],
   "nav.section.radar": ["降智雷达", "Degradation Radar"],
 

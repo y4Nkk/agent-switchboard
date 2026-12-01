@@ -19,7 +19,7 @@ pub fn publish(app: &AppHandle) {
     match visible(app) {
         Ok(visible) => {
             #[cfg(windows)]
-            crate::webview_memory::synchronize(app, visible);
+            crate::webview_lifecycle::synchronize_main(app, visible);
             #[cfg(not(windows))]
             emit(app, visible);
         }

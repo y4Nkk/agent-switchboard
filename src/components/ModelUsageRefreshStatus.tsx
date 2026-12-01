@@ -1,7 +1,8 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { useI18n, type MessageKey } from "../i18n";
 import type { ModelUsageActivity, ModelUsageRunning } from "../pages/model-usage-reader";
 import { modelUsageProgress } from "../pages/model-usage-progress";
+import { SettingsGroup } from "./SettingsLayout";
 
 const PHASES = {
   discovering: "usage.progress.discovering", checking: "usage.progress.checking",
@@ -19,7 +20,6 @@ export function ModelUsageRefreshStatus({ activity, task, hasReport }: {
   activity: ModelUsageActivity; task: ModelUsageRunning | null; hasReport: boolean;
 }) {
   const { t, language } = useI18n();
-  const id = useId();
   const [seconds, setSeconds] = useState(0);
   const startedAt = task?.startedAt;
   useEffect(() => {
@@ -31,35 +31,35 @@ export function ModelUsageRefreshStatus({ activity, task, hasReport }: {
     return () => clearInterval(timer);
   }, [activity, startedAt]);
   if (activity === null) return null;
-  const metric = modelUsageProgress(task?.progress);
+  const progress = task?.progress;
+  const metric = modelUsageProgress(progress);
   const label = activity === "snapshot" ? t("usage.status.readingSnapshot")
-    : task ? t(PHASES[task.progress.phase]) : t("usage.progress.starting");
+    : progress ? t(PHASES[progress.phase]) : t("usage.progress.starting");
   const detail = metric ? t(`usage.progress.${metric.unit}`, {
     done: metric.unit === "bytes" ? bytes(metric.done, language) : metric.done.toLocaleString(language),
     total: metric.unit === "bytes" ? bytes(metric.total, language) : metric.total.toLocaleString(language),
   }) : t("usage.progress.preparing");
-  return <div className="asb-usage-progress" data-initial={!hasReport}>
-    <div className="asb-usage-progress-heading">
+  const sources = progress?.totalSources != null && metric?.unit !== "sources" ? t("usage.progress.sources", {
+    done: progress.completedSources.toLocaleString(language), total: progress.totalSources.toLocaleString(language),
+  }) : null;
+  return <SettingsGroup className={hasReport ? "asb-usage-progress" : "asb-usage-progress is-initial"}
+    title={label} description={<>
+      <span className="asb-num" role="status" aria-label={label}>{detail}</span>
+      {sources && <span>{sources}</span>}
+      {!hasReport && <span>{t("usage.loading.firstRun")}</span>}
+    </>} actions={<div className="asb-usage-progress-indicator">
       {metric ? <svg className="asb-usage-ring" viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="12" r="9" className="asb-usage-ring-track" />
         <circle cx="12" cy="12" r="9" pathLength="100" strokeDasharray="100"
           strokeDashoffset={100 - metric.percent} className="asb-usage-ring-value" />
       </svg> : <span className="asb-usage-spinner" aria-hidden="true" />}
-      <span id={id} role="status">{label}</span>
-      {metric && <span className="asb-num asb-usage-progress-percent" aria-hidden="true">{metric.percent}%</span>}
-    </div>
-    <div className="asb-usage-progress-track" role="progressbar" aria-labelledby={id}
+      {metric && <span className="asb-num" aria-hidden="true">{metric.percent}%</span>}
+      <span className="asb-num" role="timer" aria-live="off">{t("usage.status.elapsed", { seconds })}</span>
+    </div>}>
+    <div className="asb-usage-progress-track" role="progressbar" aria-label={label}
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={metric?.percent}
       aria-valuetext={`${label} · ${detail}`} data-indeterminate={metric === null}>
       <span style={metric ? { width: `${metric.percent}%` } : undefined} />
     </div>
-    <div className="asb-usage-progress-detail asb-num">
-      <span>{detail}</span><span role="timer" aria-live="off">{t("usage.status.elapsed", { seconds })}</span>
-    </div>
-    {task?.progress.totalSources !== null && task?.progress.totalSources !== undefined && metric?.unit !== "sources" &&
-      <p className="asb-usage-progress-note">{t("usage.progress.sources", {
-        done: task.progress.completedSources.toLocaleString(language), total: task.progress.totalSources.toLocaleString(language),
-      })}</p>}
-    {!hasReport && <p className="asb-usage-progress-note">{t("usage.loading.firstRun")}</p>}
-  </div>;
+  </SettingsGroup>;
 }

@@ -19,7 +19,7 @@ Status: implemented
 
 ## Related decisions
 
-检索活动笔记的运行预算、倒计时、进度、雷达与 codex_probe。本篇完全吸收原按格式限定运行时间笔记：超时终止整个进程树、保留同会话用量和已有回答、失败保持未判定、不自动修改配置或重试、历史不补猜答案的理由继续有效，旧篇删除。[HTML 动画与隔离预览](../../implemented/feature/2026-10-13-linuxdo-pelican-animation.md)继续拥有题干与作品展示，双方互链；[安装器进度](../../implemented/feature/2026-10-14-installer-ring-progress.md)提供不按耗时伪造完成度的相邻约束，执行器独立。
+检索活动笔记的运行预算、倒计时、进度、雷达与 codex_probe。本篇吸收原按格式限定运行时间笔记的决定。超时终止整个进程树，保留同会话用量和已有回答，失败保持未判定，由用户决定是否修改配置或重试，历史仅保留已有答案。[HTML 动画与隔离预览](2026-10-13-linuxdo-pelican-animation.md)继续拥有题干与作品展示，两篇互链。[Windows 安装器进度](2026-11-30-focused-windows-installer.md)同样由实际执行进度驱动，拥有独立的执行器。
 
 ## Alternatives considered
 

@@ -103,6 +103,8 @@ impl Default for CodexSubagentSettings {
 pub struct CodexSubagentSettingsSnapshot {
     pub app: AppKind,
     pub settings: CodexSubagentSettings,
+    /// Native field paths keyed by the settings model's field names.
+    pub paths: std::collections::BTreeMap<CodexSubagentKey, String>,
     /// SHA-256 of the exact user-level `config.toml` text this snapshot was
     /// read from; an empty file and a missing file both hash as empty but
     /// differ in `file_exists`.

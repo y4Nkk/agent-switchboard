@@ -2,11 +2,6 @@
    parsed, closed events only; diagnostics remain solid and easy to scan.
    The page scroll surface (.asb-main) carries the ledger vertically; the
    table's horizontal overflow is owned by the shared Table wrap. */
-.asb-panel.asb-runtime-logs {
-  display: flex;
-  flex-direction: column;
-}
-
 .asb-runtime-log-level-control {
   display: flex;
   align-items: center;
@@ -98,30 +93,14 @@
   gap: var(--asb-space-2);
 }
 
-.asb-probe-setup-row,
 .asb-probe-state-row {
   display: flex;
-  align-items: end;
+  align-items: center;
   flex-wrap: wrap;
   gap: var(--asb-space-2);
 }
 
-.asb-probe-state-row { align-items: center; }
 .asb-codex-probe .asb-warn-text { margin: 0; overflow-wrap: anywhere; }
-
-.asb-probe-field,
-.asb-probe-custom-fields {
-  display: grid;
-  gap: var(--asb-space-1);
-  min-width: 0;
-}
-
-.asb-probe-field { color: var(--asb-text-muted); font: var(--asb-text-label); }
-.asb-probe-field .asb-input { width: 100%; }
-.asb-probe-question-picker { flex: 1 1 14rem; }
-.asb-probe-run-count { flex: 0 1 8rem; }
-.asb-probe-custom-fields { gap: var(--asb-space-2); }
-.asb-probe-custom-format { width: min(100%, 18rem); }
 
 .asb-probe-question-layout {
   display: grid;
@@ -168,7 +147,7 @@
   background: var(--asb-content-muted);
 }
 
-.asb-probe-progress-surface .asb-probe-task { margin: 0; padding: 0; background: transparent; }
+.asb-probe-progress-surface .asb-probe-task { padding: 0; background: transparent; }
 .asb-codex-probe-content .asb-usage-stat-card { background: var(--asb-content); }
 
 .asb-probe-task-top {

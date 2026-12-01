@@ -52,6 +52,7 @@ pub(crate) mod client_configuration_repair;
 pub(crate) mod client_configuration_sources;
 pub(crate) mod model_usage;
 pub(crate) mod native_telemetry;
+pub(crate) mod openai_service_status;
 pub(crate) mod request_usage;
 pub(crate) mod resource_usage;
 pub(crate) mod official_login;

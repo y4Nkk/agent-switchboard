@@ -12,13 +12,11 @@ export function ProviderConversionSummary({ conversion, busy, usageQuery, onUsag
   const { t } = useI18n();
   const target = conversion.targetApp === "codex" ? "Codex" : "Claude";
   const source = conversion.source.app === "codex" ? "Codex" : "Claude";
-  return <SettingsGroup title={t("providers.conversion.from", { source, name: conversion.source.name, target })}>
-    <div className="asb-editor-section-fields">
-      <p className="asb-field-help">{t("providers.conversion.snapshot")}</p>
+  return <SettingsGroup title={t("providers.conversion.from", { source, name: conversion.source.name, target })}
+    description={t("providers.conversion.snapshot")}
+    actions={conversion.usageQuery && <Checkbox label={t("providers.conversion.copyUsage")} checked={usageQuery !== null}
+      disabled={busy} onChange={(checked) => onUsageChange(selectedConversionUsage(conversion.usageQuery, checked))} />}>
       {conversion.notices.length > 0 && <ul>{conversion.notices.map((notice, index) =>
         <li key={`${notice.key}-${index}`}>{localizedMessageText(notice, t)}</li>)}</ul>}
-      {conversion.usageQuery && <Checkbox label={t("providers.conversion.copyUsage")} checked={usageQuery !== null}
-        disabled={busy} onChange={(checked) => onUsageChange(selectedConversionUsage(conversion.usageQuery, checked))} />}
-    </div>
   </SettingsGroup>;
 }

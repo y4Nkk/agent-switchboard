@@ -6,6 +6,7 @@ import { parseClaudeExtraConfiguration } from "../api/client";
 import { useI18n } from "../i18n";
 import { Button } from "./Button";
 import { EditableCodePreview } from "./EditableCodePreview";
+import { SettingsGroup } from "./SettingsLayout";
 import type { ConfigurationEditState } from "./CurrentConfigurationEditor";
 
 interface Props {
@@ -19,12 +20,6 @@ function serialized(extra: Record<string, unknown> | undefined): string {
   return JSON.stringify(extra ?? {}, null, 2);
 }
 
-function leafCount(value: unknown): number {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return 1;
-  const entries = Object.values(value);
-  return entries.length === 0 ? 0 : entries.reduce<number>((total, child) => total + leafCount(child), 0);
-}
-
 export function ClaudeExtraConfigurationEditor({ extra, busy, onChange, onEditStateChange }: Props) {
   const { t } = useI18n();
   const source = serialized(extra);
@@ -34,7 +29,6 @@ export function ClaudeExtraConfigurationEditor({ extra, busy, onChange, onEditSt
   const [error, setError] = useMessageState();
   const [notice, setNotice] = useMessageState();
   const revision = useRef(0);
-  const count = Object.values(extra ?? {}).reduce<number>((total, value) => total + leafCount(value), 0);
   const dirty = editing && draft !== source;
 
   useEffect(() => {
@@ -68,34 +62,16 @@ export function ClaudeExtraConfigurationEditor({ extra, busy, onChange, onEditSt
     });
   };
 
-  return (
-    <section className="asb-client-claude-extra-editor" aria-label={t("clientConfig.extra.editorTitle")}>
-      <div className="asb-client-claude-extra-editor-heading">
-        <div>
-          <h3 className="asb-section-title">{t("clientConfig.extra.editorTitle")}</h3>
-          <p className="asb-field-help">
-            {t("clientConfig.extra.editorHelp")}
-          </p>
-        </div>
-        {!editing && <Button variant="secondary" disabled={busy} onClick={begin}>{t("clientConfig.extra.editButton")}</Button>}
-      </div>
-      {!editing && <p className="asb-field-help">{t("clientConfig.extra.countLine", { count })}</p>}
-      {editing && <>
-        <EditableCodePreview
-          target={t("clientConfig.extra.draftTarget")}
-          content={draft}
-          disabled={busy || parsing}
-          onChange={(content) => { setDraft(content); setError(null); setNotice(null); }}
-        />
-        <div className="asb-client-claude-extra-editor-actions">
-          <Button variant="secondary" disabled={busy || parsing} onClick={discard}>{t("clientConfig.editor.discard")}</Button>
-          <Button variant="primary" disabled={busy || parsing || draft === source} onClick={save}>
-            {parsing ? t("clientConfig.extra.validating") : t("clientConfig.extra.saveDraft")}
-          </Button>
-        </div>
-      </>}
+  return <SettingsGroup title={t("clientConfig.extra.editorTitle")} description={t("clientConfig.extra.editorHelp")}
+    busy={parsing} actions={editing ? <>
+      <Button variant="secondary" disabled={busy || parsing} onClick={discard}>{t("clientConfig.editor.discard")}</Button>
+      <Button variant="primary" disabled={busy || parsing || !dirty} onClick={save}>
+        {parsing ? t("clientConfig.extra.validating") : t("clientConfig.extra.saveDraft")}
+      </Button>
+    </> : <Button variant="secondary" disabled={busy} onClick={begin}>{t("clientConfig.extra.editButton")}</Button>}>
+      {editing && <EditableCodePreview target={t("clientConfig.extra.draftTarget")} content={draft}
+        disabled={busy || parsing} onChange={(content) => { setDraft(content); setError(null); setNotice(null); }} />}
       {notice && <p className="asb-field-help" role="status">{notice}</p>}
       {error && <p className="asb-field-error" role="alert">{error}</p>}
-    </section>
-  );
+  </SettingsGroup>;
 }

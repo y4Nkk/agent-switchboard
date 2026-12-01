@@ -62,7 +62,7 @@ export function ExtensionBindings(props: ExtensionManagementProps) {
   columns.push({ key: "actions", header: t("extensions.table.actions"),
     render: (binding) => <BindingActions binding={binding} props={props} /> });
   const needsDeploy = props.item.bindings.some((binding) => binding.desired === "enabled" && binding.fileState === "pendingApply");
-  return <SettingsGroup title={t("extensions.bindings.title")} surface="plain" actions={needsDeploy && (
+  return <SettingsGroup title={t("extensions.bindings.title")} actions={needsDeploy && (
     <Button variant="secondary" disabled={props.busy} onClick={props.onDeployCurrent}>
       <PreviewIcon />{t("extensions.management.deployCurrent")}
     </Button>
@@ -85,7 +85,7 @@ export function ExtensionInstallTargets({
   const options = extensionTargetOptions(item, projects).filter((option) => !existing.has(option.value));
   if (options.length === 0) return null;
   const selected = options.filter((option) => installTargets.includes(option.value)).map((option) => option.value);
-  return <SettingsGroup title={t("extensions.install.title")} surface="plain" actions={
+  return <SettingsGroup title={t("extensions.install.title")} actions={
     <Button variant="primary" disabled={busy || selected.length === 0} onClick={() => onInstall(selected)}>
       {t("extensions.install.selected")}
     </Button>

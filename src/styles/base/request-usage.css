@@ -54,8 +54,6 @@
 
 .asb-request-usage-controls > .asb-segments {
   flex: none;
-  flex-wrap: wrap;
-  max-width: 100%;
 }
 
 .asb-request-usage-controls > .asb-select-trigger { width: 9.5rem; }
@@ -225,13 +223,6 @@
 }
 
 .asb-request-usage-details .asb-fact-row dd { overflow-wrap: anywhere; }
-
-.asb-request-usage-breakdown {
-  display: flex;
-  flex-direction: column;
-  gap: var(--asb-space-4);
-  min-width: 0;
-}
 
 .asb-request-usage-breakdown-grid {
   display: grid;

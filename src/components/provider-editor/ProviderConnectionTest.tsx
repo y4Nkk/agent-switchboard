@@ -50,19 +50,15 @@ export function ProviderConnectionTest({
       },
     } : null,
   [app, baseUrl, connection, apiKey, authentication, upstreamProtocol, responsesOptions, defaultModel, valid]);
-  return <SettingsGroup title={t("providers.editor.section.connectionTest")}>
-    <div className="asb-editor-section-fields">
-      <div className="asb-editor-action-row">
-        <Button ref={trigger} variant="secondary" disabled={busy} aria-expanded={open && active}
-          aria-controls={open && active ? id : undefined} onClick={() => setOpen((value) => !value)}>
-          <ConnectivityIcon />{open ? t("providers.editor.test.collapse") : t("providers.editor.test.open")}
-        </Button>
-        {!open && !target && <span className="asb-field-help">{t("providers.editor.test.needFields")}</span>}
-      </div>
+  return <SettingsGroup title={t("providers.editor.section.connectionTest")}
+    description={!open && !target ? t("providers.editor.test.needFields") : undefined}
+    actions={<Button ref={trigger} variant="secondary" disabled={busy} aria-expanded={open && active}
+      aria-controls={open && active ? id : undefined} onClick={() => setOpen((value) => !value)}>
+      <ConnectivityIcon />{open ? t("providers.editor.test.collapse") : t("providers.editor.test.open")}
+    </Button>}>
       {active && <Collapsible open={open}>
         <ProviderTestPanel id={id} name={t("providers.test.draftName")} url={baseUrl?.trim() || null} target={target}
           onClose={() => { setOpen(false); trigger.current?.focus(); }} />
       </Collapsible>}
-    </div>
   </SettingsGroup>;
 }

@@ -5,7 +5,7 @@ import { catalogModel, providerPreset } from "../../lib/provider-catalog";
 import { formatCompactTokenCount } from "../../lib/token-format";
 import { Button } from "../Button";
 import { Input } from "../Input";
-import { SettingsGroup } from "../SettingsLayout";
+import { SettingsGroup, SettingsRow } from "../SettingsLayout";
 import { ModelCatalogCard } from "./ModelCatalogCard";
 import { ModelPickerDialog, type PickerCandidate } from "./ModelPickerDialog";
 import type { ProviderEditorState } from "./useProviderEditor";
@@ -42,24 +42,20 @@ export function ClaudeModelCatalog({ editor, busy }: { editor: ProviderEditorSta
     }));
     setPending("");
   };
-  return <SettingsGroup title={t("providerSetup.catalog")} surface="plain">
-    <div className="asb-provider-model-toolbar">
-      <div className="asb-provider-model-actions">
-        <Button variant="secondary" disabled={busy || connection.modelsBusy || !connection.baseUrl || !!connection.modelsEndpointError}
-          onClick={() => void connection.fetchModels([]).then((models) => {
-            if (models !== null) setPicking(true);
-          })}>{t("providerEditor.fetchModels")}</Button>
-      </div>
-      <label className="asb-field"><span>{t("providerSetup.addModel")}</span>
-        <Input data-provider-model-entry="" code list={id} value={pending} disabled={busy}
+  return <SettingsGroup title={t("providerSetup.catalog")} actions={
+    <Button variant="secondary" disabled={busy || connection.modelsBusy || !connection.baseUrl || !!connection.modelsEndpointError}
+      onClick={() => void connection.fetchModels([]).then((models) => {
+        if (models !== null) setPicking(true);
+      })}>{t("providerEditor.fetchModels")}</Button>
+  }>
+    <SettingsRow label={t("providerSetup.addModel")} field={<>
+        <Input data-provider-model-entry="" aria-label={t("providerSetup.addModel")} code list={id} value={pending} disabled={busy}
           onChange={(event) => setPending(event.target.value)}
           onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); add(); } }} />
         <datalist id={id}>{suggestions.map(([model, name]) => <option key={model} value={model} label={name} />)}</datalist>
-      </label>
-      <div className="asb-provider-model-actions">
+      </>}>
         <Button variant="secondary" disabled={busy || !pending.trim()} onClick={add}>{t("providerSetup.add")}</Button>
-      </div>
-    </div>
+    </SettingsRow>
     {connection.modelsError && <p className="asb-field-error" role="alert">{connection.modelsError}</p>}
     {connection.modelsEndpointError && <p className="asb-field-help">{connection.modelsEndpointError}</p>}
     {models.length ? <div className="asb-model-catalog-grid">

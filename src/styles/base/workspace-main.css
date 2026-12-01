@@ -12,6 +12,22 @@
   scroll-padding-block-start: var(--asb-space-4);
 }
 
+/* Full-width surfaces supply their own content insets. */
+.asb-main > .asb-scroll-viewport:has(
+  :is(.asb-subpage-route, .asb-client-configuration-workspace, .asb-ext, .asb-sessions):not([hidden], [hidden] *)
+) {
+  overflow: clip;
+  padding: 0;
+  scrollbar-gutter: auto;
+}
+
+.asb-main .asb-page-stack:has(
+  :is(.asb-subpage-route, .asb-client-configuration-workspace, .asb-ext, .asb-sessions):not([hidden], [hidden] *)
+) {
+  flex: 1;
+  min-height: 0;
+}
+
 /* Loading precedes the glass shell and owns a complete opaque canvas. */
 .asb-splash {
   display: flex;

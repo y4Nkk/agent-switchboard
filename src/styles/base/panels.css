@@ -239,8 +239,34 @@
   font-weight: 600;
 }
 
-.asb-fact-row dd .asb-status-pill { font-weight: 600; }
 .asb-fact-row dd .asb-fact-path { color: var(--asb-link); }
+
+.asb-status-dot {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--asb-icon-size-sm);
+  block-size: var(--asb-icon-size-sm);
+  border-radius: var(--asb-radius-pill);
+  vertical-align: middle;
+  color: var(--asb-text-muted);
+}
+
+.asb-status-dot::before {
+  content: "";
+  inline-size: var(--asb-space-1);
+  block-size: var(--asb-space-1);
+  border-radius: var(--asb-radius-pill);
+  background: currentColor;
+}
+
+.asb-status-dot[data-tone="success"] { color: color-mix(in srgb, var(--asb-safe) 66%, var(--asb-text)); }
+.asb-status-dot[data-tone="warning"] { color: var(--asb-warning); }
+.asb-status-dot[data-tone="danger"] { color: var(--asb-danger); }
+
+@media (forced-colors: active) {
+  .asb-status-dot::before { forced-color-adjust: none; background: CanvasText; }
+}
 
 .asb-fact-row .asb-fact-label {
   display: flex;
@@ -328,15 +354,10 @@
 /* Client tabs — segmented control with a solid active segment and a quiet
    inactive rail. */
 .asb-tabs {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--asb-space-hairline);
+  /* Anchor tab offsets to the rail when revealing a selection. */
+  position: relative;
   align-self: flex-start;
-  inline-size: fit-content;
   margin-bottom: var(--asb-space-3);
-  padding: var(--asb-space-concentric);
-  border: 1px solid var(--asb-hairline);
-  border-radius: var(--asb-radius);
   background: var(--asb-surface-rail);
 }
 
@@ -361,6 +382,8 @@
   color: var(--asb-action);
   font-weight: 600;
 }
+
+.asb-tab:focus-visible { outline-offset: -2px; }
 
 /* Official settings coverage is an audit surface: compact, solid, and
    deliberately separate from editable parameter rows. It fills the directory
@@ -449,7 +472,7 @@
    stays inside the editor instead of extending the client configuration page. */
 .asb-prompt-editor-field .asb-textarea {
   inline-size: 100%;
-  height: clamp(10rem, 42dvh, 16rem);
+  height: clamp(10rem, 60dvh, 28rem);
   min-height: 0;
   max-height: none;
   padding: var(--asb-space-3);

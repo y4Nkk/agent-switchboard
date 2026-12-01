@@ -99,6 +99,7 @@ pub enum RuntimeLogAction {
     AppStarted,
     WebviewMemoryLow,
     WebviewMemoryNormal,
+    WebviewRenderVisibility,
     StorageCacheMaintained,
     StorageSessionIndexCleared,
     StorageHistoryArchived,

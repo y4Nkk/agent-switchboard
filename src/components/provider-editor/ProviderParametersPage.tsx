@@ -2,6 +2,7 @@ import type { SettingsValues, SettingValue } from "../../api/client";
 import { useI18n } from "../../i18n";
 import { Button } from "../Button";
 import { SettingsFields } from "../SettingsFields";
+import { SettingsGroup } from "../SettingsLayout";
 import type { useProviderParameters } from "./useProviderParameters";
 import { ClaudeModelPreferencesEditor } from "./ClaudeModelPreferencesEditor";
 import { withoutModelPreferences } from "./claude-model-preferences";
@@ -25,10 +26,9 @@ export function ParametersLoadStatus({ ready, error, retry, busy }: {
   const { t } = useI18n();
   if (ready) return null;
   return error ? (
-    <div className="asb-field-error" role="alert">
-      <p>{t("providers.parameters.loadFailed", { detail: error })}</p>
-      <Button variant="secondary" disabled={busy} onClick={retry}>{t("providers.parameters.retry")}</Button>
-    </div>
+    <SettingsGroup title={t("providers.parameters.aria")}
+      description={<span className="asb-field-error" role="alert">{t("providers.parameters.loadFailed", { detail: error })}</span>}
+      actions={<Button variant="secondary" disabled={busy} onClick={retry}>{t("providers.parameters.retry")}</Button>} />
   ) : <p className="asb-field-help" role="status">{t("providers.parameters.loading")}</p>;
 }
 
@@ -46,13 +46,12 @@ export function ProviderParametersPage({ value, onChange, parameters, busy, base
     onChange({ settings: { ...value.settings, [key]: next } });
   return (
     <div className="asb-provider-parameters" aria-label={t("providers.parameters.aria")}>
+      <SettingsGroup title={t("providers.parameters.aria")}
+        actions={<Button variant="secondary" disabled={busy} onClick={resetAll}>{t("providers.parameters.reset")}</Button>} />
       <SettingsFields specs={catalog.specs} groups={catalog.groups} values={value.settings}
         baselineValues={baseline} busy={busy} onChange={change} />
       {catalog.app === "claude" && catalog.claudeModelPreferences && onFragmentChange && <ClaudeModelPreferencesEditor fragment={claudeFragment ?? {}}
         catalog={catalog.claudeModelPreferences} busy={busy} onChange={onFragmentChange} />}
-      <div className="asb-settings-actions">
-        <Button variant="secondary" disabled={busy} onClick={resetAll}>{t("providers.parameters.reset")}</Button>
-      </div>
     </div>
   );
 }

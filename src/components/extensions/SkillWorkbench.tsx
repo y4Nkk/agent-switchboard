@@ -77,7 +77,7 @@ export function SkillWorkbench(props: SkillWorkbenchProps) {
           <SettingsGroup title={t("extensions.workbench.files")} description={t("extensions.workbench.forkNote")} actions={
             <Button variant="primary" disabled={busy}
               onClick={() => leave.request(() => props.onFork(props.item.id))}>{t("extensions.workbench.fork")}</Button>
-          }>{null}</SettingsGroup>
+          } />
         ) : <SkillFiles files={files} busy={busy || files.document.stale} />}
       </div>
       <div role="tabpanel" id="skill-workbench-versions-panel" aria-labelledby="skill-workbench-versions-tab" hidden={section !== "versions"}>

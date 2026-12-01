@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { getSessionCopyText, getSessionMessageContent, getSessionMessagePage,
   type SessionMessagePage, type SessionMessagePreview, type SessionMeta } from "../../api/client";
 import { useI18n } from "../../i18n";
@@ -7,7 +7,7 @@ import { Button } from "../Button";
 import { ScrollArea } from "../ScrollArea";
 import { Time } from "../Time";
 import { Tooltip } from "../Tooltip";
-import { ReadingPlaceholder, ReadingWindow } from "./ReadingWindow";
+import { ReadingPlaceholder, ReadingWindow, sessionReadingViewport } from "./ReadingWindow";
 import { SessionMessageView } from "./SessionMessageView";
 import { SessionText } from "./SessionContent";
 import { codexOutlinePreview, messageRole, previewLine } from "./session-content";
@@ -15,9 +15,14 @@ import type { SessionBookmarks } from "./use-session-bookmarks";
 import type { ReadingTarget, SessionDetailState } from "./use-session-detail";
 import { useReadingBlock } from "./use-reading-block";
 
-interface Props {
-  session: SessionMeta;
+interface TranscriptView {
   detail: SessionDetailState;
+  information: ReactNode;
+  viewport: RefObject<HTMLDivElement | null>;
+}
+
+interface Props extends TranscriptView {
+  session: SessionMeta;
   bookmarks: SessionBookmarks;
 }
 
@@ -107,7 +112,7 @@ function SessionOutline({ items, onSelect }: { items: OutlineEntry[]; onSelect: 
   </nav>;
 }
 
-export function SessionTranscriptPreview({ detail }: { detail: SessionDetailState }) {
+export function SessionTranscriptPreview({ detail, information, viewport }: TranscriptView) {
   const { t } = useI18n();
   return <div className="asb-session-body">
     <div className="asb-session-conversation">
@@ -115,7 +120,7 @@ export function SessionTranscriptPreview({ detail }: { detail: SessionDetailStat
         <span>{t("sessions.transcript.heading")}</span>
         {detail.busy && <span role="status">{t("sessions.transcript.loadingRest")}</span>}
       </div>
-      <ScrollArea className="asb-session-transcript" aria-label={t("sessions.transcript.aria")}
+      <ScrollArea className="asb-session-transcript" viewportRef={viewport} aria-label={t("sessions.transcript.aria")}
         onScroll={({ currentTarget: viewport }) => {
           if (viewport.scrollTop < 1) { detail.previewAnchor.current = null; return; }
           const top = viewport.getBoundingClientRect().top;
@@ -124,6 +129,7 @@ export function SessionTranscriptPreview({ detail }: { detail: SessionDetailStat
           if (first?.dataset.messageId) detail.previewAnchor.current = { id: first.dataset.messageId,
             inset: top - first.getBoundingClientRect().top };
         }}>
+        {information}
         <div className="asb-session-message-batch">
           {detail.preview.map((message) => <article key={message.id} data-message-id={message.id}
             className={`asb-session-message is-${message.role.toLowerCase()}`}>
@@ -138,7 +144,7 @@ export function SessionTranscriptPreview({ detail }: { detail: SessionDetailStat
   </div>;
 }
 
-export function SessionTranscript({ session, detail, bookmarks }: Props) {
+export function SessionTranscript({ session, detail, bookmarks, information, viewport }: Props) {
   const { t } = useI18n();
   const seed = detail.page!;
   const total = seed.snapshot.total;
@@ -147,11 +153,10 @@ export function SessionTranscript({ session, detail, bookmarks }: Props) {
     ? seed.offset / seed.pageSize : undefined);
   const restored = detail.restoredPreview;
   const jump = useMemo(() => batchIndex === undefined ? null : { index: batchIndex }, [target, batchIndex]);
-  const viewport = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (!restored) return;
     const frame = window.requestAnimationFrame(() => {
-      const view = viewport.current;
+      const view = sessionReadingViewport(viewport.current);
       if (!view) return;
       const message = Array.from(view.querySelectorAll<HTMLElement>("[data-message-id]"))
         .find((element) => element.dataset.messageId === restored.id);
@@ -159,7 +164,7 @@ export function SessionTranscript({ session, detail, bookmarks }: Props) {
         + Math.min(restored.inset, message.offsetHeight - 1);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [restored]);
+  }, [restored, viewport]);
   const [nearby, setNearby] = useState<ReadonlyMap<number, OutlineEntry[]>>(() => new Map());
   const seen = useRef(new WeakSet<ReadingTarget>());
   const mounted = useRef(true);
@@ -175,11 +180,13 @@ export function SessionTranscript({ session, detail, bookmarks }: Props) {
     void bookmarks.save(session, id).then((saved) => { if (saved && mounted.current) detail.markBookmarked(id); });
   };
   return <div className="asb-session-body">
+    <SessionOutline items={items} onSelect={(item) => detail.revealOutline(item.id, item.index)} />
     <div className="asb-session-conversation">
       <div className="asb-session-list-heading">
         <span>{t("sessions.transcript.heading")}</span><span className="asb-session-count">{total}</span>
       </div>
       <ScrollArea className="asb-session-transcript" viewportRef={viewport} aria-label={t("sessions.transcript.aria")}>
+        {information}
         {total === 0 ? <>
           <p>{t("sessions.transcript.empty")}</p>
           {seed.issues.map((issue, index) => <p key={index} className="asb-warn-text" role="alert">{issue}</p>)}
@@ -190,6 +197,5 @@ export function SessionTranscript({ session, detail, bookmarks }: Props) {
         </ReadingWindow>}
       </ScrollArea>
     </div>
-    <SessionOutline items={items} onSelect={(item) => detail.revealOutline(item.id, item.index)} />
   </div>;
 }

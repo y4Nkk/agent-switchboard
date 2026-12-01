@@ -5,7 +5,7 @@ import { useI18n } from "../../i18n";
 import { Button } from "../Button";
 import { toast, toastMessage } from "../use-toast";
 import { copyText } from "./session-content";
-import { ReadingPlaceholder, ReadingWindow } from "./ReadingWindow";
+import { ReadingPlaceholder, ReadingWindow, sessionReadingViewport } from "./ReadingWindow";
 import { useReadingBlock } from "./use-reading-block";
 import type { ReadingTarget } from "./use-session-detail";
 
@@ -26,7 +26,7 @@ function MatchedText({ content, match, offset, navigate }: {
   const end = Math.min(chars.length, match.end - offset);
   useEffect(() => {
     const mark = marker.current;
-    const viewport = mark?.closest<HTMLElement>(".asb-session-transcript > .asb-scroll-viewport");
+    const viewport = sessionReadingViewport(mark);
     if (!navigate || !mark || !viewport) return;
     const center = () => {
       const line = mark.getClientRects()[0];

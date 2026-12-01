@@ -3,12 +3,13 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { Clock3 } from "lucide-react";
 import type {
   CodexResetHubStatus, HubConfidence, HubEvent, HubFeed, HubForecast,
-  HubPlatform, HubSurface, HubSurfaceStatus, HubTimeline, ResetType,
+  HubPlatform, HubSurfaceStatus, HubTimeline, ResetType,
 } from "../api/client";
 import type { MessageKey, TFunction } from "../i18n";
 import { useI18n } from "../i18n";
 import { CollapsibleSection } from "./Collapsible";
 import { FactList } from "./FactList";
+import { StatusDot, type StatusTone } from "./StatusDot";
 import { Time } from "./Time";
 import { UpdateIcon } from "./icons";
 import { ResetBadge } from "./CodexResetPanel";
@@ -23,11 +24,11 @@ const CONFIDENCE_LABELS: Record<HubConfidence, MessageKey> = {
   high: "codex.reset.hub.confidenceHigh",
 };
 
-const SURFACE_LABELS: Record<HubSurfaceStatus, MessageKey> = {
-  operational: "codex.reset.hub.surfaceOperational",
-  degraded: "codex.reset.hub.surfaceDegraded",
-  outage: "codex.reset.hub.surfaceOutage",
-  maintenance: "codex.reset.hub.surfaceMaintenance",
+const SURFACE_STATES: Record<HubSurfaceStatus, { label: MessageKey; tone: StatusTone }> = {
+  operational: { label: "codex.reset.hub.surfaceOperational", tone: "success" },
+  degraded: { label: "codex.reset.hub.surfaceDegraded", tone: "warning" },
+  outage: { label: "codex.reset.hub.surfaceOutage", tone: "danger" },
+  maintenance: { label: "codex.reset.hub.surfaceMaintenance", tone: "neutral" },
 };
 
 function impactLabel(impact: string, t: TFunction): string {
@@ -61,16 +62,6 @@ function eventBadgeType(kind: HubEvent["kind"]): ResetType {
 
 function openLink(url: string): void {
   void openUrl(url);
-}
-
-function SurfacePill({ surface }: { surface: HubSurface }) {
-  const { t } = useI18n();
-  return (
-    <span className={`asb-status-pill${surface.status === "operational" ? " is-ok" : ""}`}>
-      <span className="asb-status-pill-dot" aria-hidden="true" />
-      <span>{surface.label} {t(SURFACE_LABELS[surface.status])}</span>
-    </span>
-  );
 }
 
 function PostLink({ url }: { url: string | null }) {
@@ -274,9 +265,12 @@ function HubPlatformStatus({ platform }: { platform: HubPlatform }) {
         <p className="asb-codex-reset-detail">{t("codex.reset.lastCheck")} <Time iso={platform.checkedAt} /></p>
       </div>
       <div className="asb-codex-reset-surfaces">
-        {platform.surfaces.map((surface) => (
-          <SurfacePill key={surface.id} surface={surface} />
-        ))}
+        {platform.surfaces.map((surface) => {
+          const state = SURFACE_STATES[surface.status];
+          return <span key={surface.id}>
+            <StatusDot tone={state.tone} label={`${surface.label} · ${t(state.label)}`} />{surface.label}
+          </span>;
+        })}
       </div>
       <p className="asb-codex-reset-detail">
         {t("codex.reset.hub.platformStats", { days: stats.days, incidents: stats.incidents, open: stats.open })}

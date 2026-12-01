@@ -8,7 +8,6 @@
 
 .asb-consumption > .asb-module-header { margin-bottom: 0; }
 .asb-consumption > .asb-module-header .asb-section-title { font: var(--asb-text-title); }
-.asb-consumption > .asb-usage-progress[data-initial="true"] { justify-self: center; }
 
 .asb-consumption-card,
 .asb-consumption > .asb-usage-chart-card,
@@ -77,8 +76,6 @@
 }
 
 .asb-segments.asb-consumption-segments {
-  max-width: 100%;
-  flex-wrap: wrap;
   margin: 0;
   border: 0;
   border-radius: var(--asb-radius-pill);

@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { inspectClientConfigurationSources, pickDirectory, type AppKind, type CommandError,
   type ConfigurationObservation, type ConfigurationSources } from "../api/client";
 import { useI18n, type TFunction } from "../i18n";
+import { clientName } from "../lib/client-name";
+import { SettingsGroup } from "./SettingsLayout";
 import { catalogText, commandErrorText } from "../i18n/errors";
 import { AppDialog } from "./AppDialog";
 import { Button } from "./Button";
@@ -62,14 +64,14 @@ export function ClientConfigurationSourcesDialog({ app, sources, onClose }: {
   const { t } = useI18n();
   const { report, busy, directory, error } = sources;
   return <AppDialog title={t("clientConfig.sources.title")} busy={false} wide tall onClose={onClose}>
-    <section className="asb-client-configuration-sources" aria-busy={busy}>
-      <div className="asb-client-source-actions">
+    <SettingsGroup className="asb-client-configuration-sources" title={clientName(app)} busy={busy} description={<>
+      {directory ? <code>{directory}</code> : <span>{t("clientConfig.sources.userScope")}</span>}
+      <span>{t(app === "codex" ? "clientConfig.sources.codexHelp" : "clientConfig.sources.claudeHelp")}</span>
+    </>} actions={<>
         <Button variant="secondary" onClick={sources.choose} disabled={busy}>{t("clientConfig.sources.choose")}</Button>
         {directory && <Button variant="secondary" onClick={sources.showUser} disabled={busy}>{t("clientConfig.sources.userScope")}</Button>}
         <Button variant="secondary" onClick={sources.check} disabled={busy}>{t("clientConfig.sources.refresh")}</Button>
-      </div>
-      <p className="asb-field-help"><code>{directory ?? t("clientConfig.sources.userScope")}</code></p>
-      <p className="asb-field-help">{t(app === "codex" ? "clientConfig.sources.codexHelp" : "clientConfig.sources.claudeHelp")}</p>
+    </>}>
       {busy && <p role="status">{t("clientConfig.sources.checking")}</p>}
       {error && <p role="alert" className="asb-field-error">{commandErrorText(error, t)}</p>}
       {report && <>
@@ -88,6 +90,6 @@ export function ClientConfigurationSourcesDialog({ app, sources, onClose }: {
           state: catalogText(`clientConfig.sources.sandbox.${report.windowsSandbox}`, t),
         })}</p>}
       </>}
-    </section>
+    </SettingsGroup>
   </AppDialog>;
 }

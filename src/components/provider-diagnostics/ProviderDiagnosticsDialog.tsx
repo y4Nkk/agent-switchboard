@@ -1,32 +1,36 @@
 import { useMemo, useState } from "react";
 import type { ProviderRequestTarget } from "../../api/client";
 import type { ProviderDiagnosticsReport } from "../../api/provider-diagnostics";
+import { usePanelSlideTransition } from "../../app/usePanelSlideTransition";
 import { useI18n } from "../../i18n";
 import { AppDialog } from "../AppDialog";
 import { Button } from "../Button";
 import { ProbeFeedback, useEndpointProbe } from "../EndpointProbe";
 import { ProviderRequestPanel } from "../ProviderRequestPanel";
+import { SettingsGroup } from "../SettingsLayout";
 import { Tabs } from "../Tabs";
 import { ProviderDiagnosticReport } from "./ProviderDiagnosticReport";
-import { ProviderRepairActions, ProviderRepairPane } from "./ProviderRepairPane";
+import { ProviderRepairConfirmation, ProviderRepairPane } from "./ProviderRepairPane";
 import { useProviderDiagnosis } from "./use-provider-diagnosis";
 import { useProviderRepair } from "./use-provider-repair";
 import "../../styles/base/provider-diagnostics.css";
 
-function NetworkChecks({ report }: { report: ProviderDiagnosticsReport }) {
+const DIAGNOSIS_VIEWS = ["local", "network"] as const;
+type DiagnosisView = typeof DIAGNOSIS_VIEWS[number];
+const SCOPE = "provider-doctor";
+
+function NetworkChecks({ report, active }: { report: ProviderDiagnosticsReport; active: boolean }) {
   const { t } = useI18n();
-  const probe = useEndpointProbe(report.endpoint);
+  const probe = useEndpointProbe(report.endpoint, active);
   const target = useMemo<ProviderRequestTarget>(() => ({ kind: "saved", profileId: report.profileId }), [report.profileId]);
-  if (report.official) return <p>{t("doctor.officialTest")}</p>;
   return <div className="asb-doctor-network">
-    <p className="asb-scope-note">{t("doctor.networkNote")}</p>
-    {report.endpoint && <section>
-      <p className="asb-code">{report.endpoint}</p>
-      <Button variant="secondary" disabled={probe.busy} onClick={() => void probe.run()}>{t("doctor.connectivity")}</Button>
-      <ProbeFeedback result={probe.result} error={probe.error} />
-    </section>}
-    <h3 className="asb-section-title">{t("doctor.request")}</h3>
-    <ProviderRequestPanel target={target} name={report.profileName} />
+    <SettingsGroup title={t("doctor.network")} description={report.official ? t("doctor.officialTest") : <>
+      <span>{t("doctor.networkNote")}</span>{report.endpoint && <code>{report.endpoint}</code>}
+    </>} actions={!report.official && report.endpoint && <Button variant="secondary" disabled={probe.busy}
+      onClick={() => void probe.run()}>{t("doctor.connectivity")}</Button>}>
+      {!report.official && (probe.result || probe.error) && <ProbeFeedback result={probe.result} error={probe.error} />}
+    </SettingsGroup>
+    {!report.official && <ProviderRequestPanel target={target} name={report.profileName} active={active} />}
   </div>;
 }
 
@@ -34,29 +38,38 @@ export function ProviderDiagnosticsDialog({ profileId, name, onClose }: {
   profileId: string; name: string; onClose: () => void;
 }) {
   const { t } = useI18n();
-  const [view, setView] = useState<"local" | "network">("local");
+  const [view, setView] = useState<DiagnosisView>("local");
+  const transition = usePanelSlideTransition({ value: view, order: DIAGNOSIS_VIEWS, active: true, onChange: setView });
   const diagnosis = useProviderDiagnosis(profileId);
   const repair = useProviderRepair(profileId, diagnosis.refresh);
   const busy = diagnosis.busy || repair.busy;
+  const refresh = <Button variant="secondary" disabled={busy || !!repair.pending}
+    onClick={() => void diagnosis.refresh()}>{t("doctor.refresh")}</Button>;
   return <AppDialog title={`${name} · ${t("doctor.title")}`} busy={repair.busy} onClose={onClose} wide
-    footer={view === "local" && <ProviderRepairActions repair={repair}
-      canRepair={diagnosis.report?.canRepair ?? false} disabled={busy} />}>
+    footer={view === "local" && !!repair.pending && <ProviderRepairConfirmation repair={repair} disabled={busy} />}>
     <div className="asb-doctor-toolbar">
-      <Tabs value={view} onChange={setView} scope="provider-doctor" label={t("doctor.tabs")} tabs={[
-        { value: "local", label: t("doctor.local"), controls: "provider-doctor-local", disabled: repair.busy || !!repair.pending },
-        { value: "network", label: t("doctor.network"), controls: "provider-doctor-network", disabled: busy || !!repair.pending || !diagnosis.report },
+      <Tabs value={view} onChange={transition.select} scope={SCOPE} label={t("doctor.tabs")} tabs={[
+        { value: "local", label: t("doctor.local"), controls: `${SCOPE}-local`, disabled: repair.busy || !!repair.pending },
+        { value: "network", label: t("doctor.network"), controls: `${SCOPE}-network`, disabled: busy || !!repair.pending || !diagnosis.report },
       ]} />
-      {view === "local" && <Button variant="secondary" disabled={busy || !!repair.pending}
-        onClick={() => void diagnosis.refresh()}>{t("doctor.refresh")}</Button>}
+      {view === "local" && !diagnosis.report && refresh}
     </div>
     {diagnosis.busy && <p role="status">{t("doctor.loading")}</p>}
     {diagnosis.error && <p className="asb-warn-text" role="alert">{diagnosis.error}</p>}
-    <div id="provider-doctor-local" role="tabpanel" aria-labelledby="provider-doctor-local-tab" hidden={view !== "local"}>
-      {diagnosis.report && <ProviderDiagnosticReport report={diagnosis.report} />}
-      <ProviderRepairPane repair={repair} />
-    </div>
-    <div id="provider-doctor-network" role="tabpanel" aria-labelledby="provider-doctor-network-tab" hidden={view !== "network"}>
-      {view === "network" && diagnosis.report && <NetworkChecks report={diagnosis.report} />}
+    <div className="asb-provider-test-stage" ref={transition.stageRef}>
+      {DIAGNOSIS_VIEWS.map((panel) => {
+        const selected = view === panel;
+        const leaving = transition.leaving === panel;
+        const visible = selected || leaving;
+        return <div key={panel} id={`${SCOPE}-${panel}`} role="tabpanel" aria-labelledby={`${SCOPE}-${panel}-tab`}
+          ref={transition.panelRefs[panel]} hidden={!visible} inert={!selected} aria-hidden={!selected || undefined}
+          data-provider-test-leaving={leaving || undefined}>
+          {panel === "local" ? <div className="asb-doctor-local">
+            {diagnosis.report && <ProviderDiagnosticReport report={diagnosis.report} actions={refresh} />}
+            <ProviderRepairPane repair={repair} canRepair={diagnosis.report?.canRepair ?? false} disabled={busy} />
+          </div> : visible && diagnosis.report && <NetworkChecks report={diagnosis.report} active={selected} />}
+        </div>;
+      })}
     </div>
   </AppDialog>;
 }

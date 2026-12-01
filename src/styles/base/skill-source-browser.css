@@ -206,10 +206,6 @@
   color: var(--asb-text-muted);
 }
 
-.asb-skill-repository-manager {
-  min-width: 0;
-}
-
 .asb-skill-source-toolbar > .asb-select-trigger {
   flex: 0 1 10rem;
 }
@@ -316,25 +312,8 @@
   list-style: none;
 }
 
-.asb-skill-repository-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--asb-space-3);
-  padding-block: var(--asb-space-3);
-  border-bottom: 1px solid var(--asb-hairline);
-}
-
-.asb-skill-repository-info {
-  flex: 1 1 14rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.asb-skill-repository-info > .asb-skill-source-origin {
-  flex-wrap: wrap;
-  margin-top: var(--asb-space-unit);
-}
+.asb-skill-repository-row + .asb-skill-repository-row { border-block-start: 1px solid var(--asb-hairline); }
+.asb-skill-repository-row .asb-skill-source-origin { flex-wrap: wrap; }
 
 .asb-skill-repository-actions,
 .asb-skill-repository-remove {
@@ -349,7 +328,6 @@
 }
 
 .asb-skill-repository-remove {
-  flex-basis: 100%;
   color: var(--asb-text-muted);
   font: var(--asb-text-label);
 }

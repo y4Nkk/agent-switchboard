@@ -1,11 +1,16 @@
 import { commandErrorText } from "../i18n/errors";
 import { useEffect, useState, type ReactNode, type RefCallback } from "react";
-import type { AppKind, CodexSubagentSettings, CodexSubagentSettingsSnapshot, SettingValue, ConfigFileStatus, ConfigurationSources } from "../api/client";
+import type { AppKind, SettingValue, ConfigFileStatus, ConfigurationSources } from "../api/client";
 import type { ClientSettingsEditorState } from "../app/useClientSettings";
+import type { useCodexSubagentSettings } from "../app/useCodexSubagentSettings";
 import { useI18n, type TFunction } from "../i18n";
 import { AppDialog, AppDialogSuspension } from "./AppDialog";
 import { Button } from "./Button";
 import { ClientPicker } from "./ClientPicker";
+import {
+  ClientSettingsCodeDialog, clientSettingsGroupPreview, codexPermissionProfileTitle, codexSubagentSettingsTitle,
+} from "./ClientSettingsCodeDialog";
+import { CodexSubagentSettingsPanel } from "./CodexSubagentSettingsPanel";
 import { CurrentConfigurationEditor, type ConfigurationEditState } from "./CurrentConfigurationEditor";
 import {
   ClientConfigurationConfirmation,
@@ -17,14 +22,14 @@ import { ClaudeExtraConfigurationEditor } from "./ClaudeExtraConfigurationEditor
 import { OfficialSettingsDirectory } from "./OfficialSettingsDirectory";
 import { ScrollArea } from "./ScrollArea";
 import { SettingsFields } from "./SettingsFields";
-import { SettingsLayout } from "./SettingsLayout";
+import { SettingsGroup, SettingsLayout } from "./SettingsLayout";
 import { CodexPermissionProfile } from "./CodexPermissionProfile";
 import { ClientConfigurationSourcesDialog, useClientConfigurationSources } from "./ClientConfigurationSources";
 import { WorkspaceHeader } from "./WorkspaceHeader";
 import { useUnsavedChanges } from "./useUnsavedChanges";
 
 interface ClientSettingsPanelProps {
-  /** Whether this client's page is on screen. The header entries open
+  /** Whether this client's page is on screen. The view entries open
    * dialogs, and a dialog never outlives the page or client route owning it. */
   active: boolean;
   routeContentRef: RefCallback<HTMLElement>;
@@ -36,7 +41,7 @@ interface ClientSettingsPanelProps {
   hasUnsavedConfigurationDraft: boolean;
   onValueChange: (app: AppKind, key: string, value: SettingValue) => void;
   onKeepFileValue: (app: AppKind, key: string) => void;
-  onPermissionProfileChange: (value: SettingValue) => void;
+  onPermissionProfileChange: (value?: SettingValue) => void;
   onApplied: () => void;
   onFileApplied: () => void;
   onDiscardSettings: () => void;
@@ -49,9 +54,7 @@ interface ClientSettingsPanelProps {
   onDiscardGlobalInstructions: () => void;
   /** Codex's directly-applied subagent resource sits after model behavior,
    * outside the application-owned client-preference store. */
-  renderSubagentSettings?: (busy: boolean) => ReactNode;
-  subagentDraft?: CodexSubagentSettings;
-  subagentBaseline?: CodexSubagentSettingsSnapshot;
+  subagents?: Pick<ReturnType<typeof useCodexSubagentSettings>, "editorState" | "changeValue" | "retryLoad">;
 }
 
 function actionStatus(t: TFunction, props: ClientSettingsPanelProps) {
@@ -104,13 +107,10 @@ function ClientConfigurationReview({
           onEditStateChange={onManualEditStateChange}
         />
       )}
-      <section className="asb-client-configuration-review-scope" aria-label={t("clientConfig.review.scopeTitle")}>
-        <h3 className="asb-section-title">{t("clientConfig.review.scopeTitle")}</h3>
-        <p className="asb-field-help">
+      <SettingsGroup title={t("clientConfig.review.scopeTitle")} description={<>
           {t("clientConfig.review.scopeHelp")}
           {app === "codex" && <>{" "}{t("clientConfig.review.scopeCodexHelp")}</>}
-        </p>
-      </section>
+      </>} />
       {app === "claude" && (
         <ClaudeExtraConfigurationEditor
           extra={state.claudeExtra}
@@ -123,12 +123,16 @@ function ClientConfigurationReview({
   );
 }
 function ClientPreferencesEditor(props: ClientSettingsPanelProps & {
+  actualValues?: Record<string, SettingValue>;
   report: ConfigurationSources | null;
   onInspectSources: () => void;
+  onViewGroupCode: (group: string) => void;
 }) {
-  const { editorState: state, app, busy } = props;
+  const { editorState: state, app, busy, subagents } = props;
   const { t } = useI18n();
-  const subagentSettings = props.renderSubagentSettings?.(busy);
+  const subagentSettings = subagents && <CodexSubagentSettingsPanel editorState={subagents.editorState} busy={busy}
+    onChange={subagents.changeValue} onRetryLoad={subagents.retryLoad}
+    onViewCode={() => props.onViewGroupCode(codexSubagentSettingsTitle)} />;
   if (state.phase === "idle" || state.phase === "loading")
     return <>
       {subagentSettings}
@@ -164,11 +168,12 @@ function ClientPreferencesEditor(props: ClientSettingsPanelProps & {
     baselineValues: source?.values,
     savedValues: state.editor.settings.settings,
     keepFileValues: state.keepFileValues,
-    actualValues: props.configStatus ? props.configStatus.clientSettings?.settings : source?.values,
+    actualValues: props.actualValues,
     supportedSettings: props.report?.supportedSettings,
     busy: busy || !source,
     onChange: (key: string, value: SettingValue) => props.onValueChange(app, key, value),
     onKeepFileValue: (key: string) => props.onKeepFileValue(app, key),
+    onViewGroupCode: props.onViewGroupCode,
     clientApp: app,
   };
   // The backend catalog emits stable group keys; the display name resolves
@@ -187,8 +192,9 @@ function ClientPreferencesEditor(props: ClientSettingsPanelProps & {
       {remainingGroups.length > 0 && (
         <>
           {app === "codex" && <CodexPermissionProfile status={props.configStatus} report={props.report}
-            baseline={source?.permissionProfile} draft={state.permissionProfile} busy={busy}
-            inspect={props.onInspectSources} onChange={props.onPermissionProfileChange} />}
+            baseline={source?.permissionProfile ?? undefined} draft={state.permissionProfile} busy={busy}
+            inspect={props.onInspectSources} onChange={props.onPermissionProfileChange}
+            onViewCode={() => props.onViewGroupCode(codexPermissionProfileTitle)} />}
           <SettingsFields {...fieldProps} groups={remainingGroups} />
         </>
       )}
@@ -331,7 +337,7 @@ function GlobalInstructionsDialog({ panel, onClose }: ClientSettingsDialogProps)
   };
   return <>
     <AppDialogSuspension suspended={Boolean(leave.confirmation)}>
-      <AppDialog title={t("clientConfig.toolbar.instructions")} busy={panel.busy}
+      <AppDialog title={t("clientConfig.toolbar.instructions")} busy={panel.busy} wide
         onClose={() => leave.request(discardAndClose)}>
         {panel.globalInstructions}
       </AppDialog>
@@ -364,34 +370,43 @@ function NativeResetDialog({
 
 export function ClientSettingsPanel(props: ClientSettingsPanelProps) {
   const { t } = useI18n();
-  const [openSection, setOpenSection] = useState<ClientSettingsSection | null>(null);
+  const [openSection, setOpenSection] = useState<ClientSettingsSection | { codeGroup: string } | null>(null);
   const sources = useClientConfigurationSources(props.app);
+  const subagentState = props.subagents?.editorState;
   // A modal left inside a hidden page or client route would keep the rest of
   // the application inert, so it closes with the surface that owns it.
   useEffect(() => {
     if (!props.active) setOpenSection(null);
   }, [props.active]);
-  const configuration = useClientConfigurationApply({ ...props, directory: sources.directory }, () => setOpenSection(null));
+  const onClose = () => setOpenSection(null);
+  const configuration = useClientConfigurationApply({
+    ...props, directory: sources.directory, subagentDraft: subagentState?.draft, subagentBaseline: subagentState?.snapshot,
+  }, onClose);
   const open = (next: ClientSettingsSection) => {
     setOpenSection(next);
     if (next === "sources") sources.check();
   };
-  const onClose = () => setOpenSection(null);
   const dialog = { panel: props, onClose };
   const section = props.active ? openSection : null;
+  const editor = props.editorState.editor;
+  const actualValues = props.configStatus ? props.configStatus.clientSettings?.settings : editor?.source?.values;
+  const subagentValues = subagentState?.phase === "clean" || subagentState?.phase === "dirty"
+    ? subagentState.snapshot : undefined;
   return <>
-    <div className="asb-client-settings-panel" aria-label={t("clientConfig.title")}>
-      <ScrollArea tabIndex={0} aria-label={t("clientConfig.form.settingsAria")} floatingActions={{
+    <ScrollArea as="section" className="asb-client-settings-panel" tabIndex={0}
+      aria-label={t("clientConfig.form.settingsAria")} floatingActions={{
         label: t("clientConfig.form.actionsAria"),
         content: <ClientSettingsActions panel={props} configuration={configuration} />,
       }}>
+      <div className="asb-client-settings-content">
         <ClientSettingsToolbar panel={props} configuration={configuration} onOpen={open} />
         <SettingsLayout ref={props.routeContentRef}>
           <ClientPreferencesEditor {...props} busy={props.busy || configuration.applying}
-            report={sources.report} onInspectSources={() => open("sources")} />
+            actualValues={actualValues} report={sources.report} onInspectSources={() => open("sources")}
+            onViewGroupCode={(codeGroup) => setOpenSection({ codeGroup })} />
         </SettingsLayout>
-      </ScrollArea>
-    </div>
+      </div>
+    </ScrollArea>
     {section === "directory" && (
       <AppDialog title={t("clientConfig.toolbar.directory")} busy={props.busy} onClose={onClose} wide tall>
         <OfficialSettingsDirectory entries={props.editorState.editor?.directory ?? []} />
@@ -401,6 +416,9 @@ export function ClientSettingsPanel(props: ClientSettingsPanelProps) {
     {section === "sources" && <ClientConfigurationSourcesDialog app={props.app} sources={sources} onClose={onClose} />}
     {section === "instructions" && <GlobalInstructionsDialog {...dialog} />}
     {section === "reset" && <NativeResetDialog {...dialog} configuration={configuration} />}
+    {section && typeof section === "object" && <ClientSettingsCodeDialog app={props.app} group={section.codeGroup}
+      preview={clientSettingsGroupPreview(section.codeGroup, { editor, status: props.configStatus, actualValues, subagents: subagentValues })}
+      onClose={onClose} />}
     {props.active && <ClientConfigurationConfirmation
       app={props.app}
       busy={props.busy}

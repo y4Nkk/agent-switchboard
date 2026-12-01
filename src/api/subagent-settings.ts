@@ -13,6 +13,7 @@ export interface CodexSubagentSettings {
 export interface CodexSubagentSettingsSnapshot {
   app: "codex";
   settings: CodexSubagentSettings;
+  paths: Record<keyof CodexSubagentSettings, string>;
   configHash: string;
   fileExists: boolean;
 }

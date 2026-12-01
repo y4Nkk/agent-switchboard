@@ -28,7 +28,6 @@ export const messages = {
   "doctor.networkNote": ["测试使用已保存档案直接请求供应商；通过测试并不代表客户端经过网关的完整链路正常。", "Tests contact the provider using the saved profile. Passing does not verify the client's complete path through the gateway."],
   "doctor.officialTest": ["官方登录由客户端管理，请在客户端发送一条消息验证；这里仅检查本地配置和路由。", "The client manages official sign-in. Send a message in the client to verify it; this view checks local configuration and routing."],
   "doctor.connectivity": ["检测地址连通性", "Check endpoint connectivity"],
-  "doctor.request": ["验证认证、模型与协议", "Verify credentials, model, and protocol"],
   "doctor.repair": ["预览配置修复", "Preview configuration repair"],
   "doctor.repairNote": ["按当前激活的已保存档案重新生成配置；只修改该档案拥有的字段，并创建可撤回备份。环境变量和上游服务问题需要按建议处理。", "Regenerate configuration from the active saved profile. Only profile-owned fields change, with a backup for undo. Follow the guidance for environment and upstream service issues."],
   "doctor.confirmRepair": ["确认修复", "Confirm repair"],

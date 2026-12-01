@@ -222,7 +222,6 @@
 
 .asb-session-date-range > label { min-width: 0; }
 
-.asb-session-organization-fields label { display: flex; flex-direction: column; gap: var(--asb-space-1); font: var(--asb-text-label); }
 .asb-session-tag-input { display: flex; flex-direction: column; gap: var(--asb-space-1); min-width: 0; font: var(--asb-text-label); }
 .asb-session-tag-draft { display: flex; gap: var(--asb-space-1); min-width: 0; }
 .asb-session-tag-draft > .asb-input { flex: 1; min-width: 0; }
@@ -255,8 +254,4 @@
 .asb-session-project-heading:hover { text-decoration: underline; }
 .asb-session-labels { font: var(--asb-text-label); color: var(--asb-text-muted); }
 .asb-session-labels > span { overflow-wrap: anywhere; }
-.asb-session-original-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--asb-text-muted); font: var(--asb-text-label); }
-.asb-session-organization-fields { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--asb-space-2); align-items: end; }
-@media (max-width: 760px) {
-  .asb-session-organization-fields { grid-template-columns: 1fr; }
-}
+.asb-session-original-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

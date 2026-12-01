@@ -4,6 +4,7 @@ import type { DiscoverScan as ScanState } from "../../app/extensions/useDiscover
 import { discoveryImportMode } from "../../app/extensions/useDiscoveryImport";
 import { Button } from "../Button";
 import { Checkbox } from "../Checkbox";
+import { SettingsGroup } from "../SettingsLayout";
 import { Tooltip } from "../Tooltip";
 import { Download, RefreshCw } from "lucide-react";
 import { DiscoveryWarnings } from "./DiscoveryWarnings";
@@ -45,20 +46,6 @@ export function useDiscoveryRows({ discovery, kindTab, search, bindingInfo }: Di
 
 export type DiscoveryRows = ReturnType<typeof useDiscoveryRows>;
 
-function ScanToolbar({ discovery, busy }: { discovery: DiscoverScan; busy: boolean }) {
-  const { t } = useI18n();
-  const rescanLabel = t("importDiscovery.scan.rescan");
-  return <div className="asb-ext-import-scan">
-    <span role="status" className="asb-scope-note">{discovery.scanning ? t("importDiscovery.scan.scanning") : discovery.stale
-      ? t("importDiscovery.scan.stale") : discovery.snapshot ? t("importDiscovery.scan.scannedAt", { time: new Date(discovery.snapshot.scannedAt)
-        .toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }) : t("importDiscovery.scan.idle")}</span>
-    <Tooltip label={rescanLabel}>
-      <Button variant="icon" aria-label={rescanLabel} disabled={busy || discovery.scanning}
-        onClick={() => void discovery.scan()}><RefreshCw aria-hidden="true" /></Button>
-    </Tooltip>
-  </div>;
-}
-
 /** The fixed bottom bar of the discovery frame: batch selection plus the
  * import commit action, mirroring the provider editor's write bar position. */
 export function DiscoveryImportBar({ discovery, busy, selection, rows }: {
@@ -89,6 +76,10 @@ export function DiscoverPanel(props: Props) {
   const { discovery, view, selection } = props;
   const { t } = useI18n();
   const { snapshot, ensureInitialScan } = discovery;
+  const rescanLabel = t("importDiscovery.scan.rescan");
+  const status = discovery.scanning ? t("importDiscovery.scan.scanning") : discovery.stale
+    ? t("importDiscovery.scan.stale") : snapshot ? t("importDiscovery.scan.scannedAt", { time: new Date(snapshot.scannedAt)
+      .toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) }) : t("importDiscovery.scan.idle");
   const [open, setOpen] = useState(false);
   const [focusDiagnosticId, setFocusDiagnosticId] = useState<string | null>(null);
   useEffect(() => { ensureInitialScan(); }, [ensureInitialScan]);
@@ -97,8 +88,12 @@ export function DiscoverPanel(props: Props) {
     const first = view.diagnostics.find((item) => item.subject.kind === "discoveryEntry" && item.subject.observationId === id);
     if (first) { setFocusDiagnosticId(first.id); setOpen(true); }
   };
-  return <div className="asb-ext-import" aria-label={t("importDiscovery.panel.aria")}>
-    <ScanToolbar discovery={discovery} busy={props.busy} />
+  return <SettingsGroup title={t("importDiscovery.scan.title")} description={<span role="status">{status}</span>} actions={
+    <Tooltip label={rescanLabel}>
+      <Button variant="icon" aria-label={rescanLabel} disabled={props.busy || discovery.scanning}
+        onClick={() => void discovery.scan()}><RefreshCw aria-hidden="true" /></Button>
+    </Tooltip>
+  }>
     {snapshot && <DiscoveryWarnings diagnostics={view.diagnostics} scanId={snapshot.scanId}
       scannedAt={snapshot.scannedAt} stale={discovery.stale} busy={props.busy}
       repairPreparing={discovery.repairPreparing} bindingInfo={props.bindingInfo}
@@ -113,7 +108,7 @@ export function DiscoverPanel(props: Props) {
     </p>) : <DiscoveryImportList rows={view.rows} selected={selection.selected} busy={props.busy}
       projects={props.projectNames} warnings={view.warnings} onSelect={selection.select}
       onWarning={surfaceWarning} onViewDetails={props.onViewDetails} />}
-  </div>;
+  </SettingsGroup>;
 }
 
 interface Props {

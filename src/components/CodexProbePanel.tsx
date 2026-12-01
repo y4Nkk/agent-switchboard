@@ -7,6 +7,7 @@ import { Button } from "./Button";
 import { CodexProbeSetup, type CodexProbeSetupProps } from "./CodexProbeSetup";
 import { ProbeTaskProgress, probeTime } from "./ProbeTaskProgress";
 import { ProbeRunsTable, configSummary, probeSummaryCards, summarizeRuns } from "./probe-shared";
+import { SettingsGroup } from "./SettingsLayout";
 import { Time } from "./Time";
 import { ModuleHeader } from "./WorkspaceHeader";
 import { StatCards } from "./charts/stat-cards";
@@ -65,11 +66,10 @@ function ProbeQuestionPanel({ question, active }: { question: ProbeQuestion; act
 
 function ProbeProgressPanel({ probe }: { probe: Probe }) {
   const { t } = useI18n();
-  const heading = useId();
   const batch = probe.status?.status === "running" && !probe.status.persistPending ? probe.status : null;
   if (!probe.starting && probe.synchronized && !batch && !probe.readError && !probe.cancelError) return null;
-  return <section className="asb-usage-surface asb-probe-progress-surface" aria-labelledby={heading}>
-    <ModuleHeader id={heading} title={t("codex.probe.taskProgress")} />
+  return <SettingsGroup className="asb-probe-progress-surface" title={t("codex.probe.taskProgress")}
+    description={batch ? t("codex.probe.backgroundNote") : undefined}>
     {probe.readError && <div className="asb-probe-state-row" role="alert">
       <p className="asb-warn-text">{t("codex.probe.readError", { error: probe.readError })}</p>
       <Button variant="secondary" size="compact" onClick={probe.refresh}>{t("codex.probe.retryRead")}</Button>
@@ -78,8 +78,7 @@ function ProbeProgressPanel({ probe }: { probe: Probe }) {
     {probe.starting ? <p className="asb-codex-probe-progress" role="status">{t("codex.probe.preparing")}</p>
       : batch ? <ProbeTaskProgress batch={batch} stale={Boolean(probe.readError)} />
         : !probe.synchronized && !probe.readError && <p className="asb-codex-probe-progress" role="status">{t("codex.probe.readingProgress")}</p>}
-    {batch && <p className="asb-codex-probe-note">{t("codex.probe.backgroundNote")}</p>}
-  </section>;
+  </SettingsGroup>;
 }
 
 function ProbeResults({ status, probe }: {

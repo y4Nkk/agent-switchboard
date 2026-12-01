@@ -10,23 +10,24 @@ interface FeedbackProps {
   error: string | null;
 }
 
-/** A changed address or unmounted test invalidates pending probe results. */
-export function useEndpointProbe(url: string | null) {
+/** Pending feedback belongs to the active test and address. */
+export function useEndpointProbe(url: string | null, active: boolean) {
   const [result, setResult] = useState<ProbeResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useMessageState();
   const requestVersion = useRef(0);
 
   useEffect(() => {
+    if (!active) return;
     requestVersion.current += 1;
     setResult(null);
     setError(null);
     setBusy(false);
     return () => { requestVersion.current += 1; };
-  }, [url]);
+  }, [active, url]);
 
   const run = async () => {
-    if (!url || busy) return;
+    if (!active || !url || busy) return;
     const version = requestVersion.current;
     setBusy(true);
     setError(null);

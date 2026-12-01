@@ -117,7 +117,7 @@ export const messages = {
   "ownership.option.reasoningEffort.ultra": ["超极高", "Ultra"],
 
   // Per-spec choice options.
-  "ownership.option.model_reasoning_summary.auto": ["自动摘要", "Automatic summary"],
+  "ownership.option.model_reasoning_summary.auto": ["自动摘要", "Auto summary"],
   "ownership.option.model_reasoning_summary.concise": ["简要", "Concise"],
   "ownership.option.model_reasoning_summary.detailed": ["详细", "Detailed"],
   "ownership.option.model_reasoning_summary.none": ["关闭", "Off"],
@@ -128,7 +128,7 @@ export const messages = {
   "ownership.option.personality.friendly": ["友好", "Friendly"],
   "ownership.option.personality.pragmatic": ["务实", "Pragmatic"],
   "ownership.option.webSearch.disabled": ["禁用", "Disabled"],
-  "ownership.option.webSearch.cached": ["仅缓存", "Cached only"],
+  "ownership.option.webSearch.cached": ["仅缓存", "Cached"],
   "ownership.option.webSearch.indexed": ["索引", "Indexed"],
   "ownership.option.webSearch.live": ["实时", "Live"],
   "ownership.option.sandbox_mode.read-only": ["只读", "Read-only"],
@@ -161,7 +161,7 @@ export const messages = {
   "ownership.option.effortLevel.xhigh": ["极高", "Extra high"],
   "ownership.option.outputStyle.Proactive": ["主动", "Proactive"],
   "ownership.option.outputStyle.Concise": ["简洁", "Concise"],
-  "ownership.option.outputStyle.Explanatory": ["讲解", "Explanatory"],
+  "ownership.option.outputStyle.Explanatory": ["讲解", "Explain"],
   "ownership.option.outputStyle.Learning": ["学习", "Learning"],
   "ownership.option.preferredNotifChannel.auto": ["自动选择渠道", "Choose the channel automatically"],
   "ownership.option.preferredNotifChannel.terminal_bell": ["终端铃声", "Terminal bell"],
@@ -297,7 +297,7 @@ export const messages = {
     "Plugin caches and marketplace registrations belong to the client; preserved for now and not written.",
   ],
   "ownership.directory.nativeTelemetry.title": ["本机性能采集", "Local performance collection"],
-  "ownership.directory.nativeTelemetry.detail": ["在「用量监控 → 请求性能 → 采集设置」预览和应用官方 OpenTelemetry 的本机导出配置，沿用备份恢复。", "Preview and apply local official OpenTelemetry exports in Usage → Request performance → Collection settings, with backup recovery."],
+  "ownership.directory.nativeTelemetry.detail": ["在「运行监控 → 请求性能 → 采集设置」预览和应用官方 OpenTelemetry 的本机导出配置，沿用备份恢复。", "Preview and apply local official OpenTelemetry exports in Monitoring → Request performance → Collection settings, with backup recovery."],
   "ownership.directory.voice.title": ["语音与外部凭据脚本", "Voice and external credential scripts"],
   "ownership.directory.voice.detail": [
     "语音对象和会执行外部命令的凭据/遥测脚本需要独立契约；当前保留但不写入。",

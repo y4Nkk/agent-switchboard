@@ -6,7 +6,10 @@
 
 mod common;
 mod permissions;
-pub use permissions::{permission_profile_status, validate_permission_configuration, PermissionProfileStatus, DEFAULT_PERMISSIONS_KEY, BUILTIN_PERMISSION_PROFILES};
+pub use permissions::{
+    permission_profile_status, validate_permission_configuration, PermissionProfileIssue, PermissionProfileSelection,
+    PermissionProfileStatus, BUILTIN_PERMISSION_PROFILES, DEFAULT_PERMISSIONS_KEY,
+};
 pub(super) use permissions::validate_permission_selection;
 mod common_fragment;
 mod document;

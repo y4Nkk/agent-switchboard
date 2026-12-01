@@ -81,6 +81,7 @@ export const messages = {
   "backup.action.appStarted": ["应用已启动", "Application started"],
   "backup.action.webviewMemoryLow": ["降低界面内存目标", "Lower interface memory target"],
   "backup.action.webviewMemoryNormal": ["恢复界面内存目标", "Restore interface memory target"],
+  "backup.action.webviewRenderVisibility": ["同步界面绘制状态", "Update webview visibility"],
   "backup.action.appSettingsSaved": ["已保存应用设置", "Application settings saved"],
   "backup.action.profileCreated": ["已创建供应商档案", "Provider profile created"],
   "backup.action.profileUpdated": ["已更新供应商档案", "Provider profile updated"],

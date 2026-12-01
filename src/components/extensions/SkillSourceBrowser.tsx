@@ -55,7 +55,7 @@ function SourceResults({ state, busy }: { state: SkillSourceState; busy: boolean
   if (state.candidates === null && state.source === "catalog" && state.catalog.loading) return null;
   if (state.candidates === null) return state.loading ? (
     <section className="asb-skill-source-results" aria-label={t("extensions.sources.resultsAria")} aria-busy="true">
-      <ExtensionLoading />
+      <ExtensionLoading cards />
     </section>
   ) : (
     <div className="asb-skill-source-empty" role="status">
@@ -82,7 +82,7 @@ function SourceResults({ state, busy }: { state: SkillSourceState; busy: boolean
             state.setQuery(""); state.setFilter("all"); state.setRepository("all");
           }}>{t("extensions.sources.clearFilters")}</Button>}
         </div>
-      ) : <ul className="asb-ext-market-list">
+      ) : <ul className="asb-ext-card-grid" role="list">
         {state.visible.map((row) => <SkillSourceCandidate key={row.key} row={row} installed={row.installed}
           imports={state.imports} source={state.source} busy={busy || state.loading} />)}
       </ul>}

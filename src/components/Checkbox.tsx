@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { CheckIcon, DashIcon } from "./icons";
 
 interface Props {
+  inputId?: string;
   checked: boolean;
   /** Emits the next state; consumers own what it means for their data. */
   onChange: (checked: boolean) => void;
@@ -20,7 +21,7 @@ interface Props {
  * input keeps keyboard and screen-reader behavior while the box is drawn
  * beside it. All visual values come from styles/tokens.css.
  */
-export function Checkbox({ checked, disabled = false, indeterminate = false, label, ariaLabel, ariaBusy, onChange }: Props) {
+export function Checkbox({ inputId, checked, disabled = false, indeterminate = false, label, ariaLabel, ariaBusy, onChange }: Props) {
   const input = useRef<HTMLInputElement>(null);
   // A native click clears this DOM-only property; restore controlled intent
   // on each commit, including while an asynchronous change is pending.
@@ -32,6 +33,7 @@ export function Checkbox({ checked, disabled = false, indeterminate = false, lab
     <label className="asb-checkbox" data-disabled={disabled ? "true" : undefined}>
       <input
         ref={input}
+        id={inputId}
         className="asb-checkbox-input"
         type="checkbox"
         checked={checked}

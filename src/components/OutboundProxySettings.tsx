@@ -78,26 +78,28 @@ export function OutboundProxySettings(props: Props) {
   const disabled = props.busy || state.working || state.loading || state.view === null;
   const dirty = state.view !== null && (!state.view.settings || state.view.settings.mode !== state.mode
     || (state.mode === "manual" && state.view.settings.url !== state.url.trim()));
-  return <SettingsGroup title={t("settings.egress.title")} description={t("settings.egress.description")} busy={state.loading || state.working}>
-    <SettingsRow label={t("settings.egress.mode")}>
+  const save = <Button variant="secondary" disabled={disabled || (!dirty && state.mode !== "system")}
+    onClick={() => void state.save()}>{t("settings.egress.save")}</Button>;
+  return <SettingsGroup title={t("settings.egress.title")} description={t("settings.egress.description")}
+    busy={state.loading || state.working} actions={
+      <Button variant="secondary" disabled={props.busy || state.working || state.loading}
+        onClick={() => void state.refresh()}>{t("settings.egress.reload")}</Button>
+    }>
+    <SettingsRow label={t("settings.egress.mode")} description={state.mode === "system" ? t("settings.egress.systemNote") : undefined}>
       <div className="asb-segments" role="radiogroup" aria-label={t("settings.egress.mode")}>
         {MODES.map((value) => <RadioOption key={value} name="egress-mode"
           label={t(`settings.egress.mode.${value}`)} checked={state.mode === value} disabled={disabled}
           onChange={() => { state.setMode(value); state.setSaved(false); }} />)}
       </div>
+      {state.mode !== "manual" && save}
     </SettingsRow>
-    {state.mode === "manual" && <SettingsRow label={t("settings.egress.url")} description={t("settings.egress.urlHelp")}>
+    {state.mode === "manual" && <SettingsRow label={t("settings.egress.url")} description={t("settings.egress.urlHelp")} field={
       <Input type="text" aria-label={t("settings.egress.url")} value={state.url} disabled={disabled} spellCheck={false}
         onChange={(event) => { state.setUrl(event.target.value); state.setSaved(false); }} />
+    }>
+      {save}
     </SettingsRow>}
-    {state.mode === "system" && <p className="asb-field-help">{t("settings.egress.systemNote")}</p>}
     {state.error && <p className="asb-field-error" role="alert">{state.error}</p>}
-    <div className="asb-session-actions">
-      <Button variant="secondary" disabled={props.busy || state.working || state.loading}
-        onClick={() => void state.refresh()}>{t("settings.egress.reload")}</Button>
-      <Button variant="secondary" disabled={disabled || (!dirty && state.mode !== "system")}
-        onClick={() => void state.save()}>{t("settings.egress.save")}</Button>
-      {state.saved && <span className="asb-ok-text">{t("settings.egress.saved")}</span>}
-    </div>
+    {state.saved && <p className="asb-ok-text asb-scope-note" role="status">{t("settings.egress.saved")}</p>}
   </SettingsGroup>;
 }

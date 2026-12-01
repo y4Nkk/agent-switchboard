@@ -1,10 +1,10 @@
-use std::sync::Mutex;
-use tauri::{AppHandle, Manager};
+use std::sync::{mpsc, Mutex};
+use tauri::{AppHandle, Manager, WebviewWindow};
 use webview2_com::Microsoft::Web::WebView2::Win32::{
     ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
     COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
 };
-use windows::core::Interface;
+use windows::core::{BOOL, Interface};
 use crate::runtime_log::{record_failure, record_success, RuntimeLogAction};
 
 struct MemoryState {
@@ -28,9 +28,9 @@ impl MemoryState {
     }
 }
 
-static STATE: Mutex<MemoryState> = Mutex::new(MemoryState { applied_visible: None, last_error: None });
+static MEMORY_STATE: Mutex<MemoryState> = Mutex::new(MemoryState { applied_visible: None, last_error: None });
 
-fn set_target(view: &tauri::webview::PlatformWebview, visible: bool) -> Result<(), String> {
+fn set_memory_target(view: &tauri::webview::PlatformWebview, visible: bool) -> Result<(), String> {
     let level = if visible { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL }
         else { COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW };
     let code = |stage: &str, error: windows::core::Error| format!("webview-memory-{stage}-{:08x}", error.code().0 as u32);
@@ -44,20 +44,55 @@ fn set_target(view: &tauri::webview::PlatformWebview, visible: bool) -> Result<(
     Ok(())
 }
 
-fn apply(view: &tauri::webview::PlatformWebview, visible: bool) {
+fn apply_memory_target(view: &tauri::webview::PlatformWebview, visible: bool) {
     let action = if visible { RuntimeLogAction::WebviewMemoryNormal } else { RuntimeLogAction::WebviewMemoryLow };
-    let Ok(mut state) = STATE.lock() else {
+    let Ok(mut state) = MEMORY_STATE.lock() else {
         record_failure(action, "webview-memory-state-unavailable");
         return;
     };
-    match state.update(visible, || set_target(view, visible)) {
+    match state.update(visible, || set_memory_target(view, visible)) {
         Some(Ok(())) => record_success(action),
         Some(Err(code)) => record_failure(action, &code),
         None => {}
     }
 }
 
-pub(crate) fn synchronize(app: &AppHandle, observed: bool) {
+fn record_render_failure(window: &str, visible: bool, detail: &str) {
+    let target = if visible { "show" } else { "hide" };
+    record_failure(
+        RuntimeLogAction::WebviewRenderVisibility,
+        &format!("webview-render-{window}-{target}-{detail}"),
+    );
+}
+
+fn set_render_visibility(view: &tauri::webview::PlatformWebview, visible: bool) -> Result<(), String> {
+    let controller = view.controller();
+    let mut actual = BOOL::default();
+    let code = |stage: &str, error: windows::core::Error| format!("{stage}-{:08x}", error.code().0 as u32);
+    unsafe { controller.IsVisible(&mut actual) }.map_err(|error| code("read", error))?;
+    if actual.as_bool() != visible {
+        unsafe { controller.SetIsVisible(visible) }.map_err(|error| code("set", error))?;
+    }
+    Ok(())
+}
+
+pub(crate) fn set_tray_render_visibility(window: &WebviewWindow, visible: bool) -> Result<(), String> {
+    let (complete, result) = mpsc::sync_channel(1);
+    // Wry runs the callback inline on the UI thread and dispatches it there
+    // from other threads. The panel must have a successful result before showing.
+    window
+        .with_webview(move |view| {
+            let _ = complete.send(set_render_visibility(&view, visible));
+        })
+        .map_err(|_| "dispatch-failed".to_string())
+        .and_then(|()| result.recv().map_err(|_| "view-unavailable".to_string())?)
+        .map_err(|detail| {
+            record_render_failure("tray", visible, &detail);
+            format!("切换托盘 WebView2 可见性失败 ({detail})")
+        })
+}
+
+pub(crate) fn synchronize_main(app: &AppHandle, observed: bool) {
     #[cfg(debug_assertions)]
     if crate::web_development_enabled(std::env::var_os("ASB_WEB_DEVELOPMENT").as_deref()) {
         crate::workspace_visibility::emit(app, observed);
@@ -65,6 +100,7 @@ pub(crate) fn synchronize(app: &AppHandle, observed: bool) {
     }
     let handle = app.clone();
     if app.run_on_main_thread(move || synchronize_on_main(&handle, observed)).is_err() {
+        record_render_failure("main", observed, "dispatch-failed");
         record_failure(if observed { RuntimeLogAction::WebviewMemoryNormal } else { RuntimeLogAction::WebviewMemoryLow },
             "webview-memory-dispatch-failed");
         crate::workspace_visibility::emit(app, observed);
@@ -78,12 +114,19 @@ fn synchronize_on_main(app: &AppHandle, observed: bool) {
     let visible = match crate::workspace_visibility::visible(app) {
         Ok(visible) => visible,
         Err(_) => {
+            record_render_failure("main", observed, "window-state-unavailable");
             record_failure(if observed { RuntimeLogAction::WebviewMemoryNormal } else { RuntimeLogAction::WebviewMemoryLow },
                 "webview-memory-visibility-failed");
             return;
         }
     };
-    if window.with_webview(move |view| apply(&view, visible)).is_err() {
+    if window.with_webview(move |view| {
+        apply_memory_target(&view, visible);
+        if let Err(detail) = set_render_visibility(&view, visible) {
+            record_render_failure("main", visible, &detail);
+        }
+    }).is_err() {
+        record_render_failure("main", visible, "dispatch-failed");
         record_failure(if visible { RuntimeLogAction::WebviewMemoryNormal } else { RuntimeLogAction::WebviewMemoryLow },
             "webview-memory-dispatch-failed");
     }

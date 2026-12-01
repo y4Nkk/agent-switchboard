@@ -140,8 +140,8 @@ pub fn tray_open_main(app: AppHandle) -> Result<(), CommandError> {
     if window.is_minimized().map_err(|error| op(error.to_string()))? {
         window.unminimize().map_err(|error| op(error.to_string()))?;
     }
-    window.set_focus().map_err(|error| op(error.to_string()))?;
     crate::workspace_visibility::publish(&app);
+    window.set_focus().map_err(|error| op(error.to_string()))?;
     popup::hide(&app).map_err(op)
 }
 

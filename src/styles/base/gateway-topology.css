@@ -2,18 +2,6 @@
 .asb-gateway-map {
   --asb-gateway-wire-neutral: color-mix(in srgb, var(--asb-text-muted) 68%, var(--asb-hairline));
   --asb-gateway-wire-convert: var(--asb-link);
-  display: flex;
-  flex-direction: column;
-  gap: var(--asb-space-3);
-  min-width: 0;
-}
-
-.asb-gateway-map-heading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--asb-space-2);
 }
 
 .asb-gateway-map-canvas {
@@ -120,7 +108,7 @@
 
 .asb-gateway-node-logo { width: 20px; height: 20px; flex: none; object-fit: contain; }
 .asb-gateway-node-logo,
-.asb-gateway-map-heading .asb-seg-logo { padding: var(--asb-space-hairline); border-radius: var(--asb-radius); background: var(--asb-text-on-action); }
+.asb-gateway-map .asb-seg-logo { padding: var(--asb-space-hairline); border-radius: var(--asb-radius); background: var(--asb-text-on-action); }
 .asb-gateway-node-caption { color: var(--asb-text-muted); font: var(--asb-text-caption); overflow-wrap: anywhere; }
 .asb-gateway-node strong { overflow-wrap: anywhere; font: var(--asb-text-body); font-weight: 600; }
 .asb-gateway-route-protocol { color: var(--asb-text-muted); font: var(--asb-text-caption); overflow-wrap: anywhere; }
@@ -145,19 +133,10 @@
 .asb-gateway-node.is-empty { color: var(--asb-text-muted); font: var(--asb-text-label); }
 .asb-gateway-node.is-empty .asb-gateway-device { color: var(--asb-text-muted); opacity: .62; }
 
-.asb-gateway-map-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--asb-space-2);
-}
-
 .asb-gateway-legend { display: flex; flex-wrap: wrap; gap: var(--asb-space-3); }
 .asb-gateway-legend > span { display: flex; align-items: center; gap: var(--asb-space-1); color: var(--asb-text-muted); font: var(--asb-text-caption); }
 .asb-gateway-legend i { width: var(--asb-space-3); border-top: 2px solid var(--asb-gateway-wire-neutral); }
 .asb-gateway-legend i.is-translation { border-color: var(--asb-gateway-wire-convert); }
-.asb-gateway-focus-hint { margin: 0; color: var(--asb-text-muted); font: var(--asb-text-caption); }
 
 .asb-gateway-device {
   display: block;

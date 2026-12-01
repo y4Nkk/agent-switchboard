@@ -68,8 +68,10 @@ export function WorkspaceSubpage({
       {fixedHeader && header}
       <ScrollArea className="asb-subpage-scroll" aria-label={title} viewportRef={viewportRef}
         floatingActions={layout === "floating-actions" ? { content: footer } : undefined}>
-        {!fixedHeader && header}
-        {children}
+        <div className="asb-subpage-content">
+          {!fixedHeader && header}
+          {children}
+        </div>
       </ScrollArea>
       {fixedHeader && <footer className="asb-subpage-footer">{footer}</footer>}
     </div>

@@ -9,52 +9,19 @@
 
 .asb-provider-form .asb-field { min-width: 0; }
 
-.asb-provider-editor > .asb-subpage-scroll[data-floating-actions] > .asb-scroll-viewport {
+.asb-provider-editor .asb-subpage-content {
   row-gap: var(--asb-space-1);
-  padding-block-start: 0;
 }
 
-.asb-provider-editor > .asb-subpage-scroll > .asb-scroll-viewport > .asb-workspace-header {
+.asb-provider-editor .asb-subpage-content > .asb-workspace-header {
   gap: var(--asb-space-1);
 }
 
 .asb-provider-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--asb-space-3); }
 .asb-provider-field-grid > .asb-field { align-self: start; }
 .asb-provider-field-grid > .asb-field:has(textarea) { grid-column: 1 / -1; }
-.asb-provider-connection-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--asb-space-3); }
-.asb-provider-route-note { display: grid; gap: var(--asb-space-1); }
-
-/* The resolved request URL speaks through the shared FactList; the field owns
-   only its spacing above the facts. */
-.asb-provider-endpoint .asb-fact-row { margin-top: var(--asb-space-1); }
-
-.asb-provider-model-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--asb-space-3);
-}
-
-.asb-provider-model-toolbar > .asb-field { flex: 1 1 22rem; min-width: 0; }
-
-.asb-provider-model-actions {
-  display: flex;
-  flex-wrap: wrap;
-  flex: none;
-  max-width: 100%;
-  align-items: center;
-  align-self: end;
-  gap: var(--asb-space-1);
-}
-
-.asb-provider-model-actions-end {
-  justify-content: flex-end;
-  padding-top: var(--asb-space-2);
-}
-
 @media (max-width: 580px) {
   .asb-provider-field-grid { grid-template-columns: minmax(0, 1fr); }
-  .asb-provider-model-actions { align-self: start; }
   .asb-provider-advanced-action { align-items: stretch; flex-direction: column; }
   .asb-provider-advanced-action > .asb-btn { width: 100%; }
 }
@@ -79,7 +46,6 @@
 }
 
 .asb-provider-editor .asb-collapsible-trigger-value,
-.asb-provider-editor .asb-provider-advanced-value,
 .asb-provider-editor .asb-provider-advanced-action span {
   font: var(--asb-text-caption);
   letter-spacing: -0.005em;

@@ -65,6 +65,10 @@
     <EmbeddedResource Include="Theme.xaml">
       <LogicalName>AgentSwitchboard.Installer.Theme.xaml</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="InstallerWindowLayout.xaml">
+      <LogicalName>AgentSwitchboard.Installer.InstallerWindowLayout.xaml</LogicalName>
+    </EmbeddedResource>
+    <Resource Include="assets\fonts\wqy-zenhei.ttf" />
     <EmbeddedResource Include="assets\installer-background.wdp">
       <LogicalName>AgentSwitchboard.Installer.Assets.InstallerBackground.wdp</LogicalName>
     </EmbeddedResource>

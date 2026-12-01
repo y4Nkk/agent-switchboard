@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { TabButton } from "./TabButton";
 
 interface TabsProps<T extends string> {
@@ -18,6 +18,16 @@ interface TabsProps<T extends string> {
  */
 export function Tabs<T extends string>({ value, onChange, scope, tabs, label }: TabsProps<T>) {
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
+  const selectedIndex = tabs.findIndex((tab) => tab.value === value);
+  useLayoutEffect(() => {
+    const button = buttons.current[selectedIndex];
+    const rail = button?.parentElement;
+    if (!button || !rail || rail.clientWidth >= rail.scrollWidth) return;
+    const start = button.offsetLeft;
+    const end = start + button.offsetWidth;
+    if (start < rail.scrollLeft) rail.scrollLeft = start;
+    else if (end > rail.scrollLeft + rail.clientWidth) rail.scrollLeft = end - rail.clientWidth;
+  }, [selectedIndex, value]);
   return (
     <div className="asb-tabs" role="tablist" aria-label={label}>
       {tabs.map((tab, index) => (

@@ -4,6 +4,7 @@ import { Time } from "../components/Time";
 import { WorkspaceHeader } from "../components/WorkspaceHeader";
 import { useI18n } from "../i18n";
 import type { useModelUsageReport } from "../pages/use-model-usage-report";
+import type { useOpenAIServiceStatus } from "../pages/use-openai-service-status";
 import { USAGE_SECTIONS, type UsageSection } from "./navigation";
 
 interface Props {
@@ -12,10 +13,11 @@ interface Props {
   onSectionChange: (section: UsageSection) => void;
   usage: ReturnType<typeof useModelUsageReport>;
   consumptionActive: boolean;
+  serviceStatus: Pick<ReturnType<typeof useOpenAIServiceStatus>, "loading" | "refresh">;
   onOpenHistory: () => void;
 }
 
-export function UsageWorkspaceHeader({ id, section, onSectionChange, usage, consumptionActive, onOpenHistory }: Props) {
+export function UsageWorkspaceHeader({ id, section, onSectionChange, usage, consumptionActive, serviceStatus, onOpenHistory }: Props) {
   const { t } = useI18n();
   const consumption = section === "consumption";
   const current = usage.read?.report;
@@ -30,5 +32,8 @@ export function UsageWorkspaceHeader({ id, section, onSectionChange, usage, cons
     {t(usage.loading ? "usage.action.refreshing" : "usage.action.refresh")}
   </Button> : section === "radar" ? <Button variant="secondary" onClick={onOpenHistory}>
     {t("usage.radar.history")}
+  </Button> : section === "serviceStatus" ? <Button variant="secondary" aria-busy={serviceStatus.loading}
+    disabled={serviceStatus.loading} onClick={serviceStatus.refresh}>
+    {t(serviceStatus.loading ? "usage.action.refreshing" : "usage.action.refresh")}
   </Button> : null} secondary={consumption && status && <p className="asb-header-status" role="status">{status}</p>} />;
 }

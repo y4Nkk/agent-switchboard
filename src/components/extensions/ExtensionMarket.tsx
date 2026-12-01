@@ -44,25 +44,3 @@ export function ExtensionMarketSearch({ label, onSubmit, children, actions }: {
     </form>
   );
 }
-
-export function ExtensionMarketResult({ title, origin, description, children, actions }: {
-  title: string;
-  origin: ReactNode;
-  description?: string;
-  children?: ReactNode;
-  actions: ReactNode;
-}) {
-  return (
-    <li className="asb-ext-market-result" aria-label={title}>
-      <div className="asb-ext-market-result-copy">
-        <div className="asb-ext-market-result-heading">
-          <h3 className="asb-group-title">{title}</h3>
-          {origin}
-        </div>
-        {description && <p className="asb-ext-market-description">{description}</p>}
-        {children}
-      </div>
-      <div className="asb-ext-market-result-actions">{actions}</div>
-    </li>
-  );
-}

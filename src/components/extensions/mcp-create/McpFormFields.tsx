@@ -1,4 +1,5 @@
 import { WandSparkles } from "lucide-react";
+import { useId } from "react";
 import { useI18n } from "../../../i18n";
 import type { AppKind } from "../../../api/client";
 import type { McpRegistrySource } from "../../../api/extensions/mcp";
@@ -26,13 +27,14 @@ export function McpIdentityFields({ name, preset, registry, busy, autoFocus, onN
   const { t } = useI18n();
   const nameLabel = t("mcp.field.name");
   const nameHint = t("mcp.field.nameHint");
+  const nameId = useId();
   return (
     <>
       {registry && <SettingsRow label={t("mcp.field.registrySource")}>
         <code className="asb-mcp-registry-source">{t("extensions.registry.sourceVersion", { name: registry.name, version: registry.version })}</code>
       </SettingsRow>}
-      <SettingsRow label={nameLabel} description={nameHint}>
-        <Input code aria-label={nameLabel} aria-description={nameHint} value={name} autoFocus={autoFocus}
+      <SettingsRow label={<label htmlFor={nameId}>{nameLabel}</label>} description={nameHint} descriptionId={`${nameId}-hint`}>
+        <Input code id={nameId} aria-describedby={`${nameId}-hint`} value={name} autoFocus={autoFocus}
           placeholder="docs-search" disabled={busy} onChange={(event) => onNameChange(event.target.value)} />
       </SettingsRow>
       {preset && <SettingsRow label={t("mcp.field.preset")}>

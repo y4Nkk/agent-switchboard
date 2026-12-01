@@ -3,6 +3,7 @@ import { useI18n } from "../../i18n";
 import { errorDiagnosticText, errorText, localizedMessageText } from "../../i18n/errors";
 import { AppDialog } from "../AppDialog";
 import { Button } from "../Button";
+import { SettingsGroup } from "../SettingsLayout";
 import "../../styles/base/provider-conversion.css";
 
 export function ProviderConversionBatchView({ batch, busy, onSkip, onRetry, onEnd }: {
@@ -24,23 +25,20 @@ export function ProviderConversionBatchView({ batch, busy, onSkip, onRetry, onEn
       {t(complete ? "providers.conversion.done" : "providers.conversion.end")}
     </Button>
   </>;
-  if (batch.phase === "editing" || batch.phase === "saving") return <section className="asb-banner asb-conversion-progress" aria-label={t("providers.conversion.summary")}>
-    <div><strong aria-live="polite">{title}</strong><p className="asb-field-help">{t("providers.conversion.editHelp")}</p></div>
-    <div className="asb-panel-actions">{actions}</div>
-  </section>;
+  if (batch.phase === "editing" || batch.phase === "saving") return <SettingsGroup className="asb-conversion-progress"
+    title={<span aria-live="polite">{title}</span>} description={t("providers.conversion.editHelp")} actions={actions} />;
   const diagnostic = batch.phase === "error" ? errorDiagnosticText(batch.error, t) : null;
-  return <AppDialog title={title} busy={busy || waiting} onClose={onEnd} footer={actions}>
-    {complete ? <p role="status">{t("providers.conversion.result", { saved: batch.saved, skipped: batch.skipped })}</p> : <>
-      <p><strong>{batch.sources[batch.index].name}</strong></p>
+  return <AppDialog title={title} busy={busy || waiting} onClose={onEnd}>
+    <SettingsGroup title={complete ? t("providers.conversion.summary") : batch.sources[batch.index].name}
+      description={complete ? <span role="status">{t("providers.conversion.result", { saved: batch.saved, skipped: batch.skipped })}</span>
+        : t("providers.conversion.endHelp")} actions={actions}>
       {waiting && <p role="status">{t("providers.conversion.preparing")}</p>}
-      {batch.phase === "blocked" && <>
-        <p>{t("providers.conversion.unavailable")}</p>
-        <p>{localizedMessageText(batch.reason, t)}</p>
-      </>}
+      {batch.phase === "blocked" && <div>
+        <p>{t("providers.conversion.unavailable")}</p><p>{localizedMessageText(batch.reason, t)}</p>
+      </div>}
       {batch.phase === "error" && <div role="alert">
         <p>{errorText(batch.error, t)}</p>{diagnostic && <p className="asb-field-help">{diagnostic}</p>}
       </div>}
-      <p className="asb-field-help">{t("providers.conversion.endHelp")}</p>
-    </>}
+    </SettingsGroup>
   </AppDialog>;
 }

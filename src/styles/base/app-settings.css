@@ -116,6 +116,20 @@
   margin-top: 0;
 }
 
+.asb-model-preference-details {
+  display: grid;
+  gap: var(--asb-space-1);
+}
+
+.asb-model-preference-details > .asb-settings-row {
+  min-block-size: 0;
+  padding-block: 0;
+}
+
+.asb-model-preference-name { flex: 1 1 10rem; }
+.asb-model-preference-number { flex: 0 1 8rem; }
+:is(.asb-model-preference-name, .asb-model-preference-number) > .asb-input { inline-size: 100%; }
+
 .asb-setting-actual {
   color: var(--asb-text-muted);
   font: var(--asb-text-caption);

@@ -9,17 +9,6 @@ export interface FactListRow {
   format?: "code" | "number";
 }
 
-export function FactStatus({ children, tone = "neutral" }: {
-  children: ReactNode;
-  tone?: "success" | "neutral" | "warning";
-}) {
-  const state = tone === "success" ? " is-ok" : tone === "neutral" ? " is-idle" : "";
-  return <span className={`asb-status-pill${state}`}>
-    <span className="asb-status-pill-dot" aria-hidden="true" />
-    <span className="asb-num">{children}</span>
-  </span>;
-}
-
 export function FactList({ rows, inline = false }: { rows: FactListRow[]; inline?: boolean }) {
   return (
     <dl className={inline ? "asb-fact-row is-inline" : "asb-fact-row"}>
