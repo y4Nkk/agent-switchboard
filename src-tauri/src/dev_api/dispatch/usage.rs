@@ -15,9 +15,10 @@ pub(super) async fn usage(app: &AppHandle, request: &InvokeRequest) -> Result<Op
             argument(&request.args, "target")?,
             argument(&request.args, "profileId")?,
         )),
-        "read_profile_usages" => command!(commands::read_profile_usages(
+        "read_profile_usage" => command!(commands::read_profile_usage(
             app.clone(),
-            argument(&request.args, "profiles")?,
+            argument(&request.args, "target")?,
+            argument(&request.args, "profileId")?,
         )),
         "read_model_usage_snapshot" => command!(commands::model_usage::read_model_usage_snapshot(app.clone())),
         "refresh_model_usage" => command!(commands::model_usage::refresh_model_usage(app.clone())),

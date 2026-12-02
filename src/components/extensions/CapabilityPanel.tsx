@@ -17,7 +17,7 @@ export function CapabilityPanel({ reports }: Props) {
     ? report.entries.map((entry) => ({ client: report.client, entry }))
     : [{ client: report.client, entry: null }]);
   return (
-    <CollapsibleSection className="asb-ext-capabilities" open={open} onOpenChange={setOpen}
+    <CollapsibleSection className="asb-ext-diagnostic-details" open={open} onOpenChange={setOpen}
       label={<span className="asb-section-title">{t("extensions.capabilities.title")}</span>}
       value={t("extensions.capabilities.count", { count: reports.length })}>
       {rows.length === 0 ? <p className="asb-empty">{t("extensions.capabilities.empty")}</p> : (

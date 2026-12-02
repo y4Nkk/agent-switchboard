@@ -107,7 +107,7 @@
 
 :root[data-motion="reduce"] .asb-session-progress-ring > svg { animation: none; }
 
-.asb-session-bookmark-search { flex: 1; max-width: var(--asb-measure-form); }
+.asb-session-bookmark-search { flex: 1; max-width: var(--asb-measure-wide-field); }
 .asb-session-bookmark-search .asb-input { width: 100%; }
 
 .asb-session-batch-choices,

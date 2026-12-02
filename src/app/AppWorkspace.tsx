@@ -60,7 +60,7 @@ export function AppWorkspace({ model }: { model: SwitchboardModel }) {
       <PageRoot page="usage" request={model.pageRoot}>{visited("usage") && <div hidden={page !== "usage"} className="asb-page-stack">
         <WorkspaceBoundary active={page === "usage"}>
           <UsageWorkspace active={page === "usage"} section={model.usageSection} onSectionChange={model.setUsageSection}
-            probe={model.probe} claudeRecords={model.snapshot.records} codexRecords={model.snapshot.codexRecords} />
+            probe={model.probe} />
         </WorkspaceBoundary>
       </div>}</PageRoot>
       <PageRoot page="settings" request={model.pageRoot}>{visited("settings") && <div hidden={page !== "settings"} className="asb-page-stack">

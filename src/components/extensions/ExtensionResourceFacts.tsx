@@ -3,6 +3,7 @@ import type { ExtensionListItem, SecretValueView as CredentialView } from "../..
 import { useI18n } from "../../i18n";
 import { clientName } from "../../lib/client-name";
 import { FactList, type FactListRow } from "../FactList";
+import { SettingsGroup } from "../SettingsLayout";
 import { Table } from "../Table";
 import { TRANSPORT_LABELS } from "./labels";
 
@@ -35,7 +36,9 @@ function SecretMap({ title, values }: { title: string; values: Record<string, Cr
   );
 }
 
-function SkillFacts({ item }: { item: Extract<ExtensionListItem, { kind: "skill" }> }) {
+type SkillProps = { item: Extract<ExtensionListItem, { kind: "skill" }> };
+
+function SkillFacts({ item }: SkillProps) {
   const { t } = useI18n();
   const rows: FactListRow[] = [
     { label: t("extensions.facts.skillName"), icon: Tag, format: "code", value: item.manifest.name },
@@ -57,37 +60,38 @@ function SkillFacts({ item }: { item: Extract<ExtensionListItem, { kind: "skill"
   if (item.hostScoped)
     rows.push({ label: t("extensions.facts.hostScoped"), icon: Monitor,
       value: t("extensions.facts.hostOnly", { client: clientName(item.hostScoped) }) });
+  return <FactList rows={rows} />;
+}
+
+export function SkillDiagnostics({ item }: SkillProps) {
+  const { t } = useI18n();
   const dependencyLabels = {
     bound: t("extensions.deps.bound"),
     pendingConfiguration: t("extensions.deps.pending"),
     targetUnsupported: t("extensions.deps.unsupported"),
   };
   return (
-    <>
-      <FactList rows={rows} />
+    <SettingsGroup title={t("extensions.management.skillDiagnostics")}>
       {item.compatibility.length > 0 && (
-        <div className="asb-ext-section">
+        <div>
           <h4 className="asb-group-title">{t("extensions.facts.compatibility")}</h4>
-          <ul className="asb-ext-secret-list">
+          <ul className="asb-ext-compatibility-notes">
             {item.compatibility.map((note) => (
               <li key={note.code}>{note.message}</li>
             ))}
           </ul>
         </div>
       )}
-      <div className="asb-ext-section">
-        <h4 className="asb-group-title">{t("extensions.facts.dependencies")}</h4>
-        {item.dependencyStates.length === 0 ? (
-          <p className="asb-empty">{t("extensions.facts.noDependencies")}</p>
-        ) : (
-          <Table rows={item.dependencyStates} rowKey={(dependency) => dependency.name}
-            ariaLabel={t("extensions.facts.dependencies")} columns={[
-              { key: "name", header: t("extensions.table.name"), render: (dependency) => dependency.name },
-              { key: "status", header: t("extensions.table.status"), render: (dependency) => dependencyLabels[dependency.state] },
-            ]} />
-        )}
-      </div>
-    </>
+      {item.dependencyStates.length === 0 ? (
+        <p className="asb-empty">{t("extensions.facts.noDependencies")}</p>
+      ) : (
+        <Table rows={item.dependencyStates} rowKey={(dependency) => dependency.name}
+          ariaLabel={t("extensions.facts.dependencies")} columns={[
+            { key: "name", header: t("extensions.table.name"), render: (dependency) => dependency.name },
+            { key: "status", header: t("extensions.table.status"), render: (dependency) => dependencyLabels[dependency.state] },
+          ]} />
+      )}
+    </SettingsGroup>
   );
 }
 

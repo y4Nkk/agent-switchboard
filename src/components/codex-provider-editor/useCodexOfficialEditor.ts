@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import type { ProviderDraft, ProviderProfile, SettingsValues } from "../../api/client";
 import { tr } from "../../i18n/current";
+import { sameConfigValue } from "../../lib/setting-values";
 import { draftFrom, prepareDraft, type ProviderEditorDraft } from "../provider-editor/draft";
 import { useProviderParameters } from "../provider-editor/useProviderParameters";
 
@@ -35,6 +36,6 @@ export function useCodexOfficialEditor(profile: ProviderProfile | null, busy: bo
     const value = prepareDraft(draft);
     if (value) onSave(value);
   };
-  return { draft, setDraft, dirty: JSON.stringify(draft) !== JSON.stringify(baseline.current), parameters,
-    headingRef, viewportRef, baselineValues: profile?.parameters.settings, canSave, save };
+  return { draft, setDraft, dirty: !sameConfigValue(draft, baseline.current), parameters,
+    headingRef, viewportRef, parameterBaseline: { parameters: baseline.current.parameters }, canSave, save };
 }

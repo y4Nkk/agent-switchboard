@@ -22,7 +22,6 @@
 .asb-setting-editor-content {
   display: grid;
   gap: var(--asb-space-1);
-  max-inline-size: var(--asb-measure-form);
 }
 
 .asb-approval-required,

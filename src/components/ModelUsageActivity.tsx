@@ -1,7 +1,11 @@
-import { memo, useId, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useOverlayPosition } from "react-aria/useOverlayPosition";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState,
+  type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import type { ModelUsageReport } from "../api/model-usage";
 import { useI18n, type MessageKey } from "../i18n";
 import { TOKEN_UNIT } from "../lib/token-format";
+import { formatUsageValue } from "../lib/usage-format";
 import { activityWeeks, calendarDate, hasKnownUsageTotal } from "./model-usage-display";
 import { RadioOption } from "./RadioOption";
 
@@ -15,6 +19,7 @@ type Mode = keyof typeof MODES;
 const MODE_OPTIONS = Object.keys(MODES) as Mode[];
 type Weeks = ReturnType<typeof activityWeeks>;
 type ActivityCell = { day: number; end?: number; tokens: number | null };
+type ActivityReadingData = { period: string; tokens: number | null };
 
 function cellsForMode(weeks: Weeks, mode: Mode): ActivityCell[][] {
   if (mode === "daily") return weeks;
@@ -38,16 +43,6 @@ function activityLabels(weeks: Weeks, language: string) {
   return labels[1]?.column === 2 ? labels.slice(1) : labels;
 }
 
-function activityFill(tokens: number, max: number, mode: Mode): CSSProperties | undefined {
-  if (tokens <= 0) return undefined;
-  const ratio = tokens / max;
-  if (mode === "daily") {
-    const strength = [23, 41, 66, 92][Math.ceil(Math.sqrt(ratio) * 4) - 1];
-    return { "--asb-activity-fill": `${strength}%` } as CSSProperties;
-  }
-  return { "--asb-activity-height": `${ratio * 100}%` } as CSSProperties;
-}
-
 function activityPlot(weeks: Weeks, mode: Mode, language: string, known: boolean) {
   const columns = cellsForMode(weeks, mode);
   const cells = columns.flat();
@@ -58,15 +53,26 @@ function activityPlot(weeks: Weeks, mode: Mode, language: string, known: boolean
     if (tokens === null) return { day, reading: null };
     const period = end === undefined ? date.format(calendarDate(day)) : date.formatRange(calendarDate(day), calendarDate(end));
     const value = known ? `${counts.format(tokens)} ${TOKEN_UNIT}` : "—";
-    return { day, reading: `${period} · ${value}`, style: activityFill(tokens, max, mode),
-      bar: mode !== "daily" && tokens > 0 };
+    const ratio = max > 0 ? tokens / max : 0;
+    const intensity = mode === "daily" ? Math.sqrt(ratio) : ratio;
+    const level = known && intensity > 0 ? Math.ceil(intensity * 4) : undefined;
+    return { day, reading: { period, tokens: known ? tokens : null }, label: `${period} · ${value}`, level };
   }));
-  return { columns: plot, readings: plot.flat(), lastIndex: cells.filter(({ tokens }) => tokens !== null).length - 1 };
+  const readings = new Map(plot.flat().map(({ day, reading }) => [day, reading] as const));
+  return { columns: plot, readings, lastIndex: cells.filter(({ tokens }) => tokens !== null).length - 1 };
 }
 
-function handleGridKey(event: KeyboardEvent<HTMLDivElement>, stride: number, lastIndex: number) {
-  if (!(event.target instanceof HTMLElement) || event.target.dataset.cell === undefined) return;
-  const index = Number(event.target.dataset.cell);
+function activityTarget(target: EventTarget) {
+  if (!(target instanceof HTMLElement) || target.dataset.cell === undefined) return null;
+  return { element: target, index: Number(target.dataset.cell), day: Number(target.dataset.day) };
+}
+
+type ActivityTarget = NonNullable<ReturnType<typeof activityTarget>>;
+
+function handleGridKey(event: ReactKeyboardEvent<HTMLDivElement>, stride: number, lastIndex: number) {
+  const cell = activityTarget(event.target);
+  if (!cell) return;
+  const { index } = cell;
   const row = index % stride;
   let next: number;
   switch (event.key) {
@@ -83,41 +89,75 @@ function handleGridKey(event: KeyboardEvent<HTMLDivElement>, stride: number, las
   if (target !== index) event.currentTarget.querySelector<HTMLElement>(`[data-cell="${target}"]`)?.focus();
 }
 
+function ActivityReading({ anchor, reading, onDismiss }: {
+  anchor: HTMLElement; reading: ActivityReadingData; onDismiss: () => void;
+}) {
+  const targetRef = useMemo(() => ({ current: anchor }), [anchor]);
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const { overlayProps } = useOverlayPosition({ targetRef, overlayRef, placement: "top", offset: 6, onClose: onDismiss });
+
+  useEffect(() => {
+    const dismissWithEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onDismiss();
+    };
+    window.addEventListener("keydown", dismissWithEscape);
+    window.addEventListener("blur", onDismiss);
+    return () => {
+      window.removeEventListener("keydown", dismissWithEscape);
+      window.removeEventListener("blur", onDismiss);
+    };
+  }, [onDismiss]);
+
+  return createPortal(<div ref={overlayRef} className="asb-usage-chart-tooltip asb-token-activity-reading"
+    style={{ ...overlayProps.style, zIndex: undefined }} aria-hidden="true">
+    <span>{reading.period}</span>
+    <span>{formatUsageValue(reading.tokens, TOKEN_UNIT, "compact")}</span>
+  </div>, anchor.ownerDocument.body);
+}
+
 function ActivityPlot({ weeks, mode, label, known }: { weeks: Weeks; mode: Mode; label: string; known: boolean }) {
   const { language } = useI18n();
   const { columns, readings, lastIndex } = useMemo(() => activityPlot(weeks, mode, language, known), [weeks, mode, language, known]);
   const monthLabels = useMemo(() => activityLabels(weeks, language), [weeks, language]);
   const [cursor, setCursor] = useState<number | null>(null);
-  const [focused, setFocused] = useState(false);
-  const [hovered, setHovered] = useState<number | null>(null);
+  const [focused, setFocused] = useState<ActivityTarget | null>(null);
+  const [hovered, setHovered] = useState<ActivityTarget | null>(null);
+  const dismissReading = useCallback(() => {
+    setHovered(null);
+    setFocused(null);
+  }, []);
   const stride = columns[0].length;
   const tabStop = Math.min(cursor ?? lastIndex, lastIndex);
-  const reading = readings[hovered ?? (focused ? tabStop : -1)]?.reading;
+  const anchor = hovered ?? focused;
+  const reading = anchor && readings.get(anchor.day);
   return <div className="asb-token-activity-plot" style={{ "--asb-activity-columns": columns.length } as CSSProperties}>
-    <div className="asb-token-activity-grid" data-mode={mode} role="group" aria-label={label}
+    <div className="asb-token-activity-grid" role="group" aria-label={label}
       onKeyDown={(event) => handleGridKey(event, stride, lastIndex)}
       onPointerOver={(event) => {
-        const cell = event.target instanceof HTMLElement ? event.target.dataset.cell : undefined;
-        setHovered(cell === undefined ? null : Number(cell));
+        if (event.pointerType !== "touch") setHovered(activityTarget(event.target));
       }}
       onPointerLeave={() => setHovered(null)}
       onFocus={(event) => {
-        setCursor(Number(event.target.dataset.cell));
-        setFocused(true);
+        const cell = activityTarget(event.target);
+        if (!cell) return;
+        setCursor(cell.index);
+        setHovered(null);
+        setFocused(cell);
       }}
-      onBlur={() => setFocused(false)}>
+      onBlur={() => setFocused(null)}>
       {columns.map((column, index) => <div key={column[0].day} className="asb-token-activity-week">{column.map((cell, row) => {
         if (cell.reading === null) return <span key={cell.day} className="asb-token-activity-cell" data-future="true" />;
         const cellIndex = index * stride + row;
-        return <span key={cell.day} className="asb-token-activity-cell" role="img" aria-label={cell.reading}
-          data-cell={cellIndex} data-bar={cell.bar || undefined} tabIndex={cellIndex === tabStop ? 0 : -1} style={cell.style} />;
+        return <span key={cell.day} className="asb-token-activity-cell" role="img"
+          aria-label={cell.label} data-cell={cellIndex} data-day={cell.day}
+          data-level={cell.level} tabIndex={cellIndex === tabStop ? 0 : -1} />;
       })}</div>)}
     </div>
     <div className="asb-token-activity-months" aria-hidden="true">
       {monthLabels.map(({ column, label }) => <span key={column} style={{ gridColumn: column }}
         data-end={column > columns.length - 2 || undefined}>{label}</span>)}
     </div>
-    {reading && <span className="asb-usage-chart-tooltip asb-token-activity-reading" aria-hidden="true">{reading}</span>}
+    {anchor && reading && <ActivityReading anchor={anchor.element} reading={reading} onDismiss={dismissReading} />}
   </div>;
 }
 

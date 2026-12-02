@@ -1,11 +1,7 @@
-import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { PageErrorBoundary } from "../components/PageErrorBoundary";
 import { CUSTOM_PROBE_QUESTION_ID, type CodexProbeGradingVersion, type CodexProbeQuestionSnapshot,
-  type ModelUsageRange, type ProviderRecord, type CodexProviderRecord } from "../api/client";
-import { ProviderQuotaOverview } from "../components/ProviderQuotaOverview";
-import { quotaProviders } from "../lib/quota-profiles";
-import { useProviderQuotaRefresh } from "../pages/use-provider-quota-refresh";
-import { useProviderQuotaRead } from "../pages/use-provider-quota-read";
+  type ModelUsageRange } from "../api/client";
 import { CodexOfficialResetPanel } from "../components/CodexOfficialResetPanel";
 import { CodexProbeHistory } from "../components/CodexProbeHistory";
 import { CodexProbePanel } from "../components/CodexProbePanel";
@@ -62,13 +58,11 @@ function useProbeForm(probe: ReturnType<typeof useCodexProbe>, closeHistory: () 
   return { form, runCount, setRunCount, setQuestionId, reuseQuestion };
 }
 
-export function UsageWorkspace({ active, section, onSectionChange, probe, claudeRecords, codexRecords }: {
+export function UsageWorkspace({ active, section, onSectionChange, probe }: {
   active: boolean;
   section: UsageSection;
   onSectionChange: (section: UsageSection) => void;
   probe: ReturnType<typeof useCodexProbe>;
-  claudeRecords: ProviderRecord[];
-  codexRecords: CodexProviderRecord[];
 }) {
   const { t } = useI18n();
   const id = useId();
@@ -89,9 +83,6 @@ export function UsageWorkspace({ active, section, onSectionChange, probe, claude
   const radarActive = visible && section === "radar";
   const { form, runCount, setRunCount, setQuestionId, reuseQuestion } = useProbeForm(probe, () => setHistoryOpen(false));
   const quotaActive = visible && section === "quota";
-  const quotaProfiles = useMemo(() => quotaProviders(claudeRecords, codexRecords), [claudeRecords, codexRecords]);
-  const providerQuota = useProviderQuotaRefresh(quotaActive, quotaProfiles);
-  const quotaRead = useProviderQuotaRead(quotaActive, quotaProfiles);
   const officialReset = useCodexOfficialReset(quotaActive);
   const resetSignal = useCodexResetSignal(quotaActive);
   const serviceStatusActive = visible && section === "serviceStatus";
@@ -99,7 +90,7 @@ export function UsageWorkspace({ active, section, onSectionChange, probe, claude
   const hasData: Record<UsageSection, boolean> = {
     consumption: usage.read !== null,
     requestPerformance: performance.report !== null,
-    quota: quotaRead.ready && (!officialReset.cacheLoading || !resetSignal.runway.cacheLoading || !resetSignal.hub.cacheLoading),
+    quota: !officialReset.cacheLoading || !resetSignal.runway.cacheLoading || !resetSignal.hub.cacheLoading,
     serviceStatus: serviceStatus.summary.snapshot !== null,
     resources: resources.read !== null,
     radar: probe.questions !== null && probe.synchronized,
@@ -120,7 +111,6 @@ export function UsageWorkspace({ active, section, onSectionChange, probe, claude
         <UsagePanel id={id} section="quota" selected={section} active={active}>
           {quotaActive && <div className="asb-usage-stack">
             <CodexResetPanel read={resetSignal} />
-            <ProviderQuotaOverview profiles={quotaProfiles} quota={quotaRead} refresh={providerQuota} />
             <CodexOfficialResetPanel read={officialReset} />
           </div>}
         </UsagePanel>

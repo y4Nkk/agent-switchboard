@@ -20,12 +20,13 @@ export interface SiteScreenshot {
   height: number;
 }
 
-/** One showcase section: copy on one side, a sandbox screenshot on the other. */
+/** One showcase section with copy and related sandbox screenshots. */
 export interface SiteShowcase {
   title: string;
   description: string;
   bullets: string[];
   shot: SiteScreenshot;
+  additionalShots?: SiteScreenshot[];
 }
 
 /** One capability panel (text-only; never a software-UI replica). */
@@ -140,20 +141,39 @@ export const siteContentByLocale: Record<Locale, SiteContent> = {
     configuration: {
       title: "客户端配置，集中受控。",
       description:
-        "按组编辑两端的通用配置、子 agent 运行设置和全局指令。设置变更可在应用前集中预览。",
+        "按组编辑两端的通用配置、子 agent 运行设置和全局指令。在新建或编辑供应商时，也可以打开同一份客户端配置。",
       bullets: [
         "以用户文件为基准，只提交明确修改的字段",
+        "供应商运行参数支持逐项撤销，保存前可预览待应用的变更",
         "检查本机配置来源及 Codex 默认权限档案",
         "恢复原生默认值时可逐项查看并选择额外清理字段",
       ],
       shot: {
         src: "/media/screenshots/client-configuration.png",
-        alt: "分组客户端配置的模拟界面，显示模型行为、子 agent 开关、并发数和默认权限档案",
+        alt: "从供应商编辑打开的共用客户端配置，显示子 agent 开关、并发数、默认权限档案和安全与审批",
         badge: "隔离沙箱 · 演示数据",
-        caption: "模型行为、子 agent 和权限档案按组排列。",
+        caption: "共用客户端配置中的子 agent、权限档案和安全与审批。",
         width: 1440,
         height: 1080,
       },
+      additionalShots: [
+        {
+          src: "/media/screenshots/provider-new.png",
+          alt: "新建 Codex 供应商的运行参数，显示自动默认值和共用客户端配置入口",
+          badge: "隔离沙箱 · 演示数据",
+          caption: "新建供应商时查看默认运行参数。",
+          width: 1440,
+          height: 1080,
+        },
+        {
+          src: "/media/screenshots/provider-edit.png",
+          alt: "编辑 Codex 供应商的运行参数，显示当前推理强度、待保存变更和撤销本项修改",
+          badge: "隔离沙箱 · 演示数据",
+          caption: "编辑供应商时逐项撤销或预览待保存的运行参数。",
+          width: 1440,
+          height: 1080,
+        },
+      ],
     },
     capabilities: {
       title: "网关与子代理，边界清晰。",
@@ -267,20 +287,39 @@ export const siteContentByLocale: Record<Locale, SiteContent> = {
     configuration: {
       title: "Client settings, under control.",
       description:
-        "Manage shared settings, subagent options, and global instructions in grouped forms. Review changes together before applying them.",
+        "Manage shared settings, subagent options, and global instructions in grouped forms. Open the same client configuration while creating or editing a provider.",
       bullets: [
         "Start from the user file and apply only the fields you changed",
+        "Undo individual provider runtime changes or review them before saving",
         "Inspect configuration sources and the default Codex permission profile",
         "Preview and select additional fields when restoring native defaults",
       ],
       shot: {
         src: "/media/screenshots/client-configuration.png",
-        alt: "Grouped client configuration with simulated model behavior, subagent concurrency, and a default permission profile",
+        alt: "Shared client configuration opened from the provider editor, showing subagent concurrency, the default permission profile, and security settings",
         badge: "Isolated sandbox · demo data",
-        caption: "Grouped model behavior, subagents, and permissions.",
+        caption: "Subagents, permission profiles, and security settings in the shared configuration.",
         width: 1440,
         height: 1080,
       },
+      additionalShots: [
+        {
+          src: "/media/screenshots/provider-new.png",
+          alt: "New Codex provider runtime form showing automatic defaults and the shared client configuration entry",
+          badge: "Isolated sandbox · demo data",
+          caption: "Review default runtime parameters when creating a provider.",
+          width: 1440,
+          height: 1080,
+        },
+        {
+          src: "/media/screenshots/provider-edit.png",
+          alt: "Edit Codex provider runtime form showing reasoning effort, a pending change, and its undo control",
+          badge: "Isolated sandbox · demo data",
+          caption: "Undo individual runtime changes or preview them before saving.",
+          width: 1440,
+          height: 1080,
+        },
+      ],
     },
     capabilities: {
       title: "Gateway and sub-agents, clear boundaries.",

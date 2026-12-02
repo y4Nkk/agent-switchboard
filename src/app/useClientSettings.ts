@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 
-import { sameClaudeExtra, type ClaudeExtraSettings } from "./claude-common-settings";
 import { sameSettingValue } from "../lib/setting-values";
 import {
   getClientSettingsEditor,
@@ -19,7 +18,6 @@ export interface ClientSettingsEditorState {
   phase: ClientSettingsPhase;
   editor?: ClientSettingsEditor;
   draft?: Record<string, SettingValue>;
-  claudeExtra?: ClaudeExtraSettings;
   permissionProfile?: SettingValue;
   keepFileValues?: string[];
   error?: CommandError;
@@ -46,11 +44,10 @@ export function changedSettingValues(draft: Record<string, SettingValue>, baseli
 
 function changedState(
   state: ClientSettingsEditorState,
-  change: Partial<Pick<ClientSettingsEditorState, "draft" | "claudeExtra" | "permissionProfile" | "keepFileValues">>,
+  change: Partial<Pick<ClientSettingsEditorState, "draft" | "permissionProfile" | "keepFileValues">>,
 ): ClientSettingsEditorState {
   const next = { ...state, ...change, error: undefined };
   const dirty = next.permissionProfile !== undefined || !!next.keepFileValues?.length ||
-    !sameClaudeExtra(next.claudeExtra, state.editor?.settings.claudeExtra) ||
     Object.keys(changedSettingValues(next.draft ?? {}, state.editor?.source?.values ?? {})).length > 0;
   return { ...next, phase: dirty ? "dirty" : "clean" };
 }
@@ -67,7 +64,7 @@ function useLoadClientSettings(active: boolean, app: AppKind, states: States, se
     void request.then((editor) => setStates((current) => {
       const draft = editor.source?.values ?? {};
       return { ...current, [target]: { ...current[target], phase: "clean", editor, draft,
-        claudeExtra: editor.settings.claudeExtra, permissionProfile: undefined, keepFileValues: undefined } };
+        permissionProfile: undefined, keepFileValues: undefined } };
     })).catch((caught) => setStates((current) => ({
       ...current,
       [target]: { ...current[target], phase: "loadError", error: caught as CommandError },
@@ -163,15 +160,6 @@ export function useClientSettings(deps: ClientSettingsDeps) {
       return { ...current, codex: changedState(latest, { permissionProfile }) };
     });
   }, [busy]);
-  const changeClaudeExtra = useCallback((target: AppKind, claudeExtra: ClaudeExtraSettings) => {
-    if (busy) return;
-    if (target !== "claude") return;
-    setStates((current) => {
-      const latest = current[target];
-      if (!latest.editor || !latest.draft) return current;
-      return { ...current, [target]: changedState(latest, { claudeExtra }) };
-    });
-  }, [busy]);
   const retryLoad = useCallback((target: AppKind) => {
     if (!busy) void load(target);
   }, [busy, load]);
@@ -185,7 +173,6 @@ export function useClientSettings(deps: ClientSettingsDeps) {
     changeValue,
     keepFileValue,
     changePermissionProfile,
-    changeClaudeExtra,
     retryLoad,
     reloadFromStored,
     reviewConfiguration,

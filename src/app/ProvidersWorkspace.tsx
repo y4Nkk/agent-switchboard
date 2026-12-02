@@ -14,16 +14,7 @@ export function ProvidersWorkspace({ model, active }: { model: SwitchboardModel;
   const importing = model.providerView.kind === "import";
   const { snapshot, appFilter, activeProfileId, providers, providerSwitch, appSettingsState, busy, operations } = model;
   const { discoveryState, ccImport, sqlImport } = model;
-  const { route, userConfigRoute, codexEditorSession, claudeEditorSession } = useProvidersWorkspaceRoute(model, active);
-  const subpageOpen = importing || (appFilter === "claude" && model.providerView.kind === "usage")
-    || codexEditorSession !== null || claudeEditorSession !== null;
-  useOnReturnToRoot(active && subpageOpen, () => {
-    model.setProviderView({ kind: "list" });
-    providers.closeEditorAtList();
-  }, importing && busy);
-  const editorNavigation = { request: providers.editorRequest, onRequestHandled: providers.handleEditorRequest,
-    onReplaceSession: providers.replaceEditorSession, onReload: providers.reloadEditor, inventory: { codex: snapshot.codexRecords,
-      profiles: [...snapshot.records, ...snapshot.codexOfficialRecords], activeIds: { codex: activeProfileId("codex"), claude: activeProfileId("claude") } } };
+  const { route, userConfigRoute, codexEditorSession, claudeEditorSession, editorNavigation } = useProvidersWorkspaceRoute(model, active);
   return (
     <div ref={route.workspaceRef} className="asb-client-route-workspace">
       <ProviderConversionFlow model={model} active={active && !importing} />
@@ -106,7 +97,7 @@ function ProviderConversionFlow({ model, active }: { model: SwitchboardModel; ac
 }
 
 function useProvidersWorkspaceRoute(model: SwitchboardModel, active: boolean) {
-  const { appFilter, providers, snapshot, providerSwitch } = model;
+  const { appFilter, providers, snapshot, providerSwitch, busy, activeProfileId } = model;
   const importing = model.providerView.kind === "import";
   const route = useClientRouteTransition({
     app: appFilter,
@@ -117,8 +108,25 @@ function useProvidersWorkspaceRoute(model: SwitchboardModel, active: boolean) {
   const userConfigRoute = snapshot.statuses?.find((status) => status.app === editorApp)?.route ?? null;
   const codexEditorSession = providers.editorSession?.app === "codex" ? providers.editorSession : null;
   const claudeEditorSession = providers.editorSession?.app === "claude" ? providers.editorSession : null;
+  const subpageOpen = importing || (appFilter === "claude" && model.providerView.kind === "usage") || providers.editorSession !== null;
+  useOnReturnToRoot(active && subpageOpen, () => {
+    model.setProviderView({ kind: "list" });
+    providers.closeEditorAtList();
+  }, importing && busy);
   useEffect(() => {
     if (!active || importing || appFilter !== "claude" || claudeEditorSession) providerSwitch.clearCandidates();
   }, [active, importing, appFilter, claudeEditorSession, providerSwitch.clearCandidates]);
-  return { route, userConfigRoute, codexEditorSession, claudeEditorSession };
+  const editorNavigation = {
+    request: providers.editorRequest,
+    onRequestHandled: providers.handleEditorRequest,
+    onReplaceSession: providers.replaceEditorSession,
+    onReload: providers.reloadEditor,
+    onOpenClientConfiguration: (trigger: HTMLButtonElement) => {
+      const editor = providers.editorSession;
+      if (active && !busy && editor) model.openProviderConfiguration({ app: editor.app, editorInstanceId: editor.instanceId, trigger });
+    },
+    inventory: { codex: snapshot.codexRecords, profiles: [...snapshot.records, ...snapshot.codexOfficialRecords],
+      activeIds: { codex: activeProfileId("codex"), claude: activeProfileId("claude") } },
+  };
+  return { route, userConfigRoute, codexEditorSession, claudeEditorSession, editorNavigation };
 }

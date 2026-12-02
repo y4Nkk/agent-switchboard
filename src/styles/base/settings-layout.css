@@ -1,5 +1,6 @@
 .asb-settings-layout,
-.asb-settings-groups {
+.asb-settings-groups,
+.asb-provider-parameters {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
@@ -8,10 +9,23 @@
 }
 
 .asb-settings-layout {
-  inline-size: min(100%, var(--asb-measure-form));
-  margin-inline: 0 auto;
+  inline-size: 100%;
   container: settings-layout / inline-size;
 }
+
+.asb-settings-summary {
+  margin: 0;
+  padding: var(--asb-space-1) var(--asb-space-2);
+  border: 1px solid var(--asb-hairline);
+  border-radius: var(--asb-radius-pill);
+  background: var(--asb-content);
+  color: var(--asb-text-muted);
+  font: var(--asb-text-label);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.asb-settings-summary[data-pending] { color: var(--asb-text); }
 
 .asb-settings-group {
   min-width: 0;
@@ -113,6 +127,11 @@
 
 :is(.asb-settings-group-actions, .asb-settings-row-controls) > * { max-inline-size: 100%; }
 .asb-settings-row[data-wide] .asb-settings-row-controls { justify-content: flex-start; }
+
+:is(.asb-client-settings-panel, .asb-provider-parameters) .asb-settings-row:not([data-wide]) .asb-settings-row-controls >
+  :is(.asb-select-trigger, .asb-setting-input) {
+  inline-size: min(100%, 12rem);
+}
 
 .asb-settings-row-details {
   display: grid;

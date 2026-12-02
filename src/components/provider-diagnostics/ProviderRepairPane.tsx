@@ -13,15 +13,17 @@ export function ProviderRepairPane({ repair, canRepair, disabled }: {
 }) {
   const { t } = useI18n();
   const pending = repair.pending;
-  return <SettingsGroup title={t("doctor.repair")} description={t("doctor.repairNote")}
+  return <SettingsGroup title={t("doctor.repairTab")} description={t("doctor.repairNote")} busy={repair.busy}
     actions={!pending && <>
-      <Button variant="secondary" disabled={disabled || !canRepair}
-        onClick={() => void repair.preview("repair")}>{t("doctor.repair")}</Button>
+      {canRepair && <Button variant="primary" disabled={disabled}
+        onClick={() => void repair.preview("repair")}>{t("doctor.repair")}</Button>}
       {repair.receipt?.canUndo && <Button variant="secondary" disabled={disabled}
         onClick={() => void repair.preview("undo")}>{t("doctor.undo")}</Button>}
     </>}>
     {repair.status && <p role="status">{repair.status}</p>}
     {repair.error && <p className="asb-warn-text" role="alert">{repair.error}</p>}
+    {!pending && !disabled && !canRepair && !repair.receipt && !repair.error &&
+      <p className="asb-empty">{t("doctor.repairUnavailable")}</p>}
     {repair.warnings.length > 0 && <ul className="asb-warnings">{repair.warnings.map((warning, index) =>
       <li key={index}>{localizedMessageText(warning, t)}</li>)}</ul>}
     {repair.receipt && <p className="asb-scope-note">{t("doctor.backup", { id: repair.receipt.outcome.backup.id })}{" "}{t("doctor.backupLocation")}</p>}

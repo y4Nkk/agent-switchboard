@@ -65,32 +65,32 @@ function useLoadedAppSettings(onError: AppSettingsDeps["onError"], revision: num
   return { appSettings, loadError, loadFailure, desktopError, setAppSettingsState, setDesktopError, acceptSnapshot, retryLoad };
 }
 
-function useSettingsRestart({ busy, onError, clearError, setBusy }: AppSettingsDeps) {
+function useSettingsRestart({ busy, onError, clearError, setBusy }: AppSettingsDeps, saving: { current: boolean }) {
   const restart = useCallback(async () => {
-    if (busy) return;
+    if (busy || saving.current) return;
     setBusy(true);
     clearError();
     try { await restartApplication(); }
     catch (caught) { onError(caught as CommandError); }
     finally { setBusy(false); }
-  }, [busy, clearError, onError, setBusy]);
+  }, [busy, clearError, onError, saving, setBusy]);
   return { restart };
 }
 
-/** Owns the complete app preference snapshot and its one native save path. */
+/** Owns the complete app preference snapshot and its one native save path.
+ * Preference saves are local millisecond writes and never raise the global
+ * busy state, which stays with real operations; the saving flag blocks re-entry. */
 export function useAppSettings(deps: AppSettingsDeps, revision: number) {
-  const { busy, onError, clearError, setBusy } = deps;
+  const { busy, onError } = deps;
   const loaded = useLoadedAppSettings(onError, revision);
   const { appSettings, setAppSettingsState, setDesktopError } = loaded;
-  const recovery = useSettingsRestart(deps);
   const saving = useRef(false);
-  const saveAppSettings = useCallback(async (next: AppSettings) => {
-    if (busy || saving.current) return false;
+  const recovery = useSettingsRestart(deps, saving);
+  const saveSettingsPatch = useCallback(async (patch: Partial<AppSettings>) => {
+    if (!appSettings || busy || saving.current) return false;
     saving.current = true;
-    setBusy(true);
-    clearError();
     try {
-      const saved = await setAppSettings(next);
+      const saved = await setAppSettings({ ...appSettings, ...patch });
       applyLanguagePreference(saved.language);
       setAppSettingsState(saved);
       setDesktopError(null);
@@ -101,12 +101,8 @@ export function useAppSettings(deps: AppSettingsDeps, revision: number) {
       return false;
     } finally {
       saving.current = false;
-      setBusy(false);
     }
-  }, [busy, clearError, onError, setBusy, setAppSettingsState, setDesktopError]);
-  const saveSettingsPatch = useCallback((patch: Partial<AppSettings>) =>
-    appSettings ? saveAppSettings({ ...appSettings, ...patch }) : Promise.resolve(false),
-  [appSettings, saveAppSettings]);
+  }, [appSettings, busy, onError, setAppSettingsState, setDesktopError]);
   const pin = appSettings ? {
     active: appSettings.alwaysOnTop,
     onToggle: () => saveSettingsPatch({ alwaysOnTop: !appSettings.alwaysOnTop }),
@@ -121,6 +117,6 @@ export function useAppSettings(deps: AppSettingsDeps, revision: number) {
   return {
     appSettings, loadError: loaded.loadError, loadFailure: loaded.loadFailure,
     desktopError: loaded.desktopError, retryLoad: loaded.retryLoad,
-    ...recovery, saveAppSettings, saveSettingsPatch, pin, toggleUsageExpanded,
+    ...recovery, saveSettingsPatch, pin, toggleUsageExpanded,
   };
 }

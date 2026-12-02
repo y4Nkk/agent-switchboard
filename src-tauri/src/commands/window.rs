@@ -13,46 +13,65 @@ use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_autostart::ManagerExt;
 
-/// Applies live desktop preferences before persistence. The caller restores
-/// the prior complete setting when this returns an error, so the native window
-/// state and login registration never report a value that was not saved.
-/// Hardware acceleration is applied before WebView creation on the next app
-/// start.
+/// Applies only the live preferences that differ from the last successful application.
+/// Taking the baseline first makes a partial failure require a full reconciliation.
 pub(crate) fn apply_desktop_settings(
     app: &AppHandle,
     settings: &AppSettings,
+    applied: &mut Option<AppSettings>,
 ) -> Result<(), CommandError> {
-    let window = app
-        .get_webview_window("main")
-        .ok_or_else(|| CommandError::keyed("main-window-unavailable", "errors.mainWindowUnavailable", "主窗口不可用"))?;
-    apply_interface_scale(app, &window, settings.interface_scale)?;
-    window
-        .set_always_on_top(settings.always_on_top)
-        .map_err(|error| CommandError::new("always-on-top-failed", error.to_string()))?;
+    if applied.as_ref() == Some(settings) { return Ok(()); }
+    let previous = applied.take();
+    let previous = previous.as_ref();
+    let scale_changed = previous.is_none_or(|old| old.interface_scale != settings.interface_scale);
+    let pin_changed = previous.is_none_or(|old| old.always_on_top != settings.always_on_top);
+    if scale_changed || pin_changed {
+        let window = app
+            .get_webview_window("main")
+            .ok_or_else(|| CommandError::keyed("main-window-unavailable", "errors.mainWindowUnavailable", "主窗口不可用"))?;
+        // On Windows, setting the minimum size resizes the window even at the same scale.
+        if scale_changed { apply_interface_scale(app, &window, settings.interface_scale)?; }
+        if pin_changed {
+            window
+                .set_always_on_top(settings.always_on_top)
+                .map_err(|error| CommandError::new("always-on-top-failed", error.to_string()))?;
+        }
+    }
+    if previous.is_none_or(|old| old.launch_at_login != settings.launch_at_login) {
+        apply_login_registration(app, settings.launch_at_login)?;
+    }
+    if previous.is_none_or(|old| old.global_shortcut != settings.global_shortcut) {
+        crate::desktop_shortcut::apply(app, &settings.global_shortcut)?;
+    }
+    if previous.is_none_or(|old| old.theme != settings.theme) {
+        // App-level theme also reaches tray windows created after startup.
+        app.set_theme(match settings.theme {
+            ThemePreference::System => None,
+            ThemePreference::Light => Some(tauri::Theme::Light),
+            ThemePreference::Dark => Some(tauri::Theme::Dark),
+        });
+    }
+    *applied = Some(settings.clone());
+    Ok(())
+}
 
+fn apply_login_registration(app: &AppHandle, enabled: bool) -> Result<(), CommandError> {
     let autostart = app.autolaunch();
     let registered = autostart
         .is_enabled()
         .map_err(|error| CommandError::new("launch-at-login-status-failed", error.to_string()))?;
     // The plugin's status check does not verify the arguments of an existing entry.
     let desktop = app.state::<DesktopSettingsState>();
-    if settings.launch_at_login && (!registered || !desktop.login_registration_refreshed.load(Ordering::Relaxed)) {
+    if enabled && (!registered || !desktop.login_registration_refreshed.load(Ordering::Relaxed)) {
         autostart
             .enable()
             .map_err(|error| CommandError::new("launch-at-login-enable-failed", error.to_string()))?;
         desktop.login_registration_refreshed.store(true, Ordering::Relaxed);
-    } else if registered && !settings.launch_at_login {
+    } else if registered && !enabled {
         autostart
             .disable()
             .map_err(|error| CommandError::new("launch-at-login-disable-failed", error.to_string()))?;
     }
-    crate::desktop_shortcut::apply(app, &settings.global_shortcut)?;
-    // App-level theme also reaches tray windows created after startup.
-    app.set_theme(match settings.theme {
-        ThemePreference::System => None,
-        ThemePreference::Light => Some(tauri::Theme::Light),
-        ThemePreference::Dark => Some(tauri::Theme::Dark),
-    });
     Ok(())
 }
 

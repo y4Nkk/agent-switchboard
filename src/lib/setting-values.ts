@@ -1,13 +1,14 @@
-import type { ConfigValue, SettingValue } from "../api/settings";
+import type { SettingValue } from "../api/settings";
 
-function sameConfigValue(left: ConfigValue, right: ConfigValue): boolean {
+export function sameConfigValue(left: unknown, right: unknown): boolean {
   if (left === right) return true;
   if (Array.isArray(left)) return Array.isArray(right) && left.length === right.length
     && left.every((value, index) => sameConfigValue(value, right[index]));
-  if (typeof left !== "object" || typeof right !== "object" || Array.isArray(right)) return false;
-  const keys = Object.keys(left);
-  return keys.length === Object.keys(right).length && keys.every((key) =>
-    Object.hasOwn(right, key) && sameConfigValue(left[key], right[key]));
+  if (left === null || right === null || typeof left !== "object" || typeof right !== "object" || Array.isArray(right)) return false;
+  const entries = Object.entries(left).filter(([, value]) => value !== undefined);
+  const fields = right as Record<string, unknown>;
+  return entries.length === Object.values(fields).filter((value) => value !== undefined).length
+    && entries.every(([key, value]) => Object.hasOwn(fields, key) && sameConfigValue(value, fields[key]));
 }
 
 export function sameSettingValue(left: SettingValue, right: SettingValue): boolean {

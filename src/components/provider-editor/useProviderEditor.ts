@@ -4,6 +4,7 @@ import { draftFrom, prepareDraft, responsesOptionsValid } from "./draft";
 import { useProviderConnection } from "./useProviderConnection";
 import { useProviderParameters } from "./useProviderParameters";
 import { providerDraftFromConversion } from "../../lib/provider-conversion";
+import { sameConfigValue } from "../../lib/setting-values";
 
 export function useProviderEditor(profile: ProviderProfile | null, initialApp: AppKind, busy: boolean, seed?: ProviderDraft) {
   const [draft, setDraft] = useState(() => seed ? providerDraftFromConversion(seed) : draftFrom(profile, initialApp));
@@ -29,8 +30,9 @@ export function useProviderEditor(profile: ProviderProfile | null, initialApp: A
     const value = prepareDraft(draft);
     if (value) onSave(value);
   };
-  return { draft, setDraft, dirty: JSON.stringify(draft) !== JSON.stringify(baseline.current), loginDone, setLoginDone,
-    headingRef, viewportRef, connection, parameters, canSave, save };
+  return { draft, setDraft, dirty: !sameConfigValue(draft, baseline.current), loginDone, setLoginDone,
+    headingRef, viewportRef, connection, parameters, canSave, save,
+    parameterBaseline: { parameters: baseline.current.parameters, claudeFragment: baseline.current.claudeFragment } };
 }
 
 export type ProviderEditorState = ReturnType<typeof useProviderEditor>;

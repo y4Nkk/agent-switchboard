@@ -10,12 +10,14 @@ Status: implemented
 
 - 请求性能由本地读取器持有当前不可变报表快照。时间、客户端、计量范围和模型决定汇总，后续分页按快照里的记录身份和已排序分组取页，IPC 只传回两种分页内容。SQLite 为指定和未指定客户端分别使用已有索引。分位数用顺序统计选出原插值所需的两个值。
 - 消耗统计以只读连接取得已核实快照，刷新任务流式读取现有日桶，同时产生四个范围的用量及模型日汇总，共享覆盖统计。最长会话跨度由[消耗统计概览](../feature/2026-11-27-consumption-dashboard.md)定义，在同一刷新事务中计算。来源检查、已核实前缀和持久快照由现有索引拥有。
-- 供应商额度一次读取现有缓存并投影当前档案。资源重进即显示带采样时间的旧结果，原生采样重新建立 CPU 区间。Windows 同时等待各窗口的 WebView2 进程关联，再交给原生采样。雷达先选当前历史页，再聚合该页批次的运行结果。
-- 五个页签在本地通过 User Timing 分开标记打开反馈和首批数据，用开发工具读取。
+- 资源重进即显示带采样时间的旧结果，原生采样重新建立 CPU 区间。Windows 同时等待各窗口的 WebView2 进程关联，再交给原生采样。雷达先选当前历史页，再聚合该页批次的运行结果。
+- 各页签在本地通过 User Timing 分开标记打开反馈和首批数据，用开发工具读取。
 
 ## Related decisions
 
 本篇调整读取路径，与[原生性能事实](../../implemented/architecture/2026-11-10-native-opentelemetry-request-performance.md)、[消耗快照](../../implemented/bug-fix/2026-10-29-usage-snapshot-first-refresh.md)、[原生资源监控](../../implemented/architecture/2026-10-23-native-process-resource-monitor.md)及[探针账本](../../implemented/feature/2026-10-13-pelican-probe.md)部分重叠。各篇继续拥有原始数据、口径和页面各自的生命周期。历史图表层级、会话阅读、托盘与设置设计没有重叠的读取决策。
+
+[Codex 额度页签](../simplification/2026-12-02-codex-quota-tab.md)接管额度页的读取范围，供应商缓存按档案读取。
 
 ## Alternatives considered
 

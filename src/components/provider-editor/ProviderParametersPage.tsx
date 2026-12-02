@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { SettingsValues, SettingValue } from "../../api/client";
 import { useI18n } from "../../i18n";
 import { Button } from "../Button";
@@ -5,14 +6,17 @@ import { SettingsFields } from "../SettingsFields";
 import { SettingsGroup } from "../SettingsLayout";
 import type { useProviderParameters } from "./useProviderParameters";
 import { ClaudeModelPreferencesEditor } from "./ClaudeModelPreferencesEditor";
-import { withoutModelPreferences } from "./claude-model-preferences";
+import { restoreModelPreferences } from "./claude-model-preferences";
+import type { ParameterDraft } from "./parameter-changes";
 
 interface Props {
   value: SettingsValues | null;
   onChange: (value: SettingsValues) => void;
   parameters: ReturnType<typeof useProviderParameters>;
   busy: boolean;
-  baselineValues?: Record<string, SettingValue>;
+  baseline: ParameterDraft;
+  changeCount: number;
+  codexRouting?: boolean;
   claudeFragment?: Record<string, unknown>;
   onFragmentChange?: (fragment: Record<string, unknown>) => void;
 }
@@ -32,25 +36,38 @@ export function ParametersLoadStatus({ ready, error, retry, busy }: {
   ) : <p className="asb-field-help" role="status">{t("providers.parameters.loading")}</p>;
 }
 
-export function ProviderParametersPage({ value, onChange, parameters, busy, baselineValues, claudeFragment, onFragmentChange }: Props) {
+export function ProviderParametersPage({ value, onChange, parameters, busy, baseline, changeCount, codexRouting,
+  claudeFragment, onFragmentChange }: Props) {
   const { t } = useI18n();
+  const [modelEditorRevision, setModelEditorRevision] = useState(0);
   const catalog = parameters.catalog;
   if (!catalog || !value) return <ParametersLoadStatus busy={busy}
     ready={parameters.ready} error={parameters.error} retry={parameters.retry} />;
-  const baseline = baselineValues ?? catalog.defaults.settings;
-  const resetAll = () => {
-    onChange({ settings: { ...catalog.defaults.settings } });
-    if (catalog.app === "claude") onFragmentChange?.(withoutModelPreferences(claudeFragment ?? {}));
+  const baselineSettings = baseline.parameters ?? catalog.defaults;
+  const restore = (source: ParameterDraft) => {
+    onChange({ settings: { ...(source.parameters ?? catalog.defaults).settings } });
+    if (catalog.app === "claude") {
+      onFragmentChange?.(restoreModelPreferences(claudeFragment ?? {}, source.claudeFragment ?? {}));
+      setModelEditorRevision((revision) => revision + 1);
+    }
   };
   const change = (key: string, next: SettingValue) =>
     onChange({ settings: { ...value.settings, [key]: next } });
   return (
     <div className="asb-provider-parameters" aria-label={t("providers.parameters.aria")}>
       <SettingsGroup title={t("providers.parameters.aria")}
-        actions={<Button variant="secondary" disabled={busy} onClick={resetAll}>{t("providers.parameters.reset")}</Button>} />
+        description={codexRouting ? t("codex.params.pageNote") : undefined}
+        actions={<>
+          {changeCount > 0 && <Button variant="secondary" disabled={busy}
+            onClick={() => restore(baseline)}>{t("providers.parameters.discard")}</Button>}
+          <Button variant="secondary" disabled={busy}
+            onClick={() => restore({ parameters: catalog.defaults })}>{t("providers.parameters.reset")}</Button>
+        </>} />
       <SettingsFields specs={catalog.specs} groups={catalog.groups} values={value.settings}
-        baselineValues={baseline} busy={busy} onChange={change} />
-      {catalog.app === "claude" && catalog.claudeModelPreferences && onFragmentChange && <ClaudeModelPreferencesEditor fragment={claudeFragment ?? {}}
+        baselineValues={baselineSettings.settings} busy={busy} onChange={change}
+        groupDescriptions={codexRouting ? { "ownership.group.subagent": t("codex.params.subagentNote") } : undefined} />
+      {catalog.app === "claude" && catalog.claudeModelPreferences && onFragmentChange && <ClaudeModelPreferencesEditor
+        key={modelEditorRevision} fragment={claudeFragment ?? {}} baselineFragment={baseline.claudeFragment ?? {}}
         catalog={catalog.claudeModelPreferences} busy={busy} onChange={onFragmentChange} />}
     </div>
   );

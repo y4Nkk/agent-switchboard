@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import type {
   ExtensionListItem,
   ExtensionPlanView,
@@ -7,12 +8,13 @@ import type {
 } from "../../api/client";
 import { useI18n } from "../../i18n";
 import { Button } from "../Button";
+import { Collapsible, CollapsibleTrigger } from "../Collapsible";
 import { DiffView } from "../DiffView";
 import { Select } from "../Select";
 import { AppDialog } from "../AppDialog";
 import { SettingsGroup } from "../SettingsLayout";
 import { Table } from "../Table";
-import { OPERATION_LABELS, targetLabel } from "./labels";
+import { OPERATION_LABELS, targetLabel, targetValue } from "./labels";
 
 interface Props {
   view: ExtensionPlanView;
@@ -32,16 +34,10 @@ function toKeyChange(change: PlanChangeView): KeyChange {
   };
 }
 
-function TargetPreview({ target, label }: { target: PlannedTargetView; label: string }) {
+function TargetChanges({ target, label }: { target: PlannedTargetView; label: string }) {
   const { t } = useI18n();
   return (
-    <div className="asb-ext-plan-target">
-      <h5 className="asb-group-title">{label}</h5>
-      {target.warnings.map((warning) => (
-        <p key={warning} className="asb-warn-text">
-          {t("extensions.plan.warning", { warning })}
-        </p>
-      ))}
+    <div className="asb-ext-plan-changes">
       {target.changes.length > 0 && (
         <DiffView changes={target.changes.map(toKeyChange)} label={t("extensions.plan.diffLabel", { target: label })} />
       )}
@@ -60,9 +56,28 @@ function TargetPreview({ target, label }: { target: PlannedTargetView; label: st
   );
 }
 
+function TargetPreview({ target, label, expandable }: { target: PlannedTargetView; label: string; expandable: boolean }) {
+  const { t } = useI18n();
+  const targetId = useId();
+  const detailsId = `${targetId}-changes`;
+  const [open, setOpen] = useState(false);
+  const hasChanges = target.changes.length > 0 || (target.files?.length ?? 0) > 0;
+  const details = hasChanges && <TargetChanges target={target} label={label} />;
+  return <div className="asb-ext-plan-target" role="group" aria-labelledby={targetId}>
+    <div className="asb-ext-plan-target-heading">
+      <h5 className="asb-group-title" id={targetId}>{label}</h5>
+      {hasChanges && expandable && <CollapsibleTrigger open={open} onOpenChange={setOpen} contentId={detailsId}
+        label={t("extensions.plan.reviewChanges")} />}
+    </div>
+    {target.warnings.map((warning, index) => <p key={index} className="asb-warn-text">
+      {t("extensions.plan.warning", { warning })}
+    </p>)}
+    {expandable && hasChanges ? <Collapsible open={open} id={detailsId}>{details}</Collapsible> : details}
+  </div>;
+}
+
 /** The only resident confirmation for extension writes: shown when a
- * prepared plan would write sensitive connection data. Every other write
- * applies immediately through the shared pipeline. */
+ * prepared plan writes sensitive connection data or adopts a native entry. */
 export function ExtensionPlanSheet({ view, busy, projectNames, resourceNames, onConfirm, onCancel }: Props) {
   const { t } = useI18n();
   const operation =
@@ -70,6 +85,12 @@ export function ExtensionPlanSheet({ view, busy, projectNames, resourceNames, on
       ?.operation ??
     view.operations[0]?.operation ??
     "update";
+  const targetCount = view.operations.reduce((count, entry) => count + entry.targets.length, 0);
+  const writesSensitive = view.operations.some((entry) => entry.targets.some((target) => target.writesSensitiveConnectionData));
+  const notes = [
+    writesSensitive && t("extensions.plan.note"),
+    view.operations.length > 1 && t("extensions.plan.multiNote"),
+  ].filter(Boolean).join(" ");
   return (
     <AppDialog
       title={t("extensions.plan.confirmTitle", { operation: t(OPERATION_LABELS[operation]) })}
@@ -91,20 +112,19 @@ export function ExtensionPlanSheet({ view, busy, projectNames, resourceNames, on
         </>
       }
     >
-      <SettingsGroup title={t("extensions.plan.scope")} description={
-        <>{t("extensions.plan.note")}{view.operations.length > 1 && <span>{t("extensions.plan.multiNote")}</span>}</>
-      }>
-        {view.operations.map((entry, index) => (
-          <section key={index} className="asb-ext-section">
+      <SettingsGroup title={t("extensions.plan.scope")} description={notes || undefined}>
+        {view.operations.map((entry) => (
+          <section key={`${view.planId}:${entry.definitionId}:${entry.operation}`} className="asb-ext-plan-operation">
             <h4 className="asb-section-title">
               {resourceNames.get(entry.definitionId) ?? entry.definitionId}
               <span className="asb-scope-note"> · {t(OPERATION_LABELS[entry.operation])}</span>
             </h4>
-            {entry.targets.map((target, targetIndex) => (
+            {entry.targets.map((target) => (
               <TargetPreview
-                key={targetIndex}
+                key={targetValue(target.target)}
                 target={target}
                 label={targetLabel(target.target, projectNames)}
+                expandable={targetCount > 1}
               />
             ))}
           </section>

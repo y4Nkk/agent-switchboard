@@ -49,6 +49,15 @@ export function useSwitchboardModel(preparation: ApplicationPreparation, dataRev
   });
   const { providerSwitch, refresh } = configuration;
   const { invalidateCandidates } = providerSwitch;
+  const origin = navigation.providerConfigurationOrigin;
+  const fromProvider = page === "clientConfiguration" && !!origin
+    && configuration.providers.editorSession?.instanceId === origin.editorInstanceId;
+  const returnToProviderEditor = useCallback(() => {
+    if (!origin || !fromProvider) return;
+    setAppFilter(origin.app);
+    setPage("providers");
+    requestAnimationFrame(() => origin.trigger.focus({ preventScroll: true }));
+  }, [fromProvider, origin, setPage]);
   const clientSettings = useClientSettings({
     app: appFilter,
     busy,
@@ -69,7 +78,9 @@ export function useSwitchboardModel(preparation: ApplicationPreparation, dataRev
   );
 
   return { ...navigation, sidebar, appFilter, ...frame, busy, preparation, dataRevision, ...configuration,
-    clientSettings, codexSubagentSettings, promptDocuments, appSettingsState, cloudBackup, update, openBackupFolder, probe };
+    clientSettings, codexSubagentSettings, promptDocuments, appSettingsState, cloudBackup, update, openBackupFolder, probe,
+    selectClientConfigurationApp: fromProvider ? setAppFilter : configuration.providers.selectApp,
+    returnToProviderEditor: fromProvider ? returnToProviderEditor : undefined };
 }
 
 export type SwitchboardModel = ReturnType<typeof useSwitchboardModel>;

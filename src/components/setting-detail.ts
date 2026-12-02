@@ -1,4 +1,21 @@
+import type { SettingSpec, SettingValue } from "../api/client";
 import type { MessageKey, TFunction } from "../i18n";
+import { catalogText } from "../i18n/errors";
+
+export function settingValueLabel(spec: SettingSpec, value: SettingValue, t: TFunction): string {
+  if (value.mode === "automatic") return t("clientConfig.settings.automatic");
+  if (spec.control === "approvalPolicy" && typeof value.value === "object" && !Array.isArray(value.value)) {
+    const fields = value.value.granular;
+    if (typeof fields === "object" && !Array.isArray(fields)) return t("clientConfig.settings.granularSummary", {
+      enabled: Object.values(fields).filter((enabled) => enabled === true).length, total: spec.options.length,
+    });
+  }
+  if (spec.control === "toggle") return t(value.value === true ? "clientConfig.settings.on" : "clientConfig.settings.off");
+  const option = spec.options.find((choice) => choice.value === value.value);
+  if (option) return catalogText(option.label, t);
+  if (value.value === "") return t("clientConfig.settings.emptyText");
+  return typeof value.value === "object" ? JSON.stringify(value.value) : String(value.value);
+}
 
 const details = {
   "approval_policy": "clientConfig.settings.approvalPolicyHelp",

@@ -95,7 +95,7 @@
 
 .asb-token-activity-plot {
   --asb-activity-gap: clamp(2px, 0.3cqw, 4px);
-  position: relative;
+  --asb-activity-cell-height: calc((clamp(3.5rem, 15cqw, 10rem) - 6 * var(--asb-activity-gap)) / 7);
   min-width: 0;
 }
 
@@ -106,20 +106,22 @@
   gap: var(--asb-activity-gap);
 }
 
-.asb-token-activity-grid { height: clamp(3.5rem, 15cqw, 10rem); }
-
 .asb-token-activity-week {
   display: grid;
-  grid-template-rows: repeat(7, minmax(0, 1fr));
+  grid-auto-rows: var(--asb-activity-cell-height);
   gap: var(--asb-activity-gap);
 }
 
 .asb-token-activity-cell {
   position: relative;
   border-radius: clamp(2px, 0.45cqw, 5px);
-  background: color-mix(in srgb, var(--asb-action) var(--asb-activity-fill, 0%),
-    color-mix(in srgb, var(--asb-text) 5%, var(--asb-usage-surface)));
+  background: color-mix(in srgb, var(--asb-text) 5%, var(--asb-usage-surface));
 }
+
+.asb-token-activity-cell[data-level="1"] { background: var(--asb-activity-level-1); }
+.asb-token-activity-cell[data-level="2"] { background: var(--asb-activity-level-2); }
+.asb-token-activity-cell[data-level="3"] { background: var(--asb-activity-level-3); }
+.asb-token-activity-cell[data-level="4"] { background: var(--asb-activity-level-4); }
 
 .asb-token-activity-cell[data-future] { opacity: 0.45; }
 
@@ -127,21 +129,6 @@
   outline: 1px solid var(--asb-action);
   outline-offset: 1px;
   z-index: 1;
-}
-
-.asb-token-activity-grid:not([data-mode="daily"]) .asb-token-activity-week {
-  grid-template-rows: minmax(0, 1fr);
-}
-
-.asb-token-activity-cell[data-bar]::after {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: var(--asb-activity-height);
-  min-height: 1px;
-  border-radius: inherit;
-  background: var(--asb-action);
-  content: "";
 }
 
 .asb-token-activity-months {
@@ -159,11 +146,14 @@
 .asb-token-activity-months > [data-end] { justify-self: end; }
 
 .asb-usage-chart-tooltip.asb-token-activity-reading {
-  position: absolute;
-  z-index: 2;
-  inset-block-end: 0;
-  inset-inline-end: 0;
-  max-width: 100%;
+  z-index: 60;
+  gap: var(--asb-space-unit);
+  width: max-content;
+  min-width: 0;
+  max-width: min(var(--asb-tooltip-max-width), calc(100vw - var(--asb-space-4)));
+  padding: var(--asb-space-1) var(--asb-space-2);
+  font-variant-numeric: var(--asb-num-font-variant);
+  box-shadow: var(--asb-shadow-raised);
   pointer-events: none;
 }
 

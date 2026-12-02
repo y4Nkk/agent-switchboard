@@ -28,6 +28,8 @@ export interface PreparedTrendSeries {
  * whether a `tokens` reading is local model usage or a provider-owned value. */
 export type UsageTrendValueKind = "generic" | "local-token" | "percentage";
 
+export const LOCAL_TOKEN_TOTAL_SERIES_ID = "total";
+
 /** Null is an explicit gap; invalid numbers and timestamps are not observations. */
 export function prepareTrendSeries(series: UsageTrendSeries[]): PreparedTrendSeries[] {
   return series.flatMap((entry, seriesIndex) => {

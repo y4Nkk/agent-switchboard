@@ -39,13 +39,6 @@ export const messages = {
   "usage.serviceStatus.monitoring": ["恢复观察中", "Monitoring"],
   "usage.serviceStatus.resolved": ["已恢复", "Resolved"],
   "usage.serviceStatus.postmortem": ["事后总结", "Postmortem"],
-  "usage.quota.providers": ["供应商额度", "Provider quotas"],
-  "usage.quota.client": ["客户端", "Client"],
-  "usage.quota.provider": ["供应商", "Provider"],
-  "usage.quota.readings": ["剩余额度与状态", "Remaining quota and status"],
-  "usage.quota.refreshProviders": ["刷新供应商额度", "Refresh provider quotas"],
-  "usage.quota.notConfigured": ["未配置额度查询", "Quota query not configured"],
-  "usage.quota.noProviders": ["尚无供应商配置；添加供应商并配置额度查询后可在此查看。", "No providers are configured. Add a provider and configure its quota query to show readings here."],
   "usage.history.sampled": ["图表显示 {shown} 个原始采样点，完整保留 {total} 条记录", "Chart shows {shown} original samples; all {total} records are retained"],
   "usage.history.samplingDetails": ["图表采样明细", "Chart sampling details"],
 	"usage.workspace.aria": ["运行监控工作区", "Monitoring workspace"],
@@ -131,7 +124,7 @@ export const messages = {
 	"usage.column.ratio": ["占比", "Share"],
 
 	"usage.trend.title": ["每日 Token 趋势图", "Daily token trend"],
-	"usage.trend.chartAria": ["模型消耗日趋势", "Model consumption daily trend"],
+	"usage.trend.chartAria": ["每日 Token 总量及分模型趋势", "Daily token totals and usage by model"],
 	"usage.trend.empty": ["当前范围内没有带时间的模型消耗记录。", "No timestamped model consumption records in the current range."],
 	"usage.trend.mixedUnits": ["无法将不同单位的数据放在同一趋势图中。", "Series with different units cannot be shown in one trend chart."],
 

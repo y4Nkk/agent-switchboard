@@ -19,6 +19,7 @@ import { CodexProviderEditor } from "../components/codex-provider-editor/CodexPr
 import { ProviderWorkspaceShell, SortableProviderRows } from "../components/ProviderWorkspaceShell";
 import { SwitchConfirmationSection } from "../components/SwitchConfirmationSection";
 import { UsageQueryWorkspace } from "../components/UsageQueryWorkspace";
+import type { SaveProviderDraft } from "../components/provider-editor/parameter-changes";
 
 interface Props {
   active: boolean;
@@ -52,8 +53,8 @@ interface Props {
   /** Opens the official-login editor arm; null record creates the entry. */
   onEditOfficial: (record: ProviderRecord | null) => void;
   onCloseEditor: () => void;
-  onSave: (draft: CodexProviderDraft) => void;
-  onSaveOfficial: (draft: ProviderDraft) => void;
+  onSave: SaveProviderDraft<CodexProviderDraft>;
+  onSaveOfficial: SaveProviderDraft<ProviderDraft>;
   onSwitchAccessMode: (official: boolean, existing: ProviderRecord | null) => void;
   /** Persists the official record's subscription-quota refresh interval. */
   onSaveOfficialQuotaInterval: (profile: ProviderProfile, minutes: number) => Promise<boolean>;

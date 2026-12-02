@@ -55,7 +55,7 @@ fn check_once(app: &tauri::AppHandle, local: &LocalState, first: &mut Option<Res
     let preparation = app.state::<Preparation>();
     let force = preparation.force.swap(false, Ordering::AcqRel);
     let desktop = app.state::<DesktopSettingsState>();
-    let _desktop_guard = desktop.gate.blocking_lock();
+    let mut applied = desktop.gate.blocking_lock();
     let gate = app.state::<ConfigWriteGate>();
     let guard = gate.lock()?;
     if !preparation.claim(first.is_some())? { return Ok(false); }
@@ -63,7 +63,6 @@ fn check_once(app: &tauri::AppHandle, local: &LocalState, first: &mut Option<Res
     if first.is_none() && !force && input == *previous { return Ok(false); }
     let initialized = preparation.initialized.load(Ordering::Acquire);
     let blocking = !initialized || needs_recovery(local);
-    let old_settings = preparation.snapshot().map_err(|error| error.message)?.report.settings;
     if blocking { publish(app, Stage::Preferences, Status::Running, Report::default(), true); }
     let mut report = check_data(local, first.take(), |stage, report| {
         if blocking { publish(app, stage, Status::Running, report.clone(), false); }
@@ -88,8 +87,12 @@ fn check_once(app: &tauri::AppHandle, local: &LocalState, first: &mut Option<Res
         if !errors.is_empty() { report.configuration_ready = false; report.issues.extend(errors); }
     }
     if let Some(settings) = &report.settings {
-        if !initialized || force || old_settings.as_ref() != Some(settings) {
-            if let Err(error) = crate::commands::apply_desktop_settings(app, settings) { desktop.set_error(Some(error)); }
+        // Startup and a manual recheck reconcile in full; otherwise only a value
+        // that was not applied successfully reaches the native side again.
+        let reapply = !initialized || force;
+        if reapply || applied.as_ref() != Some(settings) {
+            if reapply { *applied = None; }
+            if let Err(error) = crate::commands::apply_desktop_settings(app, settings, &mut applied) { desktop.set_error(Some(error)); }
             else { desktop.set_error(None); }
         }
         crate::runtime_log::set_level(settings.runtime_log_level);

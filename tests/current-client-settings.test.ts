@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sameSettingValue } from "../src/lib/setting-values.ts";
-import { withModelPreference, withoutModelPreferences } from "../src/components/provider-editor/claude-model-preferences.ts";
+import { sameConfigValue, sameSettingValue } from "../src/lib/setting-values.ts";
+import { restoreModelPreferences, withModelPreference } from "../src/components/provider-editor/claude-model-preferences.ts";
 
 test("settings equality compares structured approvals by content and preserves list order", () => {
   assert.equal(sameSettingValue(
@@ -22,14 +22,16 @@ test("per-model fields preserve other native fields, with distinct inherited and
     effortLevel: "high", maxEffortLevel: "max", autoCompactWindow: "auto", toolSearch: true,
   } }, effortLevel: "low" });
   assert.deepEqual(withModelPreference(automatic, "model/~.id", "autoCompactWindow", undefined), capped);
-  assert.deepEqual(withoutModelPreferences(automatic), { modelSettings: { "model/~.id": { toolSearch: true } }, effortLevel: "low" });
+  const reset = restoreModelPreferences(automatic, {});
+  assert.deepEqual(reset, { modelSettings: { "model/~.id": { toolSearch: true } }, effortLevel: "low" });
+  assert.equal(sameConfigValue(restoreModelPreferences(reset, automatic), automatic), true);
   assert.deepEqual(source.modelSettings["model/~.id"], { effortLevel: "high", toolSearch: true });
 });
 
 test("resetting modeled fields prunes only empty model containers", () => {
-  assert.deepEqual(withoutModelPreferences({ modelSettings: {
+  assert.deepEqual(restoreModelPreferences({ modelSettings: {
     one: { autoCompactWindow: 200000 }, two: { maxEffortLevel: "low" }, three: { effortLevel: "xhigh" },
-  }, host: true }), { host: true });
+  }, host: true }, {}), { host: true });
 });
 
 test("model identifiers remain literal object keys", () => {

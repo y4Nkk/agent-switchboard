@@ -8,6 +8,7 @@ import {
   chartSeriesColor,
   formatChartAxisTime,
   formatChartTimestamp,
+  LOCAL_TOKEN_TOTAL_SERIES_ID,
   prepareTrendSeries,
   trendYAxisDomain,
   trendSeriesShareUnit,
@@ -110,10 +111,18 @@ function TrendHeading({ activeRow, valueKind, prepared, activeIndex }: {
 function TrendLegend({ prepared, valueKind }: { prepared: PreparedTrendSeries[]; valueKind: UsageTrendValueKind }) {
   return <ul className="asb-usage-chart-legend">
     {prepared.map((entry, index) => <li key={entry.id} className="asb-usage-chart-legend-item">
-      <span className="asb-usage-chart-swatch" style={{ backgroundColor: chartSeriesColor(index, valueKind) }} aria-hidden />
+      <TrendSwatch seriesId={entry.id} index={index} valueKind={valueKind} />
       <span className="asb-usage-chart-legend-label">{entry.label}</span>
     </li>)}
   </ul>;
+}
+
+function TrendSwatch({ seriesId, index, valueKind }: {
+  seriesId: string; index: number; valueKind: UsageTrendValueKind;
+}) {
+  const total = valueKind === "local-token" && seriesId === LOCAL_TOKEN_TOTAL_SERIES_ID;
+  return <span className="asb-usage-chart-swatch" aria-hidden data-total={total || undefined}
+    style={total ? undefined : { backgroundColor: chartSeriesColor(index, valueKind) }} />;
 }
 
 function TrendPlot({ rows, prepared, valueKind, onActiveIndex }: {
@@ -158,11 +167,16 @@ function TrendPlot({ rows, prepared, valueKind, onActiveIndex }: {
       }} cursor={{ stroke: "var(--asb-hairline-strong)", strokeWidth: 1, strokeDasharray: "4 4" }} />
       {!local && prepared.length === 1 && <Area type="monotone" dataKey={prepared[0].id}
         stroke="none" fill={`url(#${gradientId})`} dot={false} connectNulls={false} isAnimationActive={false} />}
-      {prepared.map((entry, index) => <Line key={entry.id} type="monotone" dataKey={entry.id}
-        name={entry.label} stroke={chartSeriesColor(index, valueKind)} strokeWidth={local ? 2 : 2.5}
-        dot={local && rows.length > 1 ? false
-          : <IsolatedDot color={chartSeriesColor(index, valueKind)} timestamps={isolatedTimestamps(rows, entry.id)} />}
-        activeDot={<ActiveDot color={chartSeriesColor(index, valueKind)} />} connectNulls={false} isAnimationActive={false} />)}
+      {prepared.map((entry, index) => {
+        const total = local && entry.id === LOCAL_TOKEN_TOTAL_SERIES_ID;
+        const color = total ? "var(--asb-text)" : chartSeriesColor(index, valueKind);
+        return <Line key={entry.id} type={total ? "linear" : "monotone"} dataKey={entry.id}
+          name={entry.label} stroke={color} strokeWidth={local && !total ? 2 : 2.5}
+          strokeDasharray={total ? "6 4" : undefined}
+          dot={local && rows.length > 1 ? false
+            : <IsolatedDot color={color} timestamps={isolatedTimestamps(rows, entry.id)} />}
+          activeDot={<ActiveDot color={color} />} connectNulls={false} isAnimationActive={false} />;
+      })}
     </ComposedChart>
   </ChartFrame>;
 }
@@ -212,7 +226,7 @@ function ActiveDot({ color, cx, cy }: { color: string; cx?: number; cy?: number 
   );
 }
 
-/** Provider series preserve gaps. Model series share a calendar and can be added. */
+/** Each observed series, including an explicit daily total, supplies one tooltip reading. */
 function TrendTooltipCard({
   row,
   prepared,
@@ -231,29 +245,21 @@ function TrendTooltipCard({
   if (entries.length === 0) return null;
 
   const local = valueKind === "local-token";
-  const total = local ? entries.reduce((sum, item) => sum + item.value!, 0) : null;
   const date = local ? new Intl.DateTimeFormat(language, { dateStyle: "medium", timeZone: "UTC" }).format(row.timestamp)
     : formatChartTimestamp(row.timestamp);
 
   return (
     <div className="asb-usage-chart-tooltip">
-      <p className="asb-usage-chart-tooltip-title">
-        {date}
-        {total !== null && (entries.length > 1 ? ` · ${formatUsageValue(total, unit)}` : null)}
-      </p>
+      <p className="asb-usage-chart-tooltip-title">{date}</p>
       <div className="asb-usage-chart-tooltip-rows">
         {entries.map(({ entry, index, value }) => (
           <div key={entry.id} className="asb-usage-chart-tooltip-row">
             <span className="asb-usage-chart-tooltip-series">
-              <span
-                className="asb-usage-chart-swatch"
-                style={{ backgroundColor: chartSeriesColor(index, valueKind) }}
-                aria-hidden
-              />
+              <TrendSwatch seriesId={entry.id} index={index} valueKind={valueKind} />
               {entry.label}
             </span>
             <span className="asb-usage-chart-tooltip-value">
-              {formatUsageValue(value, unit)}
+              {formatUsageValue(value, unit, local ? "compact" : "standard")}
             </span>
           </div>
         ))}

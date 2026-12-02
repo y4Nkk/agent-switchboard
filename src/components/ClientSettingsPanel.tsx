@@ -18,11 +18,10 @@ import {
   type ClientConfigurationActionState,
   useClientConfigurationApply,
 } from "./ClientConfigurationApply";
-import { ClaudeExtraConfigurationEditor } from "./ClaudeExtraConfigurationEditor";
 import { OfficialSettingsDirectory } from "./OfficialSettingsDirectory";
 import { ScrollArea } from "./ScrollArea";
 import { SettingsFields } from "./SettingsFields";
-import { SettingsGroup, SettingsLayout } from "./SettingsLayout";
+import { SettingsLayout } from "./SettingsLayout";
 import { CodexPermissionProfile } from "./CodexPermissionProfile";
 import { ClientConfigurationSourcesDialog, useClientConfigurationSources } from "./ClientConfigurationSources";
 import { WorkspaceHeader } from "./WorkspaceHeader";
@@ -35,6 +34,7 @@ interface ClientSettingsPanelProps {
   routeContentRef: RefCallback<HTMLElement>;
   app: AppKind;
   onSelectApp: (app: AppKind) => void;
+  onReturnToProviderEditor?: () => void;
   editorState: ClientSettingsEditorState;
   busy: boolean;
   configStatus: ConfigFileStatus | undefined;
@@ -47,7 +47,6 @@ interface ClientSettingsPanelProps {
   onDiscardSettings: () => void;
   onRetryLoad: (app: AppKind) => void;
   onReview: (app: AppKind) => void;
-  onClaudeExtraChange: (app: AppKind, extra: Record<string, unknown>) => void;
   globalInstructions: ReactNode;
   /** The draft facts behind `globalInstructions`, read by that dialog's close guard. */
   globalInstructionsDirty: boolean;
@@ -73,7 +72,6 @@ function actionStatus(t: TFunction, props: ClientSettingsPanelProps) {
 
 interface ConfigurationReviewProps extends ClientSettingsPanelProps {
   onManualEditStateChange: (state: ConfigurationEditState) => void;
-  onExtraEditStateChange: (state: ConfigurationEditState) => void;
 }
 
 function ClientConfigurationReview({
@@ -81,9 +79,7 @@ function ClientConfigurationReview({
   busy,
   app,
   onFileApplied,
-  onClaudeExtraChange,
   onManualEditStateChange,
-  onExtraEditStateChange,
 }: ConfigurationReviewProps) {
   const { t } = useI18n();
   const source = state.currentConfiguration;
@@ -105,18 +101,6 @@ function ClientConfigurationReview({
           source={source}
           onApplied={onFileApplied}
           onEditStateChange={onManualEditStateChange}
-        />
-      )}
-      <SettingsGroup title={t("clientConfig.review.scopeTitle")} description={<>
-          {t("clientConfig.review.scopeHelp")}
-          {app === "codex" && <>{" "}{t("clientConfig.review.scopeCodexHelp")}</>}
-      </>} />
-      {app === "claude" && (
-        <ClaudeExtraConfigurationEditor
-          extra={state.claudeExtra}
-          busy={busy}
-          onChange={(extra) => onClaudeExtraChange(app, extra)}
-          onEditStateChange={onExtraEditStateChange}
         />
       )}
     </>
@@ -218,7 +202,11 @@ function ClientSettingsToolbar({
   const working = panel.busy || configuration.applying;
   return (
     <WorkspaceHeader
-      title={t("clientConfig.title")}
+      title={t(panel.onReturnToProviderEditor ? "clientConfig.sharedTitle" : "clientConfig.title")}
+      back={panel.onReturnToProviderEditor && <Button autoFocus={panel.active} variant="back" disabled={working}
+        aria-label={t("clientConfig.backToProviderEditor")} onClick={panel.onReturnToProviderEditor}>
+        <span aria-hidden="true">←</span>
+      </Button>}
       primary={
         <ClientPicker
           app={panel.app}
@@ -290,7 +278,7 @@ function ClientSettingsActions({ panel, configuration }: {
       {previewError && <p className="asb-client-configuration-action-error asb-field-error" role="alert">{previewError}</p>}
       <div className="asb-scroll-action-buttons">
         {!issue && summary && (
-          <p className="asb-client-configuration-summary" data-pending={pendingCount > 0 || undefined} role="status">{summary}</p>
+          <p className="asb-settings-summary" data-pending={pendingCount > 0 || undefined} role="status">{summary}</p>
         )}
         {panel.hasUnsavedConfigurationDraft && <Button variant="secondary" disabled={panel.busy || configuration.applying}
           onClick={panel.onDiscardSettings}>{t("clientConfig.settings.discardDraft")}</Button>}
@@ -313,13 +301,12 @@ interface ClientSettingsDialogProps {
 function ConfigurationReviewDialog({ panel, onClose }: ClientSettingsDialogProps) {
   const { t } = useI18n();
   const [manual, setManual] = useState({ dirty: false, working: false });
-  const [extra, setExtra] = useState({ dirty: false, working: false });
-  const working = panel.busy || manual.working || extra.working;
-  const leave = useUnsavedChanges(manual.dirty || extra.dirty, working);
+  const working = panel.busy || manual.working;
+  const leave = useUnsavedChanges(manual.dirty, working);
   return <>
     <AppDialogSuspension suspended={Boolean(leave.confirmation)}>
       <AppDialog title={t("clientConfig.review.title")} busy={working} wide onClose={() => leave.request(onClose)}>
-        <ClientConfigurationReview {...panel} onManualEditStateChange={setManual} onExtraEditStateChange={setExtra} />
+        <ClientConfigurationReview {...panel} onManualEditStateChange={setManual} />
       </AppDialog>
     </AppDialogSuspension>
     {leave.confirmation}

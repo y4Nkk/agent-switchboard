@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   commitClientConfigurationRepair,
   commitManualClientConfiguration,
+  openConfigFileLocation,
   previewClientConfigurationRepair,
   previewManualClientConfiguration,
   type AppKind,
@@ -109,9 +110,10 @@ function useCurrentConfigurationEdit({ app, busy, source, onApplied }: Props) {
  * the edit icon in its heading, instead of a read-only preview above a
  * separate manual editor below. */
 export function CurrentConfigurationEditor(props: Props) {
-  const { busy, source, onEditStateChange } = props;
+  const { app, busy, source, onEditStateChange } = props;
   const { t } = useI18n();
   const edit = useCurrentConfigurationEdit(props);
+  const file = { value: source.target, open: () => openConfigFileLocation(app) };
   const repairing = !source.syntaxOk && !edit.editing;
   const dirty = edit.editing && edit.draft !== source.content;
   useEffect(() => {
@@ -139,10 +141,10 @@ export function CurrentConfigurationEditor(props: Props) {
       {edit.preview ? (
         <CodePreview target={t("clientConfig.editor.manualCandidateTarget", { target: edit.preview.file.preview.target })} content={edit.preview.file.content} />
       ) : edit.editing ? (
-        <EditableCodePreview target={t("clientConfig.editor.targetLabel", { target: source.target })} content={edit.draft}
+        <EditableCodePreview target={t("clientConfig.editor.title")} path={file} content={edit.draft}
           disabled={busy || edit.working} onChange={edit.changeDraft} />
       ) : source.exists ? (
-        <CodePreview target={t("clientConfig.editor.targetLabel", { target: source.target })} content={source.content} />
+        <CodePreview target={t("clientConfig.editor.title")} path={file} content={source.content} />
       ) : (
         <p className="asb-empty">{t("clientConfig.editor.missingFile", { target: source.target })}</p>
       )}

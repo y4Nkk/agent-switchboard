@@ -12,7 +12,7 @@ Status: implemented
 
 ## Decision
 
-资源占用归用量工作区的独立 `resources` 页签，位于重置与额度之后、降智雷达之前。固定三组为 Agent Switchboard、Codex、Claude Code；用户确认的边界是编码进程和任务子进程，包括桌面界面中运行的本机编码进程。桌面/编辑器/终端外壳和整个 WSL、容器或远端环境不整体计入。
+资源占用归运行监控工作区的独立 `resources` 页签，位于服务状态之后、降智雷达之前。固定三组为 Agent Switchboard、Codex、Claude Code；用户确认的边界是编码进程和任务子进程，包括桌面界面中运行的本机编码进程。桌面/编辑器/终端外壳和整个 WSL、容器或远端环境不整体计入。
 
 三款软件通过独立概览卡比较，卡内的「进程明细」使用[共享 CollapsibleTrigger](2026-10-14-unified-collapsible-primitive.md)。选中的软件在卡片组下方展开全宽的 `Table` 与 `Pagination`。布局归[用量面板](../feature/2026-11-27-usage-workspace-panels.md)拥有。
 

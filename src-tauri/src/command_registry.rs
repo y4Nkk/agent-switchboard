@@ -115,7 +115,7 @@ macro_rules! handler {
             crate::commands::resolve_provider_endpoints,
             crate::commands::test_usage_query,
             crate::commands::query_profile_usage,
-            crate::commands::read_profile_usages,
+            crate::commands::read_profile_usage,
             crate::commands::query_codex_official_quota,
             crate::commands::read_codex_official_quota,
             crate::commands::get_cached_codex_official_reset,

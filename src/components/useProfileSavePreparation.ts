@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { cancelProfileSave, type AppKind, type FilePreview, type ProfileSaveSource } from "../api/client";
+import { cancelProfileSave, type AppKind, type CodexProviderDraft, type FilePreview, type ProfileSaveSource } from "../api/client";
 import type { ProviderSaveReview } from "../app/provider-save-review";
+import type { ParameterChange } from "./provider-editor/parameter-changes";
 
-export interface ProfileSaveToken { source: ProfileSaveSource; app: AppKind; preparationId: string }
-export interface PendingProfileSave extends ProfileSaveToken { preview: FilePreview; review: ProviderSaveReview; sessionRevision: string }
-type Token = Pick<ProfileSaveToken, "source" | "preparationId">;
+interface Token { source: ProfileSaveSource; preparationId: string }
+type SaveDestination = Token | { source: "codexCreate"; profileId: string; draft: CodexProviderDraft };
+type PendingProfileSave = SaveDestination & {
+  app: AppKind;
+  name: string;
+  changes: ParameterChange[];
+  sessionRevision: string;
+  live?: { preview: FilePreview; review: ProviderSaveReview };
+};
+type SaveReview = Pick<PendingProfileSave, "name" | "changes" | "live">;
 interface Release { token: Token; running?: Promise<void> }
 
 /** Failed releases remain owned until a caller explicitly retries before preparing again. */
@@ -38,12 +46,12 @@ function useProfileSaveReleases(report: RefObject<(cause: unknown) => void>) {
   return { release, discard, retryReleases, releaseError };
 }
 
-/** Owns unconfirmed backend tokens; confirmed work is handed to the executor. */
-export function useProfileSavePreparation<T extends ProfileSaveToken = PendingProfileSave>(
+/** Retains the pending save while exposing only its review to the dialog. */
+export function useProfileSavePreparation(
   active: boolean, onError: (cause: unknown) => void, context = "",
 ) {
-  const [pending, setPending] = useState<T | null>(null);
-  const held = useRef<T | null>(null);
+  const [pending, setPending] = useState<SaveReview | null>(null);
+  const held = useRef<PendingProfileSave | null>(null);
   const alive = useRef(false);
   const revision = useRef(0);
   const report = useRef(onError);
@@ -53,6 +61,9 @@ export function useProfileSavePreparation<T extends ProfileSaveToken = PendingPr
   useEffect(() => { report.current = onError; }, [onError]);
   const releases = useProfileSaveReleases(report);
   const { release, discard } = releases;
+  const discardPending = useCallback(async (value: PendingProfileSave) => {
+    if (value.source !== "codexCreate") await discard(value);
+  }, [discard]);
   useEffect(() => {
     alive.current = active;
     effectContext.current = context;
@@ -62,34 +73,33 @@ export function useProfileSavePreparation<T extends ProfileSaveToken = PendingPr
       revision.current += 1;
       const value = held.current;
       held.current = null;
-      if (value) void discard(value);
+      if (value) void discardPending(value);
     };
-  }, [active, context, discard]);
+  }, [active, context, discardPending]);
   const checkpoint = useCallback(() => revision.current, []);
   const isCurrent = useCallback((expected: number) => alive.current && rendered.current.active
     && effectContext.current === rendered.current.context && revision.current === expected, []);
-  const hold = useCallback(async (value: T, expected: number) => {
-    if (!isCurrent(expected) || held.current) { await discard(value); return; }
+  const hold = useCallback(async (value: PendingProfileSave, expected: number) => {
+    if (!isCurrent(expected) || held.current) { await discardPending(value); return; }
     held.current = value;
-    setPending(value);
-  }, [discard, isCurrent]);
+    setPending({ name: value.name, changes: value.changes, live: value.live });
+  }, [discardPending, isCurrent]);
   const take = useCallback(() => {
     const value = held.current;
     held.current = null;
     if (!isCurrent(revision.current)) {
-      if (value) void discard(value);
+      if (value) void discardPending(value);
       setPending(null);
       return null;
     }
     return value;
-  }, [discard, isCurrent]);
+  }, [discardPending, isCurrent]);
   const cancel = useCallback(async () => {
     const value = held.current;
-    if (!value) return;
-    await release(value);
+    if (value && value.source !== "codexCreate") await release(value);
     if (held.current === value) { held.current = null; setPending(null); }
   }, [release]);
   const finish = useCallback(() => setPending(null), []);
   const hasUnconfirmed = useCallback(() => held.current !== null, []);
-  return { ...releases, pending, hold, take, cancel, finish, checkpoint, isCurrent, hasUnconfirmed };
+  return { ...releases, discardPending, pending: active ? pending : null, hold, take, cancel, finish, checkpoint, isCurrent, hasUnconfirmed };
 }

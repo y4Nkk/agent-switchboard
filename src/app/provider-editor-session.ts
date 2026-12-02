@@ -22,6 +22,7 @@ export interface ProviderEditorNavigation {
   onRequestHandled: (revision: number) => void;
   onReplaceSession: (request: ProviderEditorRequest) => void;
   onReload: (section: ProviderEditorSection, role: RouteRole) => void;
+  onOpenClientConfiguration: (trigger: HTMLButtonElement) => void;
   inventory: RouteInventory;
 }
 

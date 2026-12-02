@@ -12,6 +12,7 @@ type Props = {
   backLabel: string;
   busy?: boolean;
   primary?: ReactNode;
+  primaryActions?: ReactNode;
   onBack: () => void;
   className?: string;
   children: ReactNode;
@@ -30,6 +31,7 @@ export function WorkspaceSubpage({
   backLabel,
   busy = false,
   primary,
+  primaryActions,
   onBack,
   className,
   children,
@@ -56,7 +58,7 @@ export function WorkspaceSubpage({
     };
   }, [returnFocusRef, returnTarget]);
   const header = (
-    <WorkspaceHeader title={title} titleRef={heading} primary={primary} back={
+    <WorkspaceHeader title={title} titleRef={heading} primary={primary} primaryActions={primaryActions} back={
       <Button variant="back" disabled={busy} aria-label={backLabel} onClick={onBack}>
         <span aria-hidden="true">←</span>
       </Button>

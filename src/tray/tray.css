@@ -89,7 +89,7 @@ html, body, #root { background: transparent; overflow: hidden; }
 }
 
 .tray-provider-tooltip {
-  max-width: min(var(--asb-measure-form), calc(100vw - 2rem));
+  max-width: calc(100vw - 2rem);
 }
 
 .tray-provider-main {

@@ -3,14 +3,16 @@ import {
   commitCodexProfileSave, commitProfileSave, createCodexProfile, prepareCodexProfileSave, prepareProfileSave,
   type AppKind, type CodexProviderDraft, type CommandError, type ProviderDraft,
 } from "../api/client";
-import { useProfileSavePreparation, type PendingProfileSave } from "../components/useProfileSavePreparation";
+import { useProfileSavePreparation } from "../components/useProfileSavePreparation";
+import type { ParameterChange } from "../components/provider-editor/parameter-changes";
 import type { ProviderEditorSession, ProvidersDeps, SetEditorSession } from "./useProviders";
 import { routeDocument, type RouteInventory } from "../components/model-routing/model";
 import { providerSaveReview } from "./provider-save-review";
 import { restoreProviderEditorFocus } from "./provider-editor-focus";
 import type { ConversionSaveLifecycle } from "./provider-conversion-batch";
 
-type Preparation = ReturnType<typeof useProfileSavePreparation<PendingProfileSave>>;
+type Preparation = ReturnType<typeof useProfileSavePreparation>;
+type SaveReview = NonNullable<Preparation["pending"]>;
 type Saved = (app: AppKind, id: string, sessionRevision: string) => Promise<void>;
 
 function editorIdentity(session: ProviderEditorSession | null): string {
@@ -40,8 +42,8 @@ function useGenericSave(deps: ProvidersDeps, session: ProviderEditorSession | nu
   sessionVersion: () => string, conversionSave: ConversionSaveLifecycle) {
   const { busy, setBusy, clearError, onError, invalidateCandidates } = deps;
   const saving = useRef(false);
-  return useCallback(async (draft: ProviderDraft) => {
-    if (busy || saving.current || !session || session.app !== draft.app) return;
+  return useCallback(async (draft: ProviderDraft, changes: ParameterChange[]) => {
+    if (busy || saving.current || pending.hasUnconfirmed() || !session || session.app !== draft.app) return;
     if (session.app === "codex" && session.source?.kind !== "official") return;
     saving.current = true;
     conversionSave.begin(session.profileId);
@@ -57,18 +59,24 @@ function useGenericSave(deps: ProvidersDeps, session: ProviderEditorSession | nu
       const target = record ? { kind: "update" as const, profileId: record.profile.id, expectedFileHash: record.fileHash }
         : { kind: "create" as const, profileId: session.profileId };
       const prepared = await prepareProfileSave(target, draft);
+      const token = { source: "profile" as const, preparationId: prepared.preparationId };
       if (!pending.isCurrent(request) || sessionRevision !== sessionVersion()) {
-        await pending.discard({ source: "profile", preparationId: prepared.preparationId });
+        await pending.discard(token);
         return;
       }
+      const summary = { ...token, app: draft.app, name: draft.name, changes, sessionRevision };
       if (prepared.kind === "saveAndApply") {
         if (!prepared.preview || !record) {
-          await pending.discard({ source: "profile", preparationId: prepared.preparationId });
+          await pending.discard(token);
           throw { code: "profile-preview-missing", message: "", messageKey: "operations.save.previewMissing" };
         }
         const before = routeDocument({ kind: "profile", record });
         const review = providerSaveReview(draft.app, before, { ...before, draft }, routeInventory(deps));
-        await pending.hold({ source: "profile", app: draft.app, preparationId: prepared.preparationId, preview: prepared.preview, review, sessionRevision }, request);
+        await pending.hold({ ...summary, live: { preview: prepared.preview, review } }, request);
+        return;
+      }
+      if (changes.length > 0 && prepared.kind !== "noChange") {
+        await pending.hold(summary, request);
         return;
       }
       const result = await commitProfileSave(prepared.preparationId, false);
@@ -84,8 +92,8 @@ function useCodexSave(deps: ProvidersDeps, session: ProviderEditorSession | null
   sessionVersion: () => string, conversionSave: ConversionSaveLifecycle) {
   const { busy, setBusy, clearError, onError, invalidateCandidates } = deps;
   const saving = useRef(false);
-  return useCallback(async (draft: CodexProviderDraft) => {
-    if (busy || saving.current || session?.app !== "codex" || session.source?.kind === "official") return;
+  return useCallback(async (draft: CodexProviderDraft, changes: ParameterChange[]) => {
+    if (busy || saving.current || pending.hasUnconfirmed() || session?.app !== "codex" || session.source?.kind === "official") return;
     saving.current = true;
     conversionSave.begin(session.profileId);
     const sessionRevision = sessionVersion();
@@ -96,25 +104,35 @@ function useCodexSave(deps: ProvidersDeps, session: ProviderEditorSession | null
       await pending.retryReleases();
       if (!pending.isCurrent(request) || sessionRevision !== sessionVersion()) return;
       const record = session.source?.kind === "record" ? session.source.record : null;
+      const summary = { app: "codex" as const, name: draft.name, changes, sessionRevision };
       if (!record) {
+        if (changes.length > 0) {
+          await pending.hold({ ...summary, source: "codexCreate", profileId: session.profileId, draft }, request);
+          return;
+        }
         const created = await createCodexProfile(session.profileId, draft);
         invalidateCandidates();
         await saved("codex", created.profile.id, sessionRevision);
         return;
       }
       const prepared = await prepareCodexProfileSave(record.profile.id, draft, record.fileHash);
+      const token = { source: "codex" as const, preparationId: prepared.preparationId };
       if (!pending.isCurrent(request) || sessionRevision !== sessionVersion()) {
-        await pending.discard({ source: "codex", preparationId: prepared.preparationId });
+        await pending.discard(token);
         return;
       }
       if (prepared.kind === "saveAndApply") {
         if (!prepared.preview) {
-          await pending.discard({ source: "codex", preparationId: prepared.preparationId });
+          await pending.discard(token);
           throw { code: "codex-profile-save-stale", message: "", messageKey: "operations.save.codexPreviewMissing" };
         }
         const before = routeDocument({ kind: "codex", record });
         const review = providerSaveReview("codex", before, { ...before, draft }, routeInventory(deps));
-        await pending.hold({ source: "codex", app: "codex", preparationId: prepared.preparationId, preview: prepared.preview, review, sessionRevision }, request);
+        await pending.hold({ ...summary, ...token, live: { preview: prepared.preview, review } }, request);
+        return;
+      }
+      if (changes.length > 0 && prepared.kind !== "noChange") {
+        await pending.hold({ ...summary, ...token }, request);
         return;
       }
       const result = await commitCodexProfileSave(prepared.preparationId, false);
@@ -127,11 +145,12 @@ function useCodexSave(deps: ProvidersDeps, session: ProviderEditorSession | null
 
 export function useProviderSaves(deps: ProvidersDeps, session: ProviderEditorSession | null, setSession: SetEditorSession,
   editorVersion: () => number, conversionSave: ConversionSaveLifecycle) {
-  const [pendingSaveError, setPendingSaveError] = useState<unknown>(null);
+  const [failure, setFailure] = useState<{ review: SaveReview; cause: unknown } | null>(null);
   const { busy, setBusy, clearError, invalidateCandidates, onError, setAppFilter, refresh, setTargetProfile } = deps;
   const report = useCallback((cause: unknown) => onError(cause as CommandError), [onError]);
   const saveContext = useProviderSaveContext(deps, session);
   const preparation = useProfileSavePreparation(deps.active, report, saveContext.context);
+  const pendingSaveError = failure && failure.review === preparation.pending ? failure.cause : null;
   const previousContext = useRef(saveContext.context);
   const unconfirmed = preparation.hasUnconfirmed();
   useEffect(() => {
@@ -164,31 +183,40 @@ export function useProviderSaves(deps: ProvidersDeps, session: ProviderEditorSes
   const saveGenericProfile = useGenericSave(deps, session, preparation, saved, sessionVersion, conversionSave);
   const saveCodexProfile = useCodexSave(deps, session, preparation, saved, sessionVersion, conversionSave);
   const runPendingSave = useCallback(async () => {
-    if (busy) return;
+    const review = preparation.pending;
+    if (busy || !session || !review) return;
     const pendingSave = preparation.take();
     if (!pendingSave) return;
     if (pendingSave.sessionRevision !== sessionVersion()) {
-      await preparation.discard(pendingSave);
+      await preparation.discardPending(pendingSave);
       preparation.finish();
       return;
     }
     setBusy(true);
     clearError();
-    setPendingSaveError(null);
+    setFailure(null);
+    conversionSave.begin(session.profileId);
+    let committed = false;
     try {
-      const result = pendingSave.source === "codex" ? await commitCodexProfileSave(pendingSave.preparationId, true)
-        : await commitProfileSave(pendingSave.preparationId, true);
+      const result = pendingSave.source === "codexCreate" ? await createCodexProfile(pendingSave.profileId, pendingSave.draft)
+        : pendingSave.source === "codex" ? await commitCodexProfileSave(pendingSave.preparationId, !!pendingSave.live)
+          : await commitProfileSave(pendingSave.preparationId, !!pendingSave.live);
+      committed = true;
+      preparation.finish();
       invalidateCandidates();
       await saved(pendingSave.app, result.profile.id, pendingSave.sessionRevision);
-    } catch (cause) { onError(cause as CommandError); }
-    finally { preparation.finish(); setBusy(false); }
-  }, [busy, preparation, sessionVersion, setBusy, clearError, invalidateCandidates, onError, saved]);
+    } catch (cause) {
+      if (committed || !saveContext.isCurrent()) onError(cause as CommandError);
+      else setFailure({ review, cause });
+    } finally { conversionSave.finish(session.profileId); setBusy(false); }
+  }, [busy, session, preparation, sessionVersion, setBusy, clearError, invalidateCandidates, onError, saved, conversionSave, saveContext]);
   const cancelPendingSave = async () => {
-    if (busy) return;
+    const review = preparation.pending;
+    if (busy || !review) return;
     setBusy(true);
-    setPendingSaveError(null);
+    setFailure(null);
     try { await preparation.cancel(); }
-    catch (cause) { setPendingSaveError(cause); report(cause); }
+    catch (cause) { setFailure({ review, cause }); report(cause); }
     finally { setBusy(false); }
   };
   return { pendingReleaseError: preparation.releaseError, pendingSave: preparation.pending, pendingSaveError, cancelPendingSave, saveGenericProfile, saveCodexProfile, runPendingSave };

@@ -106,16 +106,6 @@
   font: var(--asb-text-title);
 }
 
-.asb-provider-parameters {
-  display: flex;
-  flex-direction: column;
-  gap: var(--asb-space-4);
-}
-
-.asb-provider-parameters > .asb-settings-actions {
-  margin-top: 0;
-}
-
 .asb-model-preference-details {
   display: grid;
   gap: var(--asb-space-1);
@@ -129,11 +119,6 @@
 .asb-model-preference-name { flex: 1 1 10rem; }
 .asb-model-preference-number { flex: 0 1 8rem; }
 :is(.asb-model-preference-name, .asb-model-preference-number) > .asb-input { inline-size: 100%; }
-
-.asb-setting-actual {
-  color: var(--asb-text-muted);
-  font: var(--asb-text-caption);
-}
 
 .asb-slider-control {
   display: grid;
@@ -150,7 +135,8 @@
 .asb-setting-pending {
   grid-column: 1 / -1;
   margin: 0;
-  color: var(--asb-action);
+  color: var(--asb-text-muted);
   font: var(--asb-text-label);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }

@@ -12,7 +12,7 @@ AppShell 使用两行两列 grid：导航跨两行，顶栏占右上，工作区
 
 主窗口通过现有 Tauri windowEffects 配置启用透明窗口与透明 WebView 背景，Windows 使用 Acrylic，macOS 使用 UnderWindowBackground。系统合成器拥有桌面背景模糊，tokens.css 只拥有深浅模式的表面染色；删除网页 chrome-blur token 及侧栏/顶栏的 backdrop-filter，不引入第二个材质实现或新依赖。
 
-原生主题也由现有 AppSettings.theme 唯一驱动：apply_desktop_settings 在其他可失败的桌面偏好应用成功后，以 Tauri 应用级 set_theme 设置 Light、Dark 或跟随系统的 None。启动、保存、修复与保存失败回滚共用这一入口；应用级主题同时作用于当前窗口及随后创建的托盘窗口，不增加前端 IPC、主题缓存、系统主题监听器或第二个设置字段。
+原生主题也由现有 AppSettings.theme 唯一驱动：apply_desktop_settings 在其他可失败的桌面偏好应用成功后，以 Tauri 应用级 set_theme 设置 Light、Dark 或跟随系统的 None。启动、保存、修复与保存失败回滚共用这一入口；应用级主题同时作用于当前窗口及随后创建的托盘窗口，不增加前端 IPC、主题缓存、系统主题监听器或第二个设置字段。该入口只应用相对最近一次成功应用的差异，规则见[偏好保存闪动](../bug-fix/2026-12-02-preference-save-flicker.md)。
 
 `.asb-workspace` 是全部一级与二级界面的唯一边界：实体背景、28px 圆角、右侧与底部 4px 外框露边及 overflow 裁切。`.asb-main` 只拥有工作区内 16px 留白、滚动和焦点滚动余量，不再计算顶栏或导航占位。二级页、扩展库和会话拥有各自的受限视口，备份历史随页面滚动。[二级工作区滚动布局](2026-11-23-workspace-subpage-scrolling.md)明确需要固定头尾的页面，固定区在工作区内由网格分配空间。启动画面独立拥有实体底色。
 

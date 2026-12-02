@@ -21,6 +21,7 @@ export interface ExtensionManagementProps {
   bindingFeedback: ReadonlyMap<string, BindingFeedback>;
   check: McpConnectionCheck;
   installTargets: string[];
+  installing: boolean;
   updateReport: SkillUpdateReport | null;
   registryUpdate?: McpRegistryUpdateReport;
   projectNames: ReadonlyMap<string, string>;

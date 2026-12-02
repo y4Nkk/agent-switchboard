@@ -1,15 +1,17 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useI18n } from "../../i18n";
+import { AppDialog } from "../AppDialog";
 import { Button } from "../Button";
-import { Collapsible, CollapsibleTrigger } from "../Collapsible";
+import { CollapsibleSection } from "../Collapsible";
 import { ExportIcon, TrashIcon, UpdateIcon } from "../icons";
 import { SettingsGroup, SettingsLayout, SettingsRow } from "../SettingsLayout";
 import { Table } from "../Table";
+import { Tabs } from "../Tabs";
 import { Time } from "../Time";
 import { CapabilityPanel } from "./CapabilityPanel";
-import { ExtensionBindings, ExtensionInstallTargets } from "./ExtensionBindings";
+import { ExtensionDeployment } from "./ExtensionBindings";
 import { ExtensionCheckPanel } from "./ExtensionCheckPanel";
-import { ExtensionResourceFacts } from "./ExtensionResourceFacts";
+import { ExtensionResourceFacts, SkillDiagnostics } from "./ExtensionResourceFacts";
 import { TRANSPORT_LABELS } from "./labels";
 import type { ExtensionManagementProps } from "./management-types";
 import { SkillSourceLink } from "./SkillSourceCandidate";
@@ -112,33 +114,61 @@ function ExtensionVersions(props: ExtensionManagementProps) {
   );
 }
 
-export function ExtensionManagement(props: ExtensionManagementProps) {
+function ExtensionDiagnostics(props: ExtensionManagementProps) {
   const { t } = useI18n();
-  const detailsId = useId();
   const [factsOpen, setFactsOpen] = useState(false);
   const { item, capabilities } = props;
+  return <>
+    {item.kind === "mcp" ? <ExtensionCheckPanel {...props} /> : <SkillDiagnostics item={item} />}
+    <div className="asb-ext-diagnostics-disclosures">
+      <CollapsibleSection className="asb-ext-diagnostic-details" open={factsOpen} onOpenChange={setFactsOpen}
+        label={t("extensions.management.resourceDetails")}>
+        <ExtensionResourceFacts item={item} />
+      </CollapsibleSection>
+      <CapabilityPanel reports={capabilities} />
+    </div>
+  </>;
+}
+
+function ExtensionMaintenance(props: ExtensionManagementProps) {
+  const { t } = useI18n();
+  return <>
+    <ExtensionVersions {...props} />
+    <div className="asb-ext-management-delete">
+      <Button variant="dangerText" disabled={props.busy} onClick={props.onDelete}>
+        <TrashIcon />{t("extensions.management.deleteDefinition")}
+      </Button>
+    </div>
+  </>;
+}
+
+export function ExtensionManagement(props: ExtensionManagementProps & { operationBusy: boolean; onClose: () => void }) {
+  const { t } = useI18n();
+  const scope = useId();
+  const viewport = useRef<HTMLDivElement>(null);
+  const [section, setSection] = useState<"deployment" | "diagnostics" | "management">("deployment");
+  const sections = [
+    { value: "deployment", label: t("extensions.management.deployTab"), content: <ExtensionDeployment {...props} /> },
+    { value: "diagnostics", label: t("extensions.management.diagnosticsTab"), content: <ExtensionDiagnostics {...props} /> },
+    { value: "management", label: t("extensions.management.manageTab"), content: <ExtensionMaintenance {...props} /> },
+  ] as const;
   return (
-    <SettingsLayout className="asb-ext-management" role="region" aria-label={t("extensions.management.aria", { name: item.name })}>
-      <ExtensionBindings {...props} />
-      <ExtensionInstallTargets {...props} />
-      {item.kind === "mcp" && <ExtensionCheckPanel {...props} />}
-      <ExtensionVersions {...props} />
-      <SettingsGroup title={t("extensions.management.details")} actions={
-        <CollapsibleTrigger open={factsOpen} onOpenChange={setFactsOpen} contentId={detailsId}
-          label={t(factsOpen ? "extensions.management.collapseDetails" : "extensions.management.expandDetails")} />
+    <AppDialog title={t("extensions.management.dialogTitle", { name: props.item.name })} busy={props.operationBusy}
+      onClose={props.onClose} wide bodyViewportRef={viewport} navigation={
+        <Tabs value={section} scope={scope} label={t("extensions.management.aria", { name: props.item.name })}
+          tabs={sections.map(({ value, label }) => ({ value, label, controls: `${scope}-${value}-panel` }))}
+          onChange={(next) => {
+            if (next === section) return;
+            setSection(next);
+            if (viewport.current) viewport.current.scrollTop = 0;
+          }} />
       }>
-        <Collapsible open={factsOpen} id={detailsId}>
-          <div className="asb-ext-details-content">
-            <div><ExtensionResourceFacts item={item} /></div>
-            <CapabilityPanel reports={capabilities} />
-          </div>
-        </Collapsible>
-      </SettingsGroup>
-      <div className="asb-ext-management-delete">
-        <Button variant="dangerText" disabled={props.busy} onClick={props.onDelete}>
-          <TrashIcon />{t("extensions.management.deleteDefinition")}
-        </Button>
-      </div>
-    </SettingsLayout>
+      {sections.map(({ value, content }) => (
+        <div key={value} id={`${scope}-${value}-panel`} role="tabpanel" aria-labelledby={`${scope}-${value}-tab`}
+          hidden={section !== value} tabIndex={section === value ? 0 : undefined}>
+          <SettingsLayout className="asb-ext-management">{content}</SettingsLayout>
+        </div>
+      ))}
+    </AppDialog>
   );
 }

@@ -7,7 +7,7 @@ import { useClientRouteTransition } from "./useClientRouteTransition";
 
 export function ClientConfigurationWorkspace({ model, active }: { model: SwitchboardModel; active: boolean }) {
   const route = useClientRouteTransition({
-    app: model.appFilter, active, onSelectApp: model.providers.selectApp, revealPicker: true,
+    app: model.appFilter, active, onSelectApp: model.selectClientConfigurationApp, revealPicker: true,
   });
   return <div ref={route.workspaceRef} className="asb-client-route-workspace asb-client-configuration-workspace">
     {(["codex", "claude"] as const).map((app) => {
@@ -44,6 +44,7 @@ function ClientConfigurationPanel({ model, app, active, onSelectApp, routeConten
       app={app}
       routeContentRef={routeContentRef}
       onSelectApp={onSelectApp}
+      onReturnToProviderEditor={model.returnToProviderEditor}
       editorState={settings.states[app]}
       busy={busy}
       configStatus={snapshot.statuses?.find((status) => status.app === app)}
@@ -70,7 +71,6 @@ function ClientConfigurationPanel({ model, app, active, onSelectApp, routeConten
         void snapshot.refresh();
       }}
       onReview={settings.reviewConfiguration}
-      onClaudeExtraChange={settings.changeClaudeExtra}
       globalInstructions={
         <GlobalPromptManager document={promptDocument}
           draft={prompts.drafts[app] ?? promptDocument?.content ?? ""}

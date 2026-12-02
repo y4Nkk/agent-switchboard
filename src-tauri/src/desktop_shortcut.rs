@@ -1,4 +1,5 @@
 use crate::commands::error::CommandError;
+use crate::local_state::AppSettings;
 use std::sync::{atomic::{AtomicBool, AtomicU32, Ordering}, Mutex};
 use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_global_shortcut::{GlobalShortcut, Modifiers, Shortcut, ShortcutState};
@@ -11,7 +12,8 @@ struct ShortcutBindings {
 
 #[derive(Default)]
 pub(crate) struct DesktopSettingsState {
-    pub gate: tokio::sync::Mutex<()>,
+    // The write gate also protects the last successfully applied desktop settings.
+    pub gate: tokio::sync::Mutex<Option<AppSettings>>,
     pub login_registration_refreshed: AtomicBool,
     bindings: Mutex<ShortcutBindings>,
     active_id: AtomicU32,

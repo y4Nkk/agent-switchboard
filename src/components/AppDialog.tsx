@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState,
-  type ReactNode, type RefObject } from "react";
+  type ReactNode, type Ref, type RefObject } from "react";
+import { UNSAFE_PortalProvider } from "react-aria";
 import { Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
 import { useI18n } from "../i18n";
 import { Button } from "./Button";
@@ -13,6 +14,8 @@ interface Props {
   busy: boolean;
   onClose: () => void;
   children: ReactNode;
+  navigation?: ReactNode;
+  bodyViewportRef?: Ref<HTMLDivElement>;
   footer?: ReactNode;
   wide?: boolean;
   narrow?: boolean;
@@ -61,7 +64,9 @@ export function AppDialogSuspension({ suspended, children }: {
  * Aria's focus isolation, the title slot and the close affordance, so every
  * dialog in the app lands on one anatomy and one of three widths.
  */
-export function AppDialog({ title, busy, onClose, children, footer, wide = false, narrow = false, tall = false }: Props) {
+export function AppDialog({
+  title, busy, onClose, children, navigation, bodyViewportRef, footer, wide = false, narrow = false, tall = false,
+}: Props) {
   const suspended = useContext(AppDialogSuspensionContext);
   const animate = useContext(OverlayMotionContext);
   const { t } = useI18n();
@@ -98,8 +103,14 @@ export function AppDialog({ title, busy, onClose, children, footer, wide = false
                   <CloseIcon />
                 </Button>
               </header>
-              <ScrollArea className="asb-dialog-body" aria-label={title}>{children}</ScrollArea>
-              {footer && <footer className="asb-dialog-footer">{footer}</footer>}
+              {/* Menus belong to the dialog's focus scope, outside the scrolling body. */}
+              <UNSAFE_PortalProvider getContainer={() => surface.current}>
+                {navigation && <div className="asb-dialog-navigation">{navigation}</div>}
+                <ScrollArea className="asb-dialog-body" aria-label={title} viewportRef={bodyViewportRef}>
+                  {children}
+                </ScrollArea>
+                {footer && <footer className="asb-dialog-footer">{footer}</footer>}
+              </UNSAFE_PortalProvider>
             </TooltipPortalContext.Provider>
           </AppDialogFieldContext.Provider>
         </Dialog>

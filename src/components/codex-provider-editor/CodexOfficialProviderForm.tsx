@@ -11,6 +11,7 @@ import type { useCodexOfficialEditor } from "./useCodexOfficialEditor";
 
 interface Props {
   formId: string;
+  parameterChangeCount: number;
   busy: boolean;
   editing: boolean;
   section: ProviderEditorSection;
@@ -76,9 +77,10 @@ export function CodexOfficialProviderForm(props: Props) {
     <div className="asb-provider-editor-section" role="tabpanel" id={`${formId}-parameters-panel`}
       aria-labelledby={`${formId}-parameters-tab`} data-editor-section="parameters" hidden={section !== "parameters"}>
       <ProviderParametersPage value={draft.parameters} parameters={parameters} busy={busy}
-        baselineValues={props.editing ? editor.baselineValues : undefined}
+        baseline={editor.parameterBaseline} changeCount={props.parameterChangeCount}
         onChange={(value) => setDraft((current) => ({ ...current, parameters: value }))} />
     </div>
-    <ParametersLoadStatus busy={busy} ready={parameters.ready} error={parameters.error} retry={parameters.retry} />
+    {section !== "parameters" && <ParametersLoadStatus busy={busy}
+      ready={parameters.ready} error={parameters.error} retry={parameters.retry} />}
   </form>;
 }

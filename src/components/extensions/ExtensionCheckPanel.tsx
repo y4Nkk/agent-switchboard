@@ -5,7 +5,7 @@ import { useI18n } from "../../i18n";
 import { tr } from "../../i18n/current";
 import { Button } from "../Button";
 import { Select } from "../Select";
-import { SettingsGroup, SettingsRow } from "../SettingsLayout";
+import { SettingsGroup } from "../SettingsLayout";
 import { Time } from "../Time";
 import { Table } from "../Table";
 import { extensionTargetOptions } from "./targets";
@@ -76,23 +76,25 @@ export function ExtensionCheckPanel(props: ExtensionManagementProps) {
   const target = value ? parseTargetValue(value) : null;
   const ownRun = check.subject?.definitionId === item.id
     && targetValue(check.subject.target) === value;
+  const checking = ownRun && check.phase !== null;
   return (
-    <SettingsGroup title={t("extensions.check.title")} description={t("extensions.check.contextHint")} actions={
-      <div className="asb-ext-actions">
-        <Button variant="secondary" disabled={busy || !target || check.phase !== null}
-          onClick={() => { if (target) void check.start({ definitionId: item.id, definitionRevision: item.revision, target }); }}>
-          {t("extensions.check.run")}
-        </Button>
-        {ownRun && check.phase !== null && (
-          <Button variant="secondary" onClick={() => void check.cancel()}>{t("confirm.cancel")}</Button>
+    <SettingsGroup title={t("extensions.check.title")} description={t("extensions.check.contextHint")}>
+      <div className="asb-ext-check-controls">
+        <Select value={value} options={options} onChange={setChosen}
+          placeholder={t("extensions.check.target")} ariaLabel={t("extensions.check.target")}
+          disabled={busy || !target || check.phase !== null} />
+        {checking ? (
+          <Button variant="secondary" onClick={() => void check.cancel()}>
+            {t("confirm.cancel")}
+          </Button>
+        ) : (
+          <Button variant="primary" disabled={busy || !target || check.phase !== null}
+            onClick={() => { if (target) void check.start({ definitionId: item.id, definitionRevision: item.revision, target }); }}>
+            {t("extensions.check.run")}
+          </Button>
         )}
       </div>
-    }>
-      <SettingsRow label={t("extensions.check.target")}>
-        <Select value={value} options={options} onChange={setChosen}
-          ariaLabel={t("extensions.check.target")} disabled={busy || check.phase !== null} />
-      </SettingsRow>
-      {ownRun && check.phase !== null && (
+      {checking && (
         <p className="asb-scope-note" role="status" aria-live="polite">
           {t(check.phase === "cancelling" ? "extensions.check.cancelling" : check.phase === "starting" ? "extensions.check.starting" : "extensions.check.running")}
         </p>

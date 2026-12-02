@@ -321,11 +321,6 @@ export function inspectClientConfigurationSources(app: AppKind, directory: strin
   return invoke<ConfigurationSources>("inspect_client_configuration_sources", { target: app, directory });
 }
 
-/** Parses the dedicated Claude extra-configuration editor. */
-export function parseClaudeExtraConfiguration(content: string): Promise<Record<string, unknown>> {
-  return invoke<Record<string, unknown>>("parse_claude_extra_configuration", { content });
-}
-
 export function getGlobalPromptDocument(app: AppKind): Promise<GlobalPromptDocument> {
   return invoke<GlobalPromptDocument>("get_global_prompt_document", { target: app });
 }

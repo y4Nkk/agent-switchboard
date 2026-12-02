@@ -1,7 +1,7 @@
 import type { ModelUsageReport } from "../api/model-usage";
 import type { TFunction } from "../i18n";
 import { TOKEN_UNIT } from "../lib/token-format";
-import type { UsageTrendSeries } from "./charts/chart-data";
+import { LOCAL_TOKEN_TOTAL_SERIES_ID, type UsageTrendSeries } from "./charts/chart-data";
 
 const ACTIVITY_WEEK_COUNT = 52;
 export const DAYS_PER_WEEK = 7;
@@ -111,11 +111,12 @@ export function modelUsageTrend(report: ModelUsageReport, slices: ModelUsageSlic
     total: recorded.get(day)?.totalTokens ?? 0,
     models: new Map<string | null, number>(recorded.get(day)?.models?.map(({ model, totalTokens }) => [model, totalTokens])),
   }));
-  if ([...recorded.values()].some((day) => day.models === null)) {
-    return [{ id: "total", label: t("usage.chart.total"), unit: TOKEN_UNIT,
-      points: rows.map(({ at, total }) => ({ at, value: total })) }];
-  }
-  return slices.map((slice, index) => ({ id: `model-${index}`, label: slice.label, unit: TOKEN_UNIT,
+  const totalSeries: UsageTrendSeries = { id: LOCAL_TOKEN_TOTAL_SERIES_ID, label: t("usage.chart.total"),
+    unit: TOKEN_UNIT, points: rows.map(({ at, total }) => ({ at, value: total })) };
+  if ([...recorded.values()].some((day) => day.models === null)) return [totalSeries];
+
+  const modelSeries = slices.map((slice, index) => ({ id: `model-${index}`, label: slice.label, unit: TOKEN_UNIT,
     points: rows.map(({ at, models }) => ({ at,
       value: slice.models.reduce((sum, model) => sum + (models.get(model) ?? 0), 0) })) }));
+  return [...modelSeries, totalSeries];
 }

@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: repeat(var(--asb-preview-columns), minmax(0, 1fr));
   gap: var(--asb-space-4);
-  width: min(100%, 720px);
+  inline-size: 100%;
 }
 
 .asb-preview-card {
@@ -57,8 +57,9 @@
 
 .asb-preview-card-art > svg {
   display: block;
-  width: 100%;
-  height: auto;
+  max-inline-size: 100%;
+  block-size: auto;
+  margin-inline: auto;
 }
 
 .asb-preview-card-caption {
@@ -108,7 +109,6 @@
 @container settings-layout (max-width: 560px) {
   .asb-preview-cards {
     grid-template-columns: minmax(0, 1fr);
-    width: min(100%, 360px);
   }
 }
 

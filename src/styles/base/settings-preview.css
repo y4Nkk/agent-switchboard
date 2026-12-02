@@ -64,8 +64,6 @@
 .asb-filepreview-body[data-fit-content] { max-height: none; }
 .asb-filepreview-content { margin: 0; font: inherit; }
 
-.asb-filepreview-body.is-expanded { max-height: 65dvh; }
-
 /* Line rows: fixed gutter column, wrapping text column — long lines fold
    instead of forcing horizontal scrolling. */
 .asb-filepreview-line {

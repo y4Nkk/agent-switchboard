@@ -12,8 +12,10 @@ interface Props {
   busy: boolean;
   onBack: () => void;
   onCancel: () => void;
+  onOpenClientConfiguration: (trigger: HTMLButtonElement) => void;
   formId?: string;
   canSave: boolean;
+  parameterChangeCount: number;
   saveLabel?: string;
   children: ReactNode;
   primary?: ReactNode;
@@ -29,8 +31,10 @@ export function ProviderEditorFrame({
   busy,
   onBack,
   onCancel,
+  onOpenClientConfiguration,
   formId,
   canSave,
+  parameterChangeCount,
   saveLabel,
   children,
   primary,
@@ -46,13 +50,18 @@ export function ProviderEditorFrame({
       backLabel={backLabel}
       busy={busy}
       primary={primary}
+      primaryActions={<Button variant="secondary" disabled={busy}
+        onClick={(event) => onOpenClientConfiguration(event.currentTarget)}>{t("clientConfig.sharedTitle")}</Button>}
       onBack={onBack}
       className="asb-provider-editor"
       footer={
         <div className="asb-scroll-action-buttons">
+          {parameterChangeCount > 0 && <p className="asb-settings-summary" data-pending role="status">
+            {t("providers.parameters.changeCount", { count: parameterChangeCount })}
+          </p>}
           <Button variant="secondary" disabled={busy} onClick={onCancel}>{t("confirm.cancel")}</Button>
           <Button type={formId ? "submit" : "button"} form={formId} variant="primary" className="asb-editor-submit" disabled={!canSubmit}>
-            {saveLabel ?? t("providers.editor.save")}
+            {saveLabel ?? t(parameterChangeCount > 0 ? "providers.editor.previewSave" : "providers.editor.save")}
           </Button>
         </div>
       }

@@ -41,12 +41,15 @@ export function officialQuotaReadings(quota: Pick<CodexOfficialQuota, "windows">
   }));
 }
 
-/** Formats a generic usage value with the unit carried by its source contract.
- * This keeps table values audit-friendly and leaves token-specific compaction
- * to the local-model token display contract. */
-export function formatUsageValue(value: number | null | undefined, unit?: string | null): string {
+/** Formats a reading with its source unit. Detail views default to exact values. */
+export function formatUsageValue(
+  value: number | null | undefined,
+  unit?: string | null,
+  notation: "standard" | "compact" = "standard",
+): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "—";
-  return appendUnit(exactValueFormatter().format(value), unit);
+  const formatter = notation === "compact" ? compactValueFormatter() : exactValueFormatter();
+  return appendUnit(formatter.format(value), unit);
 }
 
 /** Compact axis-scale value. The chart caption owns the unit label, so this

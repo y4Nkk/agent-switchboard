@@ -1,8 +1,12 @@
 import { useRef, type ChangeEvent } from "react";
 import { useI18n } from "../i18n";
+import { FactPath } from "./FactPath";
 
 interface EditableCodePreviewProps {
   target: string;
+  /** The real file being edited, when it is one: the head then shows its
+   * path as an open-location control after the target's name. */
+  path?: { value: string; open: () => Promise<void> };
   content: string;
   disabled: boolean;
   onChange: (content: string) => void;
@@ -12,6 +16,7 @@ interface EditableCodePreviewProps {
  * renderer owns parsing; this component only preserves the user's text. */
 export function EditableCodePreview({
   target,
+  path,
   content,
   disabled,
   onChange,
@@ -25,7 +30,10 @@ export function EditableCodePreview({
   return (
     <div className="asb-filepreview asb-fileeditor" aria-label={t("providers.code.editorAria", { target })}>
       <div className="asb-filepreview-head">
-        <span className="asb-code">{target}</span>
+        <span className="asb-code">
+          {target}
+          {path && <> · <FactPath path={path.value} open={path.open} /></>}
+        </span>
         <span className="asb-filepreview-meta">{t("providers.code.lines", { count: lines.length })}</span>
       </div>
       <div className="asb-fileeditor-body">

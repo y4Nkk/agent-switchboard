@@ -23,7 +23,7 @@ export const messages = {
 
   "nav.section.consumption": ["消耗统计", "Consumption"],
   "nav.section.requestPerformance": ["请求性能", "Request performance"],
-  "nav.section.quota": ["重置与额度", "Resets & Quota"],
+  "nav.section.quota": ["Codex 额度", "Codex quota"],
   "nav.section.serviceStatus": ["服务状态", "Service status"],
   "nav.section.resources": ["资源占用", "Resources"],
   "nav.section.radar": ["降智雷达", "Degradation Radar"],

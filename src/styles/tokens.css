@@ -37,6 +37,10 @@
   --asb-content: hsl(0 0% 98%);
   --asb-content-muted: hsl(240 16% 96%);
   --asb-usage-surface: color-mix(in srgb, var(--asb-text) 2%, var(--asb-content-muted));
+  --asb-activity-level-1: #f1d787;
+  --asb-activity-level-2: #f5b64b;
+  --asb-activity-level-3: #ee8239;
+  --asb-activity-level-4: #d74732;
   --asb-consumption-series-amber: #d67b08;
   --asb-consumption-series-teal: #079ea2;
   --asb-surface-rail: var(--asb-content-muted);
@@ -239,10 +243,8 @@
   --asb-detail-aside-width: 240px;
   --asb-menu-min-width: 190px;
   --asb-select-min-width: 108px;
-  /* Reading measures: a form never runs the full window width, and long
-     prose wraps inside a readable line. Consumers: .asb-form and the
-     field feedback classes in forms.css. */
-  --asb-measure-form: 48rem;
+  /* Width limits for standalone wide fields and long prose. */
+  --asb-measure-wide-field: 48rem;
   --asb-measure-prose: 65ch;
   --asb-row-min-height: calc(var(--asb-space-6) + var(--asb-space-4));
   --asb-row-min-height-compact: 44px;
@@ -274,6 +276,10 @@
     --asb-text-muted: rgba(237, 240, 247, 0.6);
     --asb-hairline: rgba(237, 240, 247, 0.14);
     --asb-hairline-strong: rgba(237, 240, 247, 0.26);
+    --asb-activity-level-1: #715923;
+    --asb-activity-level-2: #a77226;
+    --asb-activity-level-3: #dc7631;
+    --asb-activity-level-4: #ff7667;
      --asb-content: #0d2133;
      --asb-content-muted: #10293f;
     --asb-chrome-bg: rgb(17 30 43 / 0.6);
@@ -318,6 +324,10 @@
     --asb-text-muted: rgba(237, 240, 247, 0.6);
     --asb-hairline: rgba(237, 240, 247, 0.14);
     --asb-hairline-strong: rgba(237, 240, 247, 0.26);
+    --asb-activity-level-1: #715923;
+    --asb-activity-level-2: #a77226;
+    --asb-activity-level-3: #dc7631;
+    --asb-activity-level-4: #ff7667;
     --asb-content: #0d2133;
     --asb-content-muted: #10293f;
     --asb-chrome-bg: rgb(17 30 43 / 0.6);

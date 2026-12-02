@@ -42,30 +42,27 @@ pub async fn set_app_settings(
     settings: AppSettings,
 ) -> Result<AppSettings, CommandError> {
     let desktop = app.state::<DesktopSettingsState>();
-    let _guard = desktop.gate.lock().await;
-    let refresh_app = app.clone();
-    let write_app = app.clone();
-    let saved = observe(RuntimeLogAction::AppSettingsSaved, async move {
-        let app = write_app;
-        let current_state = state(&app)?;
+    let mut applied = desktop.gate.lock().await;
+    let saved = observe(RuntimeLogAction::AppSettingsSaved, async {
+        let local = state(&app)?;
         settings
             .validate()
             .map_err(|error| {
                 let (key, params) = error.parts();
                 CommandError::localized("app-settings-invalid", key, error.to_string(), params)
             })?;
+        let reader = local.clone();
         let previous = blocking(move || {
-            current_state
+            reader
                 .get_app_settings()
                 .map_err(|error| CommandError::new("app-settings-unavailable", error))
         })
         .await?;
-        if let Err(error) = apply_desktop_settings(&app, &settings) {
-            return Err(restore_desktop_settings(&app, &previous, error));
+        if let Err(error) = apply_desktop_settings(&app, &settings, &mut applied) {
+            return Err(restore_desktop_settings(&app, &previous, &mut applied, error));
         }
-        let state = state(&app)?;
         let saved = blocking(move || {
-            state
+            local
                 .set_app_settings(&settings)
                 .map_err(|error| {
                     CommandError::localized(
@@ -81,16 +78,21 @@ pub async fn set_app_settings(
             Ok(settings)
         })
         .await;
-        saved.map_err(|error| restore_desktop_settings(&app, &previous, error))
+        saved.map_err(|error| restore_desktop_settings(&app, &previous, &mut applied, error))
     })
     .await?;
     desktop.set_error(None);
-    crate::tray::refresh(&refresh_app);
+    crate::tray::refresh(&app);
     Ok(saved)
 }
 
-fn restore_desktop_settings(app: &tauri::AppHandle, previous: &AppSettings, error: CommandError) -> CommandError {
-    let error = match apply_desktop_settings(app, previous) {
+fn restore_desktop_settings(
+    app: &tauri::AppHandle,
+    previous: &AppSettings,
+    applied: &mut Option<AppSettings>,
+    error: CommandError,
+) -> CommandError {
+    let error = match apply_desktop_settings(app, previous, applied) {
         Ok(()) => error,
         Err(rollback) => CommandError::localized(
             "desktop-settings-rollback-failed",

@@ -115,6 +115,18 @@
   overflow-wrap: anywhere;
 }
 
+.asb-dialog-navigation {
+  display: flex;
+  flex: none;
+  min-width: 0;
+  padding: 0 var(--asb-space-4) var(--asb-space-2);
+  border-block-end: 1px solid var(--asb-hairline);
+}
+
+.asb-dialog-navigation > .asb-tabs {
+  margin-block-end: 0;
+}
+
 .asb-dialog-body {
   flex: 1 1 auto;
 }
@@ -162,5 +174,9 @@
   .asb-dialog-body > .asb-scroll-viewport,
   .asb-dialog-footer {
     padding: var(--asb-space-3);
+  }
+
+  .asb-dialog-navigation {
+    padding-inline: var(--asb-space-3);
   }
 }

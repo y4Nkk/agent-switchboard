@@ -19,12 +19,18 @@ function ProviderSaveConfirmation({ providers, busy }: Pick<OperationConfirmShee
   const { t } = useI18n();
   const pending = providers.pendingSave;
   if (!pending) return null;
-  return <ConfirmSheet title={t("operations.save.title")} busy={busy} confirmLabel={t("operations.save.title")}
+  const { live, changes, name } = pending;
+  return <ConfirmSheet title={t(live ? "operations.save.title" : "providers.editor.saveReviewTitle")} busy={busy}
+    confirmLabel={t(live ? "operations.save.title" : "providers.editor.save")} wide={changes.length > 0}
+    confirmDisabled={providers.pendingSaveError != null} cancelLabel={t("common.keepEditing")}
     onConfirm={() => void providers.runPendingSave()} onCancel={() => void providers.cancelPendingSave()}>
     {providers.pendingSaveError != null && <p role="alert" className="asb-fail-text">{errorText(providers.pendingSaveError, t)}</p>}
-    <ProviderSaveReview review={pending.review} />
-    <p>{t("operations.save.writesTarget", { target: pending.preview.preview.target })}</p>
-    <PreviewInspector filePreview={pending.preview} userConfigModel={null} userConfigWarnings={[]} />
+    {live ? <ProviderSaveReview review={live.review} /> : <p>{t("providers.editor.saveReviewProfile", { name })}</p>}
+    <DiffView changes={changes} label={t("providers.parameters.reviewTitle")} />
+    {live && <>
+      <p>{t("operations.save.writesTarget", { target: live.preview.preview.target })}</p>
+      <PreviewInspector filePreview={live.preview} userConfigModel={null} userConfigWarnings={[]} />
+    </>}
   </ConfirmSheet>;
 }
 

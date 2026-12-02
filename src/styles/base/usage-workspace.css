@@ -209,6 +209,13 @@
   border-radius: var(--asb-radius-pill);
 }
 
+.asb-usage-chart-swatch[data-total] {
+  width: var(--asb-space-3);
+  height: 0;
+  border-top: 2px dashed var(--asb-text);
+  border-radius: 0;
+}
+
 .asb-usage-chart-body {
   flex: 1;
   min-height: 0;

@@ -14,6 +14,7 @@ import { ProviderConnectionTest } from "./provider-editor/ProviderConnectionTest
 import { ProviderEditorFrame } from "./provider-editor/ProviderEditorFrame";
 import { ProviderAccessMode, ProviderIdentityFields, ProviderNotesField } from "./provider-editor/ProviderIdentityFields";
 import { ParametersLoadStatus, ProviderParametersPage } from "./provider-editor/ProviderParametersPage";
+import { parameterChanges, type SaveProviderDraft } from "./provider-editor/parameter-changes";
 import { ResponsesOptionsFields } from "./provider-editor/ResponsesOptionsFields";
 import { ProviderConversionSummary } from "./provider-editor/ProviderConversionSummary";
 import { useProviderEditor, type ProviderEditorState } from "./provider-editor/useProviderEditor";
@@ -35,7 +36,7 @@ interface Props extends ProviderEditorNavigation {
   onOpenOfficial: (app: AppKind) => void;
   userConfigModel: string | null;
   userConfigWarnings: LocalizedMessage[];
-  onSave: (draft: ProviderDraft) => void;
+  onSave: SaveProviderDraft<ProviderDraft>;
   onCancel: () => void;
 }
 
@@ -71,12 +72,12 @@ function ConnectionSection({ editor, ...props }: Props & { editor: Editor }) {
   </>;
 }
 
-function ParametersSection({ editor, busy, profile }: { editor: Editor; busy: boolean; profile: ProviderProfile | null }) {
+function ParametersSection({ editor, busy, changeCount }: { editor: Editor; busy: boolean; changeCount: number }) {
   return <ProviderParametersPage value={editor.draft.parameters} parameters={editor.parameters}
     onChange={(parameters) => editor.setDraft((current) => ({ ...current, parameters }))} busy={busy}
     claudeFragment={editor.draft.claudeFragment}
     onFragmentChange={(claudeFragment) => editor.setDraft((current) => ({ ...current, claudeFragment }))}
-    baselineValues={profile?.parameters.settings} />;
+    baseline={editor.parameterBaseline} changeCount={changeCount} />;
 }
 
 function ProviderEditorSession(props: Props) {
@@ -87,6 +88,7 @@ function ProviderEditorSession(props: Props) {
   const navigation = useProviderEditorSections({ ...props, app: editor.draft.app, official,
     dirty: editor.dirty, viewportRef: editor.viewportRef });
   const { section, selectSection, role, setRole, leave } = navigation;
+  const changes = parameterChanges(editor.parameters.catalog, editor.parameterBaseline, editor.draft, t);
   const [invalid, setInvalid] = useState(false);
   const formId = useId();
   const route: RouteDocument = { kind: "profile", profileId: props.profileId, draft: editor.draft };
@@ -99,12 +101,13 @@ function ProviderEditorSession(props: Props) {
     const issueRole = official ? null : routeIssueRole(route, props.inventory);
     if (issueRole) { selectSection("models"); setRole(issueRole); navigation.focusRole(issueRole); setInvalid(true); return; }
     setInvalid(false);
-    editor.save(props.onSave);
+    editor.save((draft) => props.onSave(draft, changes));
   };
   const close = () => leave.request(props.onCancel);
   return <ProviderEditorFrame title={props.profile ? t("providers.editor.title.edit") : t("providers.workspace.newProvider")}
     titleRef={editor.headingRef} viewportRef={editor.viewportRef} backLabel={t(props.returnTo === "gateway" ? "providerEditor.backToGateway" : "providers.editor.backToProviders")}
-    busy={props.busy} onBack={close} onCancel={close} formId={formId} canSave={editor.canSave && !navigation.stale}
+    busy={props.busy} onBack={close} onCancel={close} onOpenClientConfiguration={props.onOpenClientConfiguration}
+    formId={formId} canSave={editor.canSave && !navigation.stale} parameterChangeCount={changes.length}
     primary={<ProviderEditorTabs section={section} onChange={selectSection} scope={formId} busy={props.busy} official={official} />}
     saveLabel={props.conversion ? t("providers.conversion.save", { target: "Claude" }) : undefined}>
     <ProviderEditorStale stale={navigation.stale} busy={props.busy} onReload={() => props.onReload(section, role)} />
@@ -123,9 +126,10 @@ function ProviderEditorSession(props: Props) {
       </div>}
       <div className="asb-provider-editor-section" id={`${formId}-parameters-panel`} role="tabpanel"
         aria-labelledby={`${formId}-parameters-tab`} data-editor-section="parameters" hidden={section !== "parameters"}>
-        <ParametersSection editor={editor} busy={props.busy} profile={props.profile} />
+        <ParametersSection editor={editor} busy={props.busy} changeCount={changes.length} />
       </div>
-      <ParametersLoadStatus busy={props.busy} ready={editor.parameters.ready} error={editor.parameters.error} retry={editor.parameters.retry} />
+      {section !== "parameters" && <ParametersLoadStatus busy={props.busy}
+        ready={editor.parameters.ready} error={editor.parameters.error} retry={editor.parameters.retry} />}
       {invalid && <p className="asb-warn-text" role="alert">{t("providerEditor.invalidDraft")}</p>}
     </form>
     {props.profile && section === "connection" && <ProviderDiagnosticsEntry profileId={props.profileId} name={props.profile.name}

@@ -53,6 +53,15 @@ function Showcase({ id, reverse = false, showcase }: {
           <AppScreenshot shot={showcase.shot} />
         </div>
       </div>
+      {showcase.additionalShots?.length ? (
+        <div className="site-container site-showcase-gallery">
+          {showcase.additionalShots.map((shot) => (
+            <div className="reveal" key={shot.src}>
+              <AppScreenshot shot={shot} />
+            </div>
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

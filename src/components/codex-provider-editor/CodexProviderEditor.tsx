@@ -12,7 +12,8 @@ import { ProviderDiagnosticsEntry } from "../provider-diagnostics/ProviderDiagno
 import { ProviderEditorFrame } from "../provider-editor/ProviderEditorFrame";
 import { ProviderAdvancedSettings } from "../provider-editor/ProviderAdvancedSettings";
 import { ProviderNotesField } from "../provider-editor/ProviderIdentityFields";
-import { ParametersLoadStatus } from "../provider-editor/ProviderParametersPage";
+import { ParametersLoadStatus, ProviderParametersPage } from "../provider-editor/ProviderParametersPage";
+import { parameterChanges, type SaveProviderDraft } from "../provider-editor/parameter-changes";
 import { ResponsesOptionsFields } from "../provider-editor/ResponsesOptionsFields";
 import { ProviderEditorStale } from "../provider-editor/ProviderEditorStale";
 import { ProviderEditorTabs } from "../provider-editor/ProviderEditorTabs";
@@ -25,7 +26,6 @@ import { CodexAccessMode, CodexIdentityFields } from "./CodexIdentityFields";
 import { CodexModelSection } from "./CodexModelSection";
 import { CodexModelMapping } from "./CodexModelMapping";
 import { CodexOfficialProviderForm } from "./CodexOfficialProviderForm";
-import { CodexParametersPage } from "./CodexParametersPage";
 import { useCodexProviderEditor, type CodexEditorState } from "./useCodexProviderEditor";
 import { useCodexOfficialEditor } from "./useCodexOfficialEditor";
 import "../../styles/base/provider-editor.css";
@@ -36,8 +36,8 @@ interface Props extends ProviderEditorNavigation {
   busy: boolean;
   userConfigModel: string | null;
   userConfigWarnings: LocalizedMessage[];
-  onSave: (draft: CodexProviderDraft) => void;
-  onSaveOfficial: (draft: ProviderDraft) => void;
+  onSave: SaveProviderDraft<CodexProviderDraft>;
+  onSaveOfficial: SaveProviderDraft<ProviderDraft>;
   onSwitchAccessMode: (official: boolean, existing: ProviderRecord | null) => void;
   onCancel: () => void;
 }
@@ -78,9 +78,9 @@ function ConversionReview({ editor, busy }: { editor: CodexEditorState; busy: bo
   </SettingsGroup>;
 }
 
-function CodexForm({ editor, props, formId, navigation, route, onChange, showProblems, onSubmit }: {
+function CodexForm({ editor, props, formId, navigation, route, onChange, changeCount, showProblems, onSubmit }: {
   editor: CodexEditorState; props: Props; formId: string; navigation: Navigation; route: RouteDocument;
-  onChange: (document: RouteDocument) => void; showProblems: boolean;
+  onChange: (document: RouteDocument) => void; changeCount: number; showProblems: boolean;
   onSubmit: (form: HTMLFormElement) => void;
 }) {
   const { t } = useI18n();
@@ -106,16 +106,19 @@ function CodexForm({ editor, props, formId, navigation, route, onChange, showPro
     </div>
     <div className="asb-provider-editor-section" role="tabpanel" id={`${formId}-parameters-panel`}
       aria-labelledby={`${formId}-parameters-tab`} data-editor-section="parameters" hidden={section !== "parameters"}>
-      <CodexParametersPage editor={editor} busy={props.busy}
-        baselineValues={props.source?.kind === "record" ? props.source.record.parameters.settings : undefined} />
+      <ProviderParametersPage value={editor.draft.parameters} parameters={editor.parameters} busy={props.busy}
+        baseline={editor.parameterBaseline} changeCount={changeCount} codexRouting
+        onChange={(parameters) => editor.setDraft((current) => ({ ...current, parameters }))} />
     </div>
-    <ParametersLoadStatus busy={props.busy} ready={editor.parameters.ready} error={editor.parameters.error} retry={editor.parameters.retry} />
+    {section !== "parameters" && <ParametersLoadStatus busy={props.busy}
+      ready={editor.parameters.ready} error={editor.parameters.error} retry={editor.parameters.retry} />}
   </form>;
 }
 
 function CodexProviderEditorSession(props: Props) {
   const { t } = useI18n();
   const editor = useCodexProviderEditor(props.source, props.busy);
+  const changes = parameterChanges(editor.parameters.catalog, editor.parameterBaseline, editor.draft, t);
   const navigation = useProviderEditorSections({ ...props, app: "codex", official: false, dirty: editor.dirty, viewportRef: editor.viewportRef });
   const [invalid, setInvalid] = useState(0);
   const formId = useId();
@@ -133,18 +136,19 @@ function CodexProviderEditorSession(props: Props) {
       if (issueRole) navigation.focusRole(issueRole);
       setInvalid((revision) => revision + 1); return;
     }
-    setInvalid(0); editor.save(props.onSave);
+    setInvalid(0); editor.save((draft) => props.onSave(draft, changes));
   };
   const close = () => navigation.leave.request(props.onCancel);
   return <ProviderEditorFrame title={t(props.source?.kind === "record" ? "codex.editor.editTitle" : "codex.editor.newTitle")}
     titleRef={editor.headingRef} viewportRef={editor.viewportRef} backLabel={t(props.returnTo === "gateway" ? "providerEditor.backToGateway" : "codex.editor.backToProviders")}
-    busy={props.busy} onBack={close} onCancel={close} formId={formId}
+    busy={props.busy} onBack={close} onCancel={close} onOpenClientConfiguration={props.onOpenClientConfiguration} formId={formId}
     canSave={editor.parameters.ready && !editor.connection.modelsBusy && !navigation.stale}
+    parameterChangeCount={changes.length}
     primary={<ProviderEditorTabs scope={formId} section={navigation.section} onChange={navigation.selectSection} busy={props.busy} official={false} />}
     saveLabel={editor.conversion ? t("providers.conversion.save", { target: "Codex" }) : undefined}>
     <ProviderEditorStale stale={navigation.stale} busy={props.busy} onReload={() => props.onReload(navigation.section, navigation.role)} />
     <CodexForm editor={editor} props={props} formId={formId} navigation={navigation} route={route} onChange={change}
-      showProblems={invalid > 0} onSubmit={submit} />
+      changeCount={changes.length} showProblems={invalid > 0} onSubmit={submit} />
     {invalid > 0 && <p className="asb-field-error" role="alert">{t("providerEditor.invalidDraft")}</p>}
     {props.source?.kind === "record" && navigation.section === "connection" && <ProviderDiagnosticsEntry profileId={props.profileId}
       name={props.source.record.profile.name} active={props.active} disabled={props.busy} />}
@@ -156,16 +160,21 @@ function CodexOfficialSession(props: OfficialProps) {
   const { t } = useI18n();
   const record = props.source.record;
   const editor = useCodexOfficialEditor(record?.profile ?? null, props.busy);
+  const changes = parameterChanges(editor.parameters.catalog, editor.parameterBaseline, editor.draft, t);
   const navigation = useProviderEditorSections({ ...props, app: "codex", official: true, dirty: editor.dirty, viewportRef: editor.viewportRef });
   const formId = useId();
   const close = () => navigation.leave.request(props.onCancel);
   return <ProviderEditorFrame title={t(record ? "codex.official.editTitle" : "codex.official.newTitle")}
     titleRef={editor.headingRef} viewportRef={editor.viewportRef} backLabel={t(props.returnTo === "gateway" ? "providerEditor.backToGateway" : "codex.editor.backToProviders")}
-    busy={props.busy} onBack={close} onCancel={close} formId={formId} canSave={editor.canSave && !navigation.stale}
+    busy={props.busy} onBack={close} onCancel={close} onOpenClientConfiguration={props.onOpenClientConfiguration}
+    formId={formId} canSave={editor.canSave && !navigation.stale} parameterChangeCount={changes.length}
     primary={<ProviderEditorTabs scope={formId} section={navigation.section} onChange={navigation.selectSection} busy={props.busy} official />}>
     <ProviderEditorStale stale={navigation.stale} busy={props.busy} onReload={() => props.onReload(navigation.section, navigation.role)} />
     <CodexOfficialProviderForm formId={formId} busy={props.busy} editing={Boolean(record)} editor={editor} section={navigation.section}
-      onSubmit={(form) => { if (!navigation.stale && validateEditorForm(form, navigation.selectSection)) editor.save(props.onSaveOfficial); }}
+      parameterChangeCount={changes.length}
+      onSubmit={(form) => {
+        if (!navigation.stale && validateEditorForm(form, navigation.selectSection)) editor.save((draft) => props.onSaveOfficial(draft, changes));
+      }}
       onSwitchAccessMode={() => navigation.leave.request(() => props.onSwitchAccessMode(false, record))} />
     {record && navigation.section === "connection" && <ProviderDiagnosticsEntry profileId={props.profileId} name={record.profile.name}
       active={props.active} disabled={props.busy} />}

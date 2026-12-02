@@ -17,7 +17,6 @@ import {
   type CodexSubagentSettingsSnapshot,
   type ConfigFileStatus,
 } from "../api/client";
-import { sameClaudeExtra } from "../app/claude-common-settings";
 import { changedSettingValues, type ClientSettingsEditorState } from "../app/useClientSettings";
 import { sameSettingValue } from "../lib/setting-values";
 import { useI18n } from "../i18n";
@@ -153,16 +152,13 @@ function prepareChanges(props: UseClientConfigurationApplyProps): ClientConfigur
   const changes: ClientConfigurationChanges = { settings };
   if (state.keepFileValues?.length) changes.keepFileValues = state.keepFileValues;
   if (state.permissionProfile) changes.permissionProfile = state.permissionProfile;
-  if (!sameClaudeExtra(state.claudeExtra, state.editor?.settings.claudeExtra)) {
-    changes.claudeExtra = state.claudeExtra ?? {};
-  }
   if (subagentBaseline && subagentDraft) {
     const before = subagentBaseline.settings;
     const fields = (Object.keys(before) as (keyof CodexSubagentSettings)[])
       .filter((key) => !sameSettingValue(before[key], subagentDraft[key]));
     if (fields.length) changes.subagents = Object.fromEntries(fields.map((key) => [key, subagentDraft[key]]));
   }
-  return Object.keys(settings).length || changes.keepFileValues || changes.claudeExtra || changes.subagents || changes.permissionProfile ? changes : null;
+  return Object.keys(settings).length || changes.keepFileValues || changes.subagents || changes.permissionProfile ? changes : null;
 }
 
 export function useClientConfigurationApply(
@@ -180,7 +176,6 @@ export function useClientConfigurationApply(
     ? new Set([...Object.keys(changes.settings), ...(changes.keepFileValues ?? [])]).size
       + Object.keys(changes.subagents ?? {}).length
       + Number(changes.permissionProfile !== undefined)
-      + Number(changes.claudeExtra !== undefined)
     : 0;
   const source = state.editor?.source;
   const subagentStale = !!changes?.subagents && (props.subagentBaseline?.configHash !== source?.contentHash

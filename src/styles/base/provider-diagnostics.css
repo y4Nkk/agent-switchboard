@@ -1,30 +1,15 @@
-.asb-doctor-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--asb-space-2);
+.asb-doctor-checks-table :is(th, td):nth-child(2) {
+  inline-size: 1%;
 }
-
-.asb-doctor-checks {
-  min-width: 0;
-}
-
-.asb-doctor-checks {
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.asb-doctor-checks-table {
-  min-width: 48rem;
-  table-layout: fixed;
-}
-
-.asb-doctor-checks-table th:first-child { width: 9rem; }
-.asb-doctor-checks-table th:nth-child(2) { width: 8rem; }
 
 .asb-doctor-checks-table td {
   vertical-align: top;
+}
+
+.asb-doctor-check-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--asb-space-1);
 }
 
 .asb-doctor-status {
@@ -36,7 +21,6 @@
 .asb-doctor-status[data-status="warning"] { color: var(--asb-warning); }
 .asb-doctor-status[data-status="pass"] { color: var(--asb-safe); }
 
-.asb-doctor-local,
 .asb-doctor-network {
   display: flex;
   flex-direction: column;

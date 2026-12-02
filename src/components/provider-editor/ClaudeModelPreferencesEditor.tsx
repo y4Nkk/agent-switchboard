@@ -5,11 +5,14 @@ import { catalogText } from "../../i18n/errors";
 import { Button } from "../Button";
 import { Input } from "../Input";
 import { SettingsGroup, SettingsRow } from "../SettingsLayout";
+import { SettingUndoButton } from "../SettingsFields";
 import { RadioOption } from "../RadioOption";
-import { modeledPreferences, object, withModelPreference, type Fragment, type ModelPreference } from "./claude-model-preferences";
+import { modeledPreferences, modelPreferenceValue, object, preferenceModelNames, withModelPreference,
+  type Fragment, type ModelPreference } from "./claude-model-preferences";
 
 interface Props {
   fragment: Fragment;
+  baselineFragment: Fragment;
   catalog: ClaudeModelPreferencesCatalog;
   busy: boolean;
   onChange: (fragment: Fragment) => void;
@@ -21,14 +24,21 @@ interface RowProps {
   /** Model named in the accessible labels. */
   model: string;
   preferences: Fragment;
+  baseline?: Fragment;
   catalog: ClaudeModelPreferencesCatalog;
   busy: boolean;
   onChange: (key: ModelPreference, value: string | number | undefined) => void;
 }
 
-function ModelPreferencesRow({ scope, model, preferences, catalog, busy, onChange }: RowProps) {
+function ModelPreferencesRow({ scope, model, preferences, baseline, catalog, busy, onChange }: RowProps) {
   const { t } = useI18n();
   const window = preferences.autoCompactWindow;
+  const undo = (key: ModelPreference) => {
+    if (!baseline) return null;
+    const before = modelPreferenceValue(baseline, key);
+    return before !== modelPreferenceValue(preferences, key)
+      ? <SettingUndoButton busy={busy} onClick={() => onChange(key, before)} /> : null;
+  };
   const rail = (field: ModelPreference, label: string, current: string | null,
     options: ReadonlyArray<{ value: string; label: string }>, apply: (value: string) => void) =>
     <div className="asb-segments" role="radiogroup" aria-label={t("clientConfig.models.field", { model, field: label })}>
@@ -44,6 +54,7 @@ function ModelPreferencesRow({ scope, model, preferences, catalog, busy, onChang
           (key === "effortLevel" ? catalog.effortOptions : catalog.capOptions)
             .map((option) => ({ value: option.value, label: catalogText(option.label, t) })),
           (value) => onChange(key, value === "inherit" ? undefined : value))}
+        {undo(key)}
       </SettingsRow>;
     })}
     <SettingsRow label={t("clientConfig.models.window")}>
@@ -59,25 +70,28 @@ function ModelPreferencesRow({ scope, model, preferences, catalog, busy, onChang
           aria-invalid={!Number.isInteger(window) || window < catalog.autoCompactMin || window > catalog.autoCompactMax}
           onChange={(event) => onChange("autoCompactWindow", Number(event.target.value))} />
       </div>}
+      {undo("autoCompactWindow")}
     </SettingsRow>
   </div>;
 }
 
-export function ClaudeModelPreferencesEditor({ fragment, catalog, busy, onChange }: Props) {
+export function ClaudeModelPreferencesEditor({ fragment, baselineFragment, catalog, busy, onChange }: Props) {
   const { t } = useI18n();
   const [model, setModel] = useState("");
   const [pending, setPending] = useState<Fragment>({});
   const newScope = useId();
-  const entries = Object.entries(object(fragment.modelSettings))
-    .filter(([, value]) => modeledPreferences.some((key) => key in object(value)));
+  const models = object(fragment.modelSettings);
+  const baselineModels = object(baselineFragment.modelSettings);
+  const modelNames = preferenceModelNames(fragment, baselineFragment);
   const validModel = model.length > 0 && model.trim() === model && !/[\u0000-\u001f\u007f]/.test(model);
   const window = pending.autoCompactWindow;
   const validWindow = window === undefined || window === "auto" || (typeof window === "number"
     && Number.isInteger(window) && window >= catalog.autoCompactMin && window <= catalog.autoCompactMax);
   return <SettingsGroup title={t("clientConfig.models.title")}
     description={t("clientConfig.models.help", { min: catalog.autoCompactMin, max: catalog.autoCompactMax })}>
-    {entries.map(([name, preferences]) => <SettingsRow key={name} label={<code className="asb-model-effort-name">{name}</code>}
-      details={<ModelPreferencesRow scope={`${newScope}-${name}`} model={name} preferences={object(preferences)} catalog={catalog} busy={busy}
+    {modelNames.map((name) => <SettingsRow key={name} label={<code className="asb-model-effort-name">{name}</code>}
+      details={<ModelPreferencesRow scope={`${newScope}-${name}`} model={name} preferences={object(models[name])}
+        baseline={object(baselineModels[name])} catalog={catalog} busy={busy}
         onChange={(key, value) => onChange(withModelPreference(fragment, name, key, value))} />} />)}
     <SettingsRow label={t("clientConfig.models.newModel")}
       details={<ModelPreferencesRow scope={newScope} model={model || t("clientConfig.models.newModel")} preferences={pending}

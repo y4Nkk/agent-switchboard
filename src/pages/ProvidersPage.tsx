@@ -18,6 +18,7 @@ import { ProviderWorkspaceShell } from "../components/ProviderWorkspaceShell";
 import { UsageQueryWorkspace } from "../components/UsageQueryWorkspace";
 import type { ProviderEditorSession } from "../app/useProviders";
 import type { ProviderEditorNavigation } from "../app/provider-editor-session";
+import type { SaveProviderDraft } from "../components/provider-editor/parameter-changes";
 
 interface ProvidersPageProps {
   view: ProviderView;
@@ -49,7 +50,7 @@ interface ProvidersPageProps {
   onNew: () => void;
   onImport: () => void;
   onCloseEditor: () => void;
-  onSave: (draft: ProviderDraft) => Promise<void>;
+  onSave: SaveProviderDraft<ProviderDraft>;
   /** Replaces the editor session when the user picks Codex from the editor. */
   onSaveUsageQuery: (
     profile: ProviderProfile,

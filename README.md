@@ -47,7 +47,7 @@ Missing configuration, syntax errors, and external edits surface specific explan
 
 Client configuration opens a grouped form with values from the user file. **Save and preview** reviews the edited fields together before applying them. Choose **Keep file value and release from ASB** to remove the saved shared setting and leave the file value in place for subsequent switches. The native-defaults preview also lets you select which additional unmanaged fields to remove.
 
-**Configuration sources** checks the local CLI and a chosen working directory. Codex reports merged configuration, provenance, managed requirements, and Windows sandbox readiness through its App Server. The user-level permission profile selector lists recognized global profiles allowed by policy and checks legacy sandbox conflicts before confirming. Claude Code shows readable settings files and leaves session state unverified. Use `/status` in the target Claude Code session to confirm what loaded. [Codex App Server](https://learn.chatgpt.com/docs/app-server) · [Codex permission profiles](https://learn.chatgpt.com/docs/permissions) · [Claude Code settings precedence](https://code.claude.com/docs/en/settings)
+**Configuration sources** checks the local CLI and a chosen working directory. Switch between Sources and Configuration values and use the same scope and refresh controls on either tab. Codex reports merged configuration, provenance, managed requirements, and Windows sandbox readiness through its App Server. The user-level permission profile selector lists recognized global profiles allowed by policy and checks legacy sandbox conflicts before confirming. Claude Code shows readable settings files. Use `/status` in the target Claude Code session to confirm what loaded. [Codex App Server](https://learn.chatgpt.com/docs/app-server) · [Codex permission profiles](https://learn.chatgpt.com/docs/permissions) · [Claude Code settings precedence](https://code.claude.com/docs/en/settings)
 
 Codex exposes notification method and timing, automatic recaps, syntax themes, `tui.disable_paste_burst`, `features.view_image`, and typed granular approval. Provider parameters include ultrafast mode and the post-turn compaction threshold. [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference)
 
@@ -67,7 +67,7 @@ Client update journals accept only the current structured format. Older versions
 
 ## Interface preview
 
-These screenshots show the **v0.3.36 frontend** in an isolated browser with mock data. Provider profiles, model identifiers, balances, token counts, requests, and probe records are illustrative. The screenshots use the Simplified Chinese interface. [Screenshot data notes](docs/screenshots/README.md) · [Changelog](CHANGELOG.md)
+These screenshots show the desktop frontend in an isolated browser with mock data. Provider profiles, model identifiers, balances, token counts, requests, and probe records are illustrative. The screenshots use the Simplified Chinese interface. [Screenshot dates and data notes](docs/screenshots/README.md) · [Changelog](CHANGELOG.md)
 
 **Providers**
 
@@ -88,7 +88,7 @@ Review the target file, backup location, and each edited field before applying a
 
 Edit grouped user-level settings and review pending changes together before applying them.
 
-![Grouped client configuration with model behavior, subagents, and permissions](docs/screenshots/client-configuration.png)
+![Shared client configuration showing subagents, permission profiles, and security settings](docs/screenshots/client-configuration.png)
 
 **Monitoring**
 
@@ -118,7 +118,7 @@ Switch between Skills and MCP, manage client deployments, and create extensions 
 <details>
 <summary>View a repository scan and deployment details</summary>
 
-Scan results show repository progress, request stages, and available recovery actions. Deploy & diagnose groups targets, checks, version, and source information.
+Scan results show repository progress, request stages, and available recovery actions. Deploy & diagnose opens on the Deploy tab, with Diagnostics and Manage alongside it.
 
 ![Skills marketplace with repository scan progress, request details, and a recovery action](docs/screenshots/skill-market.png)
 
@@ -172,7 +172,9 @@ In **Extensions → Library**, click a card's name to edit it and use the client
 
 In **Marketplace**, select Skills or MCP. The marketplace keeps each category's search and reading position. Search skills.sh, inspect a GitHub repository directory, or scan a ZIP or local folder. skills.sh results are paged locally, up to 200 per search. MCP entries come from the official MCP Registry. The library's **Update results** menu opens MCP entries that need attention. The repository scan shows progress, request details, and failures above the results. **Resolve issues** offers applicable retries, repository moves, or narrower scan scopes. Changes to a source are saved after a successful scan. For compatible MCP updates, review the version and endpoint before deployment. Use **Associate registry version** after saving a matching connection for an update that requires manual changes.
 
-**Deploy & diagnose** groups existing deployments, new targets, connection checks, version and source, and resource details. Row-level status shows failures and retry information. Required confirmations list the configuration diff and file changes for each target. The deployment executor applies matching operations to multiple targets of one extension in an atomic plan. Updates explicitly skip Skills pinned to older content; unpinning shows whether deployment is pending. MCP checks independently select a client or project target and run the current library configuration in that target's working directory, honoring Codex's explicit directory setting. Checks use standard initialization and read advertised capability directories without calling tools. Closing management cancels the check; completion refreshes the list. Results are saved per target and definition revision and do not establish that the native client is connected. Dedicated SSE/WebSocket transports and interactive authorization require native-client verification.
+**Deploy & diagnose** opens on Deploy, where existing targets show state and enable or disable controls. Each target's menu holds removal and, for Skills, version pinning. First deployments start at the target picker. Add deployment targets opens the picker for extensions with an existing deployment. Diagnostics shows MCP connection checks or Skill dependencies and compatibility. Manage holds version, source, update, export, and deletion controls.
+
+Required confirmations list affected resources, targets, and warnings up front. Single-target plans show the configuration diff and file changes immediately. In plans with multiple targets, open the details for each target as needed. The executor applies matching operations to multiple targets of one extension in an atomic plan. Updates skip Skills pinned to older content. Unpinning shows whether deployment is pending. MCP checks run the current library configuration in the selected target's working directory and honor Codex's explicit directory setting. They use standard initialization and read advertised capability directories without calling tools. Closing the dialog requests cancellation. Completion refreshes the list and saves the result for the target and definition revision. View live status in the native client. Dedicated SSE/WebSocket transports and interactive authorization require native-client verification.
 
 ### Session search and saved snippets
 
@@ -222,7 +224,7 @@ Backup cleanup lives in **Settings → Backups → Cleanup**: whole recovery-bac
 
 ### Provider diagnostics and repair
 
-Open a saved provider's details and select **Diagnose**. Local checks cover the endpoint, protocol, authentication configuration, model, environment variables, client configuration, and gateway routing. Environment checks report variable names and their inspection scope without exposing secret values. Manually run connectivity checks or real model requests to verify the upstream service; model requests may consume provider quota. Direct upstream tests do not verify the client's complete path through the gateway.
+Open a saved provider's details and select **Diagnose**. Local checks show findings that need attention first, with passed checks available on demand. Checks cover the endpoint, protocol, authentication configuration, model, environment variables, client configuration, and gateway routing. Environment checks report variable names and their inspection scope without exposing secret values. Use Connection tests for a connectivity check or a real model request, which may consume provider quota. Verify the complete gateway path in the client. Use Repair to preview applying or undoing a repair.
 
 Codex requests read the specialized saved provider file and resolve its default model through the saved upstream mapping. A changed profile or managed account identity invalidates a prepared request. Gateway diagnostics read listener, configured port, client endpoint, and route facts independently, including when a repair plan cannot be generated.
 
@@ -250,7 +252,7 @@ Cache hit rate is cache-read tokens divided by complete input tokens across qual
 
 ### Quota cache and degradation radar
 
-**Monitoring → Resets & Quota** shows the public Codex reset signal first, followed by provider readings and official Codex account quota. Source 2 shows the upstream update, last fetch, cache state, and 24- and 48-hour forecasts. Provider readings cover the queryable remaining, used, total, and reset values. Refresh one provider or all configured queries; failed reads retain the last successful value and its timestamp. Unconfigured queries remain unknown. Each source keeps its own unit; local token consumption never implies a monetary or subscription balance. Codex official account quota remains a separate read.
+**Monitoring → Codex quota** shows public reset signals followed by the official account's current quota windows, latest observed reset, and quota trends. Source 2 shows the upstream update time, last fetch, cache state, and forecasts for 24 and 48 hours. Each panel has its own refresh action.
 
 Changed Codex logs are read through a bounded byte prefix, with full old-prefix and post-read verification. Claude consumption reads the preservation store's committed generations and their appended bytes without waiting for original-file capture or hashing preserved history again. The preservation owner still verifies originals. Normal appends do not abort consumption or discard a session; the next refresh catches up. Replacement, truncation, or rewritten records remain explicit. Sessions with no verifiable usage do not appear as measured zero consumption.
 

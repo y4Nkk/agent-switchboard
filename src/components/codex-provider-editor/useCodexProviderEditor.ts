@@ -2,6 +2,7 @@ import { useCallback, useRef, useState, type Dispatch, type SetStateAction } fro
 import type { CodexProviderDraft, SettingsValues } from "../../api/client";
 import type { CodexEditorSource } from "../../app/useProviders";
 import { codexDraftFromConversion, conversionInputsComplete, conversionLimitsComplete } from "../../lib/provider-conversion";
+import { sameConfigValue } from "../../lib/setting-values";
 import { useI18n } from "../../i18n";
 import { useProviderConnection } from "../provider-editor/useProviderConnection";
 import { useProviderParameters } from "../provider-editor/useProviderParameters";
@@ -66,9 +67,10 @@ export function useCodexProviderEditor(source: CodexEditorSource | null, busy: b
     const value = prepareCodexDraft(draft);
     if (value) onSave(value);
   };
-  return { draft, setDraft, dirty: JSON.stringify(draft) !== JSON.stringify(baseline.current),
+  return { draft, setDraft, dirty: !sameConfigValue(draft, baseline.current),
     headingRef, viewportRef, connection, fetchModels, parameters, problems, canSave, save,
-    conversion, capabilitiesReviewed, setCapabilitiesReviewed, limitsComplete };
+    conversion, capabilitiesReviewed, setCapabilitiesReviewed, limitsComplete,
+    parameterBaseline: { parameters: baseline.current.parameters } };
 }
 
 export type CodexEditorState = ReturnType<typeof useCodexProviderEditor>;
