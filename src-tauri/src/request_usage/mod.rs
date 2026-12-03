@@ -2,12 +2,13 @@
 mod aggregate;
 mod contracts;
 pub(crate) use contracts::*;
-use aggregate::Accumulator;
+use aggregate::{Accumulator, ScopeAccumulator};
 use asb_core::contracts::AppKind;
 use std::{collections::BTreeMap, path::Path, sync::{Arc, Mutex}};
 
 const PAGE_SIZE: usize = 25;
 const GROUP_PAGE_SIZE: usize = 20;
+const SCOPES: [MeasurementScope; 2] = [MeasurementScope::Generation, MeasurementScope::Transport];
 
 #[derive(Clone, Default)]
 pub(crate) struct RequestUsageReader {
@@ -36,22 +37,18 @@ impl RequestUsageReader {
 
 struct Snapshot {
     id: String,
-    start: u64,
-    end: u64,
-    bucket_ms: u64,
-    scope: MeasurementScope,
-    summary: RequestUsageMetrics,
+    generated_at_ms: u64,
+    operations: Vec<RequestUsageOperation>,
+    scopes: Vec<RequestUsageScopeTotals>,
     sources: Vec<RequestUsageSource>,
     groups: Vec<RequestUsageGroup>,
-    trend: Vec<RequestUsageBucket>,
     ids: Vec<String>,
 }
 
 impl Snapshot {
     fn report(&self, root: &Path, page: usize, group_page: usize) -> Result<RequestUsageReport, String> {
-        Ok(RequestUsageReport { snapshot_id: self.id.clone(), generated_at_ms: self.end,
-            start_at_ms: self.start, end_at_ms: self.end, bucket_ms: self.bucket_ms, scope: self.scope,
-            summary: self.summary.clone(), sources: self.sources.clone(), trend: self.trend.clone(),
+        Ok(RequestUsageReport { snapshot_id: self.id.clone(), generated_at_ms: self.generated_at_ms,
+            operations: self.operations.clone(), scopes: self.scopes.clone(), sources: self.sources.clone(),
             pages: self.pages(root, page, group_page)? })
     }
 
@@ -65,38 +62,43 @@ impl Snapshot {
         Ok(RequestUsagePages {
             groups: self.groups[offset..(offset + GROUP_PAGE_SIZE).min(self.groups.len())].to_vec(),
             total_groups: self.groups.len(), group_page, group_page_size: GROUP_PAGE_SIZE,
-            rows, page, page_size: PAGE_SIZE })
+            rows, total_records: self.ids.len(), page, page_size: PAGE_SIZE })
     }
 }
 
+type OperationKey = (MeasurementScope, AppKind, String);
+
 struct Projection {
-    summary: Accumulator,
-    groups: BTreeMap<(AppKind, Option<String>, String), Accumulator>,
-    buckets: BTreeMap<u64, Accumulator>,
+    operations: BTreeMap<OperationKey, Accumulator>,
+    groups: BTreeMap<(OperationKey, Option<String>), Accumulator>,
+    scopes: BTreeMap<MeasurementScope, ScopeAccumulator>,
     sources: Vec<RequestUsageSource>,
-    ids: Vec<String>,
+    ids: Vec<(u64, String)>,
 }
 
 impl Projection {
     fn new(app: Option<AppKind>) -> Self {
-        Self { summary: Accumulator::default(), groups: BTreeMap::new(), buckets: BTreeMap::new(),
-            sources: [AppKind::Codex, AppKind::Claude].into_iter().filter(|item| app.is_none_or(|app| app == *item))
-                .map(|app| RequestUsageSource { app, verified_records: 0, earliest_at_ms: None, latest_at_ms: None }).collect(),
+        let sources = [AppKind::Codex, AppKind::Claude].into_iter()
+            .filter(|item| app.is_none_or(|app| app == *item))
+            .flat_map(|app| SCOPES.map(|scope| RequestUsageSource {
+                app, scope, verified_records: 0,
+            })).collect();
+        Self { operations: BTreeMap::new(), groups: BTreeMap::new(), scopes: BTreeMap::new(), sources,
             ids: Vec::new() }
     }
 
-    fn add(&mut self, row: RequestUsageRow, model: Option<&str>, bucket_ms: u64) {
-        if let Some(source) = self.sources.iter_mut().find(|source| source.app == row.app) {
+    fn add(&mut self, row: RequestUsageRow, model: Option<&str>) {
+        if let Some(source) = self.sources.iter_mut().find(|source|
+            source.app == row.app && source.scope == row.scope) {
             source.verified_records += 1;
-            source.earliest_at_ms = Some(source.earliest_at_ms.unwrap_or(row.at_ms).min(row.at_ms));
-            source.latest_at_ms = Some(source.latest_at_ms.unwrap_or(row.at_ms).max(row.at_ms));
         }
         if model.is_some_and(|model| row.model.as_ref().is_none_or(|value|
             !value.to_lowercase().contains(model))) { return; }
-        self.summary.add(&row);
-        self.groups.entry((row.app, row.model.clone(), row.event_name.clone())).or_default().add(&row);
-        self.buckets.entry(row.at_ms / bucket_ms * bucket_ms).or_default().add(&row);
-        self.ids.push(row.id);
+        self.scopes.entry(row.scope).or_default().add(&row);
+        let key = (row.scope, row.app, row.event_name.clone());
+        self.operations.entry(key.clone()).or_default().add(&row);
+        self.groups.entry((key, row.model.clone())).or_default().add(&row);
+        self.ids.push((row.at_ms, row.id));
     }
 }
 
@@ -104,38 +106,22 @@ fn build(root: &Path, query: &RequestUsageQuery) -> Result<Snapshot, String> {
     query.validate()?;
     let now = chrono::Utc::now().timestamp_millis().max(0) as u64;
     let start = query.range.milliseconds().map(|span| now.saturating_sub(span)).unwrap_or(0);
-    let bucket_ms = query.range.milliseconds().map(|span| (span / 48 / 60_000).max(1) * 60_000).unwrap_or(86_400_000);
     let model = query.model.as_ref().map(|value| value.trim().to_lowercase());
     let mut result = Projection::new(query.app);
-    crate::native_telemetry::store::visit(root, query.app, query.scope, start, now,
-        |row| result.add(row, model.as_deref(), bucket_ms))?;
-    let start = if start == 0 {
-        result.sources.iter().filter_map(|source| source.earliest_at_ms).min().unwrap_or(now)
-    } else { start };
-    let mut groups: Vec<_> = result.groups.into_iter().map(|((app, model, event_name), accumulator)|
-        RequestUsageGroup { app, model, event_name, metrics: accumulator.finish() }).collect();
-    groups.sort_by(|a, b| b.metrics.records.cmp(&a.metrics.records)
+    crate::native_telemetry::store::visit(root, query.app, start, now,
+        |row| result.add(row, model.as_deref()))?;
+    let mut groups: Vec<_> = result.groups.into_iter().map(|(((scope, app, event_name), model), accumulator)|
+        RequestUsageGroup { app, scope, model, event_name, metrics: accumulator.finish() }).collect();
+    groups.sort_by(|a, b| b.metrics.totals.records.cmp(&a.metrics.totals.records)
         .then(a.model.cmp(&b.model)).then(a.event_name.cmp(&b.event_name))
         .then_with(|| (a.app == AppKind::Codex).cmp(&(b.app == AppKind::Codex))));
-    let (bucket_ms, trend) = finish_trend(result.buckets, bucket_ms);
-    Ok(Snapshot { id: uuid::Uuid::new_v4().to_string(), start, end: now, bucket_ms,
-        scope: query.scope, summary: result.summary.finish(), sources: result.sources, groups, trend, ids: result.ids })
-}
-
-fn finish_trend(buckets: BTreeMap<u64, Accumulator>, step: u64) -> (u64, Vec<RequestUsageBucket>) {
-    let first = buckets.first_key_value().map(|(at, _)| *at).unwrap_or(0);
-    let last = buckets.last_key_value().map(|(at, _)| *at).unwrap_or(first);
-    let width = (((last - first) / step / 95) + 1) * step;
-    let mut merged = BTreeMap::<u64, Accumulator>::new();
-    for (at, accumulator) in buckets { merged.entry(at / width * width).or_default().merge(accumulator); }
-    let trend = merged.into_iter().map(|(at_ms, acc)| {
-        let metrics = acc.finish();
-        RequestUsageBucket { at_ms, speed_p50: metrics.output_rate_p50,
-            first_token_p50_ms: metrics.first_token_p50_ms,
-            duration_p50_ms: metrics.duration_p50_ms,
-            failure_rate: metrics.success_ratio.map(|ratio| 100.0 - ratio) }
-    }).collect();
-    (width, trend)
+    let operations = result.operations.into_iter().map(|((scope, app, event_name), operation)|
+        RequestUsageOperation { app, scope, event_name, metrics: operation.finish() }).collect();
+    let scopes = SCOPES.into_iter().map(|scope|
+        result.scopes.remove(&scope).unwrap_or_default().finish(scope)).collect();
+    result.ids.sort_unstable_by(|a, b| b.cmp(a));
+    Ok(Snapshot { id: uuid::Uuid::new_v4().to_string(), generated_at_ms: now,
+        operations, scopes, sources: result.sources, groups, ids: result.ids.into_iter().map(|(_, id)| id).collect() })
 }
 
 #[cfg(test)]

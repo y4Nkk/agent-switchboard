@@ -13,6 +13,7 @@ function deferred<T>() {
 
 function reading(id: number): ResourceRead {
   return { sampleId: id, sampledAt: "2026-10-23T00:00:00Z", nextReadInMs: 2_000,
+    machine: { totalMemoryBytes: 16_000_000_000, availableMemoryBytes: 8_000_000_000, processCount: 150, busyCpuPercent: null },
     scope: { platform: "windows", interfaceCoverage: "verified", issues: [] }, groups: [], details: null };
 }
 
@@ -265,42 +266,4 @@ test("a hidden lifetime cannot publish into its resumed reader using the same qu
   await settle();
   assert.deepEqual(received, [2, 3]);
   assert.deepEqual(requests.map((request) => request.resetInterval), [true, true, false]);
-});
-
-function memoryReading(id: number, value: number | null): ResourceRead {
-  const metric = (value: number | null): ResourceRead["groups"][number]["cpu"] => ({
-    state: value === null ? "unavailable" : "measured", value,
-    measuredProcesses: value === null ? 0 : 1, missingProcesses: value === null ? 1 : 0,
-    issues: value === null ? ["accessDenied"] : [],
-  });
-  return { ...reading(id), groups: [{ group: "codex", presence: "running", issues: [],
-    cpu: metric(0), residentBytes: metric(value), processCount: metric(1) }] };
-}
-
-test("memory scale grows within a visible lifetime, hides unknowns, and starts fresh after re-entry", async (context) => {
-  context.mock.timers.enable({ apis: ["setTimeout"] });
-  const values = [null, 0, 2 ** 30 - 1, 2 ** 30 + 1, 2 ** 30 - 1, null, 2 ** 30 - 1];
-  const scales: Array<number | null> = [];
-  const actual: Array<number | null> = [];
-  let index = 0;
-  const reader = startResourceReading({ enqueue: createReadQueue(), selection: () => null,
-    read: async () => memoryReading(index + 1, values[index++]),
-    onActivity: () => {}, onError: () => {}, onRead: (read, _selected, scale) => {
-      scales.push(scale); actual.push(read.groups[0].residentBytes.value);
-    } });
-  context.after(() => reader.stop());
-  await settle();
-  for (let sample = 1; sample < values.length; sample++) {
-    context.mock.timers.tick(2_000);
-    await settle();
-  }
-  assert.deepEqual(actual, values);
-  assert.deepEqual(scales, [null, 2 ** 20, 2 ** 30, 2 ** 31, 2 ** 31, null, 2 ** 31]);
-  reader.stop();
-  const resumed = startResourceReading({ enqueue: createReadQueue(), selection: () => null,
-    read: async () => memoryReading(8, 1), onActivity: () => {}, onError: () => {},
-    onRead: (_read, _selection, scale) => scales.push(scale) });
-  context.after(() => resumed.stop());
-  await settle();
-  assert.equal(scales.at(-1), 2 ** 20);
 });

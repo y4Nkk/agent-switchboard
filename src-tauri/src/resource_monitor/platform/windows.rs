@@ -1,18 +1,19 @@
+mod machine;
 mod users;
 mod memory;
 
 use crate::resource_monitor::{observation::{Entry, Observation, ProcessKey, ProcessUser}, types::Issue};
-use std::{collections::HashMap, mem::size_of, os::windows::ffi::OsStringExt, path::PathBuf, ptr,
+use std::{mem::size_of, os::windows::{ffi::OsStringExt, io::AsRawHandle}, path::PathBuf, process::Child, ptr,
     time::Instant};
 use windows_sys::Win32::{
     Foundation::{CloseHandle, GetLastError, ERROR_ACCESS_DENIED, ERROR_INVALID_PARAMETER,
-        ERROR_NO_MORE_FILES, FILETIME, HANDLE, INVALID_HANDLE_VALUE},
+        ERROR_NO_MORE_FILES, FILETIME, HANDLE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0, WAIT_TIMEOUT},
     Security::{GetLengthSid, GetTokenInformation, TokenUser, TOKEN_QUERY, TOKEN_USER},
     System::{
         Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, Process32FirstW, Process32NextW,
             PROCESSENTRY32W, TH32CS_SNAPPROCESS},
-        Threading::{GetActiveProcessorCount, GetCurrentProcess, GetExitCodeProcess, GetProcessTimes,
-            OpenProcess, OpenProcessToken, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION},
+        Threading::{GetActiveProcessorCount, GetCurrentProcess, GetProcessTimes, OpenProcess, OpenProcessToken,
+            QueryFullProcessImageNameW, WaitForSingleObject, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE},
     },
 };
 
@@ -50,14 +51,15 @@ pub fn image_path(pid: u32) -> Option<PathBuf> {
     executable_path(handle.0)
 }
 
-pub struct Reader { user_sid: Vec<u8>, memory: Result<HashMap<u32, u64>, Issue> }
+pub use memory::PrivateWorkingSets;
+
+pub struct Reader { user_sid: Vec<u8> }
 
 impl Reader {
     pub fn new() -> Result<Self, String> {
         let user_sid = token_sid(unsafe { GetCurrentProcess() })
             .map_err(|issue| format!("无法读取当前进程用户身份：{issue:?}"))?;
-        let memory = memory::private_working_sets();
-        Ok(Self { user_sid, memory })
+        Ok(Self { user_sid })
     }
 
     pub fn entries(&self) -> Result<(Vec<Entry>, Vec<Issue>), String> {
@@ -88,32 +90,13 @@ impl Reader {
             ProcessUser::Unverified => return Err(Issue::EnumerationRestricted),
             ProcessUser::Current => {}
         }
-        let raw = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, entry.pid) };
-        if raw.is_null() { return Err(last_issue()); }
-        let handle = Handle(raw);
+        let handle = open_monitored_process(entry.pid)?;
         if token_sid(handle.0)? != self.user_sid { return Ok(None); }
-        let mut birth = FILETIME::default();
-        let mut exit = FILETIME::default();
-        let mut kernel = FILETIME::default();
-        let mut user = FILETIME::default();
-        if unsafe { GetProcessTimes(handle.0, &mut birth, &mut exit, &mut kernel, &mut user) } == 0 {
-            return Err(last_issue());
-        }
-        let at = Instant::now();
-        let birth = filetime(birth);
-        if birth == 0 { return Err(Issue::IdentityUnavailable); }
-        let cpu_ns = filetime(kernel).checked_add(filetime(user))
-            .and_then(|time| time.checked_mul(100)).ok_or(Issue::CounterReset);
-        let resident_bytes = match &self.memory {
-            Ok(memory) => memory.get(&entry.pid).copied().ok_or(Issue::CollectionFailed),
-            Err(issue) => Err(*issue),
-        };
         let executable = executable_path(handle.0);
-        let mut code = 0;
-        if unsafe { GetExitCodeProcess(handle.0, &mut code) } == 0 { return Err(last_issue()); }
-        if code != 259 { return Err(Issue::ProcessExited); }
-        Ok(Some(Observation { key: ProcessKey { pid: entry.pid, birth: u128::from(birth) },
-            parent_pid: entry.parent_pid, name: entry.name.clone(), executable, cpu_ns, resident_bytes, at }))
+        let (key, kernel, user) = live_process_times(entry.pid, handle.0)?;
+        let at = Instant::now();
+        let cpu_ns = kernel.checked_add(user).and_then(|time| time.checked_mul(100)).ok_or(Issue::CounterReset);
+        Ok(Some(Observation { key, parent_pid: entry.parent_pid, name: entry.name.clone(), executable, cpu_ns, at }))
     }
 
     pub fn online_cpus(&self) -> Result<u32, String> {
@@ -134,21 +117,37 @@ fn filetime(time: FILETIME) -> u64 {
     (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime)
 }
 
+fn open_monitored_process(pid: u32) -> Result<Handle, Issue> {
+    let raw = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE, 0, pid) };
+    if raw.is_null() { Err(last_issue()) } else { Ok(Handle(raw)) }
+}
+
 pub fn process_key(pid: u32) -> Result<ProcessKey, Issue> {
-    let raw = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
-    if raw.is_null() { return Err(last_issue()); }
-    let handle = Handle(raw);
+    let handle = open_monitored_process(pid)?;
+    live_process_times(pid, handle.0).map(|(key, _, _)| key)
+}
+
+pub fn child_key(child: &Child) -> Result<ProcessKey, Issue> {
+    live_process_times(child.id(), child.as_raw_handle()).map(|(key, _, _)| key)
+}
+
+fn live_process_times(pid: u32, handle: HANDLE) -> Result<(ProcessKey, u64, u64), Issue> {
     let mut birth = FILETIME::default();
     let mut exit = FILETIME::default();
     let mut kernel = FILETIME::default();
     let mut user = FILETIME::default();
-    if unsafe { GetProcessTimes(handle.0, &mut birth, &mut exit, &mut kernel, &mut user) } == 0 {
+    if unsafe { GetProcessTimes(handle, &mut birth, &mut exit, &mut kernel, &mut user) } == 0 {
         return Err(last_issue());
     }
-    if filetime(exit) != 0 { return Err(Issue::ProcessExited); }
+    // The exit FILETIME is undefined for a running process; the handle signals on exit.
+    match unsafe { WaitForSingleObject(handle, 0) } {
+        WAIT_TIMEOUT => {}
+        WAIT_OBJECT_0 => return Err(Issue::ProcessExited),
+        _ => return Err(last_issue()),
+    }
     let birth = filetime(birth);
     if birth == 0 { return Err(Issue::IdentityUnavailable); }
-    Ok(ProcessKey { pid, birth: u128::from(birth) })
+    Ok((ProcessKey { pid, birth: u128::from(birth) }, filetime(kernel), filetime(user)))
 }
 
 fn executable_path(handle: HANDLE) -> Option<PathBuf> {

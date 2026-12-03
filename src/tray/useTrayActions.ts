@@ -8,7 +8,7 @@ import { ARMED_SWITCH_TTL_MS, switchClickOutcome, type ArmedSwitch } from "./tra
 type PendingAction = { kind: "switch" | "refresh"; providerId: string } | { kind: "panel" };
 
 /** All tray commands share one serial action and structured error owner. */
-export function useTrayActions(refresh: () => Promise<void>) {
+export function useTrayActions(refresh: () => Promise<void>, onHidden: () => void) {
   const [error, setError] = useMessageState();
   const [pending, setPending] = useState<PendingAction | null>(null);
   const [armed, setArmed] = useState<ArmedSwitch | null>(null);
@@ -26,6 +26,7 @@ export function useTrayActions(refresh: () => Promise<void>) {
     void onTrayHidden(() => {
       disarm();
       dismissTooltips();
+      onHidden();
     }).then((unlisten) => { if (disposed) unlisten(); else stop = unlisten; })
       .catch((caught) => { if (!disposed) setError(caught); });
     const onKey = (event: KeyboardEvent) => {
@@ -45,7 +46,7 @@ export function useTrayActions(refresh: () => Promise<void>) {
       window.removeEventListener("blur", disarm);
       if (armedTimer.current !== null) clearTimeout(armedTimer.current);
     };
-  }, [setError, disarm]);
+  }, [setError, disarm, onHidden]);
   const run = async (mark: PendingAction, action: () => Promise<void>) => {
     if (actionInFlight.current) return;
     actionInFlight.current = true;
@@ -81,5 +82,5 @@ export function useTrayActions(refresh: () => Promise<void>) {
       await refresh();
     });
   };
-  return { error, setError, pending, armedId: armed?.providerId ?? null, run, requestSwitch, refreshUsage };
+  return { error, setError, pending, armedId: armed?.providerId ?? null, disarm, run, requestSwitch, refreshUsage };
 }

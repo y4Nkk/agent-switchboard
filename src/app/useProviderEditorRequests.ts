@@ -12,13 +12,13 @@ export function useProviderEditorRequests(deps: ProvidersDeps, session: Provider
   const handled = useCallback((value: number) => {
     if (request?.revision === value && !request.reload && session?.profileId === request.profileId && session.app === request.app) {
       setSession((current) => current?.profileId === request.profileId && current.app === request.app
-        ? { ...current, section: request.section, role: request.role, returnTo: request.returnTo } : current);
+        ? { ...current, section: request.section, role: request.role } : current);
     }
     setRequest((current) => current?.revision === value ? null : current);
   }, [request, session, setSession]);
   const replace = useCallback((next: ProviderEditorRequest) => {
     const latest = liveDeps.current;
-    const context = { ...createEditorContext(next.profileId), section: next.section, role: next.role, returnTo: next.returnTo };
+    const context = { ...createEditorContext(next.profileId), section: next.section, role: next.role };
     const codex = latest.codexRecords.find(({ profile }) => profile.id === next.profileId);
     const generic = [...latest.records, ...latest.codexOfficialRecords].find(({ profile }) => profile.id === next.profileId && profile.app === next.app);
     if (next.app === "codex" && codex) setSession({ ...context, app: "codex", source: { kind: "record", record: codex } });
@@ -35,13 +35,12 @@ export function useProviderEditorRequests(deps: ProvidersDeps, session: Provider
     latest.openEditorWorkspace();
     handled(next.revision);
   }, [handled, setSession]);
-  const open = useCallback((app: AppKind, profileId: string, section: ProviderEditorRequest["section"], role?: RouteRole,
-    returnTo: ProviderEditorRequest["returnTo"] = "providers") => {
-    setRequest({ app, profileId, section, role, returnTo, revision: ++revision.current, reload: false });
+  const open = useCallback((app: AppKind, profileId: string, section: ProviderEditorRequest["section"]) => {
+    setRequest({ app, profileId, section, revision: ++revision.current, reload: false });
   }, []);
   const reloadEditor = (section: ProviderEditorRequest["section"], role: RouteRole) => {
     if (session) setRequest({ app: session.app, profileId: session.profileId, section, role,
-      returnTo: session.returnTo, revision: ++revision.current, reload: true });
+      revision: ++revision.current, reload: true });
   };
   useEffect(() => {
     if (!request || deps.busy) return;
@@ -52,5 +51,5 @@ export function useProviderEditorRequests(deps: ProvidersDeps, session: Provider
   return { editorRequest: request, handleEditorRequest: handled, replaceEditorSession: replace, reloadEditor,
     openEditor: (profile: ProviderProfile) => open(profile.app, profile.id, "connection"),
     openCodexEditor: (record: CodexProviderRecord) => open("codex", record.profile.id, "connection"),
-    openRoutes: (app: AppKind, id: string, role?: RouteRole, returnTo?: ProviderEditorRequest["returnTo"]) => open(app, id, "models", role, returnTo) };
+    openRoutes: (app: AppKind, id: string) => open(app, id, "models") };
 }

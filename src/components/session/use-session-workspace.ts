@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SessionMeta } from "../../api/client";
-import { useWorkspaceVisible } from "../../hooks/use-workspace-visible";
+import { useWorkspaceVisibility } from "../../hooks/use-workspace-visibility";
 import type { ClientFilterValue } from "../ClientFilter";
 import { useSessionDeletion } from "./SessionDeletion";
 import { useSessionOrganization } from "./use-session-organization";
@@ -17,7 +17,7 @@ export function useSessionWorkspace(active: boolean) {
   const [action, setAction] = useState<SessionAction | null>(null);
   const [bookmarkQuery, setBookmarkQuery] = useState("");
   const [bookmarkFilter, setBookmarkFilter] = useState<ClientFilterValue>("all");
-  const current = useWorkspaceVisible(active);
+  const { visible: current } = useWorkspaceVisibility(active);
   const history = view !== "bookmarks";
   const search = useSessionSearch(current && history, view === "archived");
   const detail = useSessionDetail(current && history);

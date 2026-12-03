@@ -10,7 +10,7 @@ import { RuntimeOverviewPanel } from "../components/RuntimeOverviewPanel";
 import { PageErrorBoundary } from "../components/PageErrorBoundary";
 import { Tabs } from "../components/Tabs";
 import { useI18n } from "../i18n";
-import { useWorkspaceVisible } from "../hooks/use-workspace-visible";
+import { useWorkspaceVisibility } from "../hooks/use-workspace-visibility";
 import { LogsPage } from "./LogsPage";
 import { LEVEL_FILTERS, LOG_LEVEL_OPTIONS } from "../lib/runtime-log-labels";
 import { useRuntimeLogs } from "./use-runtime-logs";
@@ -52,7 +52,7 @@ function LogControls({ logs, logLevel, onLogLevelChange, busy }: Pick<Diagnostic
 export function DiagnosticsPage(props: DiagnosticsPageProps) {
   const { active, leaving, section, onSectionChange, profiles, busy } = props;
   const { t } = useI18n();
-  const visible = useWorkspaceVisible(active);
+  const { visible } = useWorkspaceVisibility(active);
   const [visited, setVisited] = useState<DiagnosticSection[]>([]);
   useEffect(() => {
     if (active) setVisited((current) => current.includes(section) ? current : [...current, section]);

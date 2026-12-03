@@ -5,6 +5,7 @@ use std::{collections::HashMap, time::{Duration, Instant, SystemTime}};
 pub struct Sampler {
     pub previous: HashMap<ProcessKey, TrackedProcess>,
     online_cpus: u32,
+    machine_cpu: Option<CpuTicks>,
     last_clock: Option<(Instant, SystemTime)>,
 }
 
@@ -12,6 +13,7 @@ pub struct Snapshot {
     pub at: Instant,
     sample_id: u64,
     sampled_at: String,
+    machine: MachineReading,
     scope: Scope,
     groups: Vec<GroupReading>,
     processes: HashMap<Group, Vec<ProcessReading>>,
@@ -25,18 +27,33 @@ impl Sampler {
         let mut processes: HashMap<Group, Vec<ProcessReading>> = HashMap::new();
         let mut baselines = HashMap::new();
         for process in collection.processes {
+            let resident_bytes = process.resident_bytes();
             let observation = process.observation;
-            let cpu = if reset { Err(Issue::WarmingUp) } else if interrupted { Err(Issue::IntervalInterrupted) }
-                else if topology_changed || collection.group_issues.get(&process.owner.group)
-                    .is_some_and(|issues| issues.contains(&Issue::CpuTopologyChanged)) { Err(Issue::CpuTopologyChanged) }
+            let cpu_topology_changed = topology_changed || collection.group_issues.get(&process.owner.group)
+                .is_some_and(|issues| issues.contains(&Issue::CpuTopologyChanged));
+            let cpu = if let Err(issue) = observation.cpu_ns { Err(issue) }
+                else if reset { Err(Issue::WarmingUp) } else if interrupted { Err(Issue::IntervalInterrupted) }
+                else if cpu_topology_changed { Err(Issue::CpuTopologyChanged) }
                 else if self.previous.get(&observation.key).is_some_and(|previous| previous.owner.group != process.owner.group) {
                     Err(Issue::IntervalInterrupted)
                 } else { cpu_percent(&observation, self.previous.get(&observation.key), collection.online_cpus) };
-            processes.entry(process.owner.group).or_default().push(process_reading(&observation, process.owner, cpu));
+            let mut row = process_reading(&observation, process.owner, cpu, resident_bytes);
+            if cpu_topology_changed { push_issue(&mut row.cpu.issues, Issue::CpuTopologyChanged); }
+            processes.entry(process.owner.group).or_default().push(row);
             baselines.insert(observation.key, TrackedProcess { owner: process.owner,
                 executable: observation.executable, cpu_ns: observation.cpu_ns, at: observation.at });
         }
         for rows in processes.values_mut() { rows.sort_by_key(|process| process.pid); }
+        let interval = self.last_clock.and_then(|(at, _)| collection.at.checked_duration_since(at));
+        let machine = &collection.machine;
+        let busy_cpu_percent = if reset || interrupted || topology_changed { None } else {
+            self.machine_cpu.zip(machine.cpu).and_then(|(old, new)| machine_cpu_percent(old, new, interval?))
+        };
+        self.machine_cpu = machine.cpu;
+        let machine = MachineReading { total_memory_bytes: machine.total_memory_bytes,
+            available_memory_bytes: machine.available_memory_bytes.filter(|available|
+                machine.total_memory_bytes.is_some_and(|total| *available <= total)),
+            process_count: machine.process_count, busy_cpu_percent };
         self.previous = baselines;
         self.online_cpus = collection.online_cpus;
         self.last_clock = Some((collection.at, wall));
@@ -46,11 +63,19 @@ impl Sampler {
         }).collect();
         let mut scope_issues = collection.scope_issues;
         if cfg!(target_os = "linux") { push_issue(&mut scope_issues, Issue::ApproximateRss); }
-        Snapshot { at: collection.at, sample_id,
+        Snapshot { machine, at: collection.at, sample_id,
             sampled_at: chrono::Utc::now().to_rfc3339(),
             scope: Scope { platform: std::env::consts::OS.to_string(),
                 interface_coverage: collection.interface.coverage, issues: scope_issues }, groups, processes }
     }
+}
+
+fn machine_cpu_percent(old: CpuTicks, new: CpuTicks, interval: Duration) -> Option<f64> {
+    if !(Duration::from_millis(200)..=Duration::from_secs(5)).contains(&interval) { return None; }
+    let total = new.total.checked_sub(old.total)?;
+    let idle = new.idle.checked_sub(old.idle)?;
+    let busy = total.checked_sub(idle)?;
+    (total > 0).then(|| 100.0 * busy as f64 / total as f64)
 }
 
 fn cpu_percent(process: &Observation, previous: Option<&TrackedProcess>, cpus: u32) -> Result<f64, Issue> {
@@ -73,12 +98,12 @@ fn clock_interrupted(previous: Option<(Instant, SystemTime)>, at: Instant, wall:
     monotonic.abs_diff(wall) > Duration::from_millis(500)
 }
 
-fn process_reading(process: &Observation, owner: Owner, cpu: Result<f64, Issue>) -> ProcessReading {
+fn process_reading(process: &Observation, owner: Owner, cpu: Result<f64, Issue>, resident_bytes: Result<u64, Issue>) -> ProcessReading {
     let role = match owner.evidence {
         Evidence::Application => Role::Application, Evidence::Executable => Role::Engine,
         Evidence::Webview => Role::Interface, Evidence::Ancestor | Evidence::Retained => Role::Task,
     };
-    let memory = process.resident_bytes.and_then(|bytes| {
+    let memory = resident_bytes.and_then(|bytes| {
         if bytes > 9_007_199_254_740_991 { Err(Issue::CounterReset) } else { Ok(bytes as f64) }
     });
     ProcessReading { key: process.key.encoded(), pid: process.key.pid,
@@ -93,7 +118,7 @@ fn group_reading(group: Group, rows: &[ProcessReading], issues: Vec<Issue>) -> G
     let mut cpu = aggregate_readings(rows.iter().map(|row| &row.cpu), &coverage);
     if let Some(value) = cpu.value {
         // Kernel scheduler ticks may round a fully busy interval slightly above 100%.
-        if value > 101.0 { cpu = Metric::unavailable(Issue::CounterReset); }
+        if value > 101.0 { cpu.invalidate(Issue::CounterReset); }
         else { cpu.value = Some(value.min(100.0)); }
     }
     let resident_bytes = aggregate_readings(rows.iter().map(|row| &row.resident_bytes), &coverage);
@@ -114,26 +139,17 @@ fn aggregate_readings<'a>(readings: impl Iterator<Item = &'a Metric>, coverage: 
 }
 
 impl Snapshot {
-    pub fn read(&self, request: &ReadRequest) -> ResourceRead {
-        let mut groups = self.groups.clone();
-        if request.reset_interval {
-            for group in &mut groups {
-                if group.presence == Presence::Running { group.cpu = Metric::unavailable(Issue::WarmingUp); }
-            }
-        }
-        let details = request.details.as_ref().map(|detail| {
+    pub fn read(&self, detail: Option<&DetailRequest>) -> ResourceRead {
+        let details = detail.map(|detail| {
             let rows = self.processes.get(&detail.group).map(Vec::as_slice).unwrap_or(&[]);
             let page = (detail.page as usize).min(rows.len().div_ceil(PAGE_SIZE).max(1));
             let start = (page - 1) * PAGE_SIZE;
-            let mut selected: Vec<ProcessReading> = rows.iter().skip(start).take(PAGE_SIZE).cloned().collect();
-            if request.reset_interval {
-                for process in &mut selected { process.cpu = Metric::unavailable(Issue::WarmingUp); }
-            }
-            Details { group: detail.group, page: page as u32, page_size: PAGE_SIZE, total: rows.len(), rows: selected }
+            Details { group: detail.group, page: page as u32, page_size: PAGE_SIZE, total: rows.len(),
+                rows: rows.iter().skip(start).take(PAGE_SIZE).cloned().collect() }
         });
-        ResourceRead { sample_id: self.sample_id, sampled_at: self.sampled_at.clone(),
+        ResourceRead { machine: self.machine.clone(), sample_id: self.sample_id, sampled_at: self.sampled_at.clone(),
             next_read_in_ms: SAMPLE_INTERVAL_MS.saturating_sub(self.at.elapsed().as_millis() as u64),
-            scope: self.scope.clone(), groups, details }
+            scope: self.scope.clone(), groups: self.groups.clone(), details }
     }
 }
 

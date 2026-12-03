@@ -194,7 +194,7 @@ export function CodexProvidersPage(props: Props) {
   if (props.editorSession) return (
     <div className="asb-subpage-route" hidden={!props.active}>
       <CodexProviderEditor key={props.editorSession.instanceId} active={props.active} source={props.editorSession.source} busy={props.busy}
-        {...props.editorNavigation} profileId={props.editorSession.profileId} section={props.editorSession.section} routeRole={props.editorSession.role} returnTo={props.editorSession.returnTo}
+        {...props.editorNavigation} profileId={props.editorSession.profileId} section={props.editorSession.section} routeRole={props.editorSession.role}
         userConfigModel={props.userConfigModel} userConfigWarnings={props.userConfigWarnings}
         onSave={props.onSave} onSaveOfficial={props.onSaveOfficial}
         onSwitchAccessMode={props.onSwitchAccessMode} onCancel={props.onCloseEditor}

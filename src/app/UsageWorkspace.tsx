@@ -10,7 +10,7 @@ import { CodexResetPanel } from "../components/CodexResetPanel";
 import { useCodexOfficialReset, useCodexResetSignal } from "../components/quota-reads";
 import type { useCodexProbe } from "./useCodexProbe";
 import { useI18n } from "../i18n";
-import { useWorkspaceVisible } from "../hooks/use-workspace-visible";
+import { useWorkspaceVisibility } from "../hooks/use-workspace-visibility";
 import { UsagePage } from "../pages/UsagePage";
 import { RequestUsagePanel } from "../components/request-usage/RequestUsagePanel";
 import { ResourceUsagePage } from "../pages/ResourceUsagePage";
@@ -66,7 +66,8 @@ export function UsageWorkspace({ active, section, onSectionChange, probe }: {
 }) {
   const { t } = useI18n();
   const id = useId();
-  const visible = useWorkspaceVisible(active);
+  const visibility = useWorkspaceVisibility(active);
+  const { visible } = visibility;
   const [radarOpened, setRadarOpened] = useState(section === "radar");
   const [historyOpened, setHistoryOpened] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -122,7 +123,7 @@ export function UsageWorkspace({ active, section, onSectionChange, probe }: {
             active={radarActive && !showHistory} runCount={runCount} onRunCountChange={setRunCount} onQuestionChange={setQuestionId} />}
         </UsagePanel>
         <UsagePanel id={id} section="resources" selected={section} active={active}>
-          {showResources && <ResourceUsagePage resources={resources} active={resourcesActive} />}
+          {showResources && <ResourceUsagePage resources={resources} active={resourcesActive} visibility={visibility} />}
         </UsagePanel>
       </div>
       {historyOpened && (

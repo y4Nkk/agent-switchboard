@@ -35,7 +35,7 @@ export function TrayProviderItem({ provider, busy, switchingId, armedId, refresh
   const status = provider.active
     ? t("tray.provider.current")
     : switchingId === provider.id ? t("tray.provider.switching")
-    : armed ? confirmLabel : t("tray.provider.switch");
+    : armed ? t("tray.provider.confirmAgain") : t("tray.provider.switch");
   const summary = [provider.name, ...content.readings.map((reading) => reading.summary), content.alert?.detail]
     .filter(Boolean).join("\n");
   const refreshLabel = t("tray.usage.refresh");

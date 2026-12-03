@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { Area, CartesianGrid, ComposedChart, Line, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, Bar, CartesianGrid, ComposedChart, DefaultZIndexes, Line, Tooltip, XAxis, YAxis } from "recharts";
 import { useCountUp } from "@/hooks/use-count-up";
 import { useI18n } from "../../i18n";
 import { formatCompactUsageValue, formatUsageValue } from "../../lib/usage-format";
@@ -120,9 +120,22 @@ function TrendLegend({ prepared, valueKind }: { prepared: PreparedTrendSeries[];
 function TrendSwatch({ seriesId, index, valueKind }: {
   seriesId: string; index: number; valueKind: UsageTrendValueKind;
 }) {
-  const total = valueKind === "local-token" && seriesId === LOCAL_TOKEN_TOTAL_SERIES_ID;
-  return <span className="asb-usage-chart-swatch" aria-hidden data-total={total || undefined}
-    style={total ? undefined : { backgroundColor: chartSeriesColor(index, valueKind) }} />;
+  const { total, stroke, strokeWidth } = trendStroke(seriesId, index, valueKind);
+  const local = valueKind === "local-token";
+  return <span className="asb-usage-chart-swatch" aria-hidden data-line={local || undefined}
+    data-total={total || undefined}
+    style={{ backgroundColor: stroke, height: local ? strokeWidth : undefined }} />;
+}
+
+function trendStroke(seriesId: string, index: number, valueKind: UsageTrendValueKind) {
+  if (valueKind === "local-token" && seriesId === LOCAL_TOKEN_TOTAL_SERIES_ID) {
+    return { total: true, stroke: "var(--asb-consumption-total)", strokeWidth: 2 };
+  }
+  return {
+    total: false,
+    stroke: chartSeriesColor(index, valueKind),
+    strokeWidth: valueKind === "local-token" ? 1.25 : 2.5,
+  };
 }
 
 function TrendPlot({ rows, prepared, valueKind, onActiveIndex }: {
@@ -138,8 +151,10 @@ function TrendPlot({ rows, prepared, valueKind, onActiveIndex }: {
   const formatTick = (timestamp: number) => local ? date.format(timestamp)
     : shortRange ? `${formatChartAxisTime(timestamp)} ${clock.format(timestamp)}` : formatChartAxisTime(timestamp);
   const ticks = local ? (rows.length <= 8 ? rows.map((row) => row.timestamp) : undefined) : trendTimeTicks(rows, formatTick);
+  const margin = local ? { top: 8, right: 8, bottom: 0, left: 22 }
+    : { top: 4, right: shortRange ? 36 : 18, bottom: 0, left: 0 };
   return <ChartFrame>
-    <ComposedChart data={rows} margin={{ top: 4, right: local ? 22 : shortRange ? 36 : 18, bottom: 0, left: local ? 22 : 0 }}
+    <ComposedChart data={rows} margin={margin}
       onMouseMove={(state) => {
         if (!onActiveIndex) return;
         const index = Number(state.activeTooltipIndex);
@@ -152,30 +167,37 @@ function TrendPlot({ rows, prepared, valueKind, onActiveIndex }: {
           <stop offset="100%" stopColor={chartSeriesColor(0, valueKind)} stopOpacity={0} />
         </linearGradient>
       </defs>}
-      <YAxis hide={local} width={44} domain={trendYAxisDomain(prepared, valueKind)} tickCount={4}
+      <YAxis orientation={local ? "right" : "left"} width={local ? "auto" : 44}
+        domain={trendYAxisDomain(prepared, valueKind)} tickCount={4} allowDecimals={!local} tickMargin={local ? 8 : undefined}
         tickFormatter={(value: number) => formatCompactUsageValue(value)}
         tickLine={false} axisLine={false} tick={AXIS_TICK} />
       <XAxis dataKey="timestamp" type="number" scale={local ? "utc" : "time"} domain={["dataMin", "dataMax"]}
-        ticks={ticks} interval="preserveStartEnd"
+        ticks={ticks} interval="preserveStartEnd" padding={local ? { left: 14, right: 14 } : undefined}
         tickFormatter={(value: number) => formatTick(Number(value))}
         tickLine={false} axisLine={false} tickMargin={12} tick={AXIS_TICK} />
-      {local && <CartesianGrid vertical={false} stroke="var(--asb-hairline)" strokeDasharray="3 4" />}
+      {local && <CartesianGrid vertical={false} stroke="var(--asb-hairline)" syncWithTicks />}
       <Tooltip isAnimationActive={false} content={({ active, payload }) => {
         const row = payload[0]?.payload as TrendRow | undefined;
         return active && row ? <TrendTooltipCard row={row} prepared={prepared}
           unit={prepared[0].unit} valueKind={valueKind} /> : null;
-      }} cursor={{ stroke: "var(--asb-hairline-strong)", strokeWidth: 1, strokeDasharray: "4 4" }} />
+      }} cursor={{ stroke: "var(--asb-hairline-strong)", strokeWidth: 1, strokeDasharray: local ? undefined : "4 4" }} />
       {!local && prepared.length === 1 && <Area type="monotone" dataKey={prepared[0].id}
         stroke="none" fill={`url(#${gradientId})`} dot={false} connectNulls={false} isAnimationActive={false} />}
+      {local && prepared.some((entry) => entry.id === LOCAL_TOKEN_TOTAL_SERIES_ID) &&
+        <Bar dataKey={LOCAL_TOKEN_TOTAL_SERIES_ID} fill="var(--asb-consumption-total-bar)"
+          maxBarSize={28} radius={[2, 2, 0, 0]} tooltipType="none" activeBar={false} isAnimationActive={false} />}
       {prepared.map((entry, index) => {
-        const total = local && entry.id === LOCAL_TOKEN_TOTAL_SERIES_ID;
-        const color = total ? "var(--asb-text)" : chartSeriesColor(index, valueKind);
-        return <Line key={entry.id} type={total ? "linear" : "monotone"} dataKey={entry.id}
-          name={entry.label} stroke={color} strokeWidth={local && !total ? 2 : 2.5}
-          strokeDasharray={total ? "6 4" : undefined}
-          dot={local && rows.length > 1 ? false
-            : <IsolatedDot color={color} timestamps={isolatedTimestamps(rows, entry.id)} />}
-          activeDot={<ActiveDot color={color} />} connectNulls={false} isAnimationActive={false} />;
+        const { total, stroke, strokeWidth } = trendStroke(entry.id, index, valueKind);
+        const dailyMarker = total ? { r: 6, fill: "none", stroke, strokeWidth: 2 }
+          : { r: 3, fill: stroke, stroke: "var(--asb-content-muted)", strokeWidth: 1 };
+        const dot = local ? rows.length === 1 && dailyMarker
+          : <IsolatedDot color={stroke} timestamps={isolatedTimestamps(rows, entry.id)} />;
+        return <Line key={entry.id} type="monotone" dataKey={entry.id}
+          name={entry.label} stroke={stroke} strokeWidth={strokeWidth}
+          strokeLinejoin={local ? "round" : undefined} strokeLinecap={local ? "round" : undefined}
+          zIndex={total ? DefaultZIndexes.line - 1 : DefaultZIndexes.line}
+          dot={dot} activeDot={local ? dailyMarker : <ActiveDot color={stroke} />}
+          connectNulls={false} isAnimationActive={false} />;
       })}
     </ComposedChart>
   </ChartFrame>;

@@ -1,20 +1,31 @@
-use crate::resource_monitor::types::Issue;
+use crate::resource_monitor::{observation::ProcessKey, types::Issue};
 use std::{collections::HashMap, mem::size_of, ptr};
 use windows_sys::Win32::System::Performance::{
     PdhAddEnglishCounterW, PdhCloseQuery, PdhCollectQueryData, PdhGetFormattedCounterArrayW,
-    PdhOpenQueryW, PDH_CSTATUS_NEW_DATA, PDH_CSTATUS_VALID_DATA, PDH_FMT_COUNTERVALUE_ITEM_W,
+    PdhGetRawCounterValue, PdhOpenQueryW, PDH_RAW_COUNTER, PDH_CSTATUS_NEW_DATA, PDH_CSTATUS_VALID_DATA, PDH_FMT_COUNTERVALUE_ITEM_W,
     PDH_FMT_DOUBLE, PDH_HCOUNTER, PDH_HQUERY, PDH_MORE_DATA,
 };
 
 struct Query(PDH_HQUERY);
 impl Drop for Query { fn drop(&mut self) { unsafe { PdhCloseQuery(self.0); } } }
 
+pub struct PrivateWorkingSets(Result<HashMap<u32, u64>, Issue>);
+
+impl PrivateWorkingSets {
+    /// Capture after discovery has obtained the birth identity of every candidate.
+    pub fn collect() -> Self { Self(private_working_sets()) }
+
+    pub fn resident_bytes(&self, before: ProcessKey) -> Result<u64, Issue> {
+        let values = self.0.as_ref().map_err(|issue| *issue)?;
+        if super::process_key(before.pid)? != before { return Err(Issue::IdentityChanged); }
+        values.get(&before.pid).copied().ok_or(Issue::CollectionFailed)
+    }
+}
+
 /// One collected Process-object snapshot; private resident pages exclude shared
 /// WebView2 pages. PDH omits #N from array names, so names are not unique keys.
-pub(super) fn private_working_sets() -> Result<HashMap<u32, u64>, Issue> {
-    let mut query = ptr::null_mut();
-    if unsafe { PdhOpenQueryW(ptr::null(), 0, &mut query) } != 0 { return Err(Issue::CollectionFailed); }
-    let query = Query(query);
+fn private_working_sets() -> Result<HashMap<u32, u64>, Issue> {
+    let query = open_query()?;
     let pids = add_counter(query.0, r"\Process(*)\ID Process")?;
     let private = add_counter(query.0, r"\Process(*)\Working Set - Private")?;
     if unsafe { PdhCollectQueryData(query.0) } != 0 { return Err(Issue::CollectionFailed); }
@@ -35,6 +46,25 @@ fn join_snapshot(owners: Vec<(String, Option<f64>)>, sizes: Vec<(String, Option<
         if memory.insert(pid as u32, bytes as u64).is_some() { return Err(Issue::CollectionFailed); }
     }
     Ok(memory)
+}
+
+fn open_query() -> Result<Query, Issue> {
+    let mut query = ptr::null_mut();
+    if unsafe { PdhOpenQueryW(ptr::null(), 0, &mut query) } != 0 { return Err(Issue::CollectionFailed); }
+    Ok(Query(query))
+}
+
+pub(super) fn system_cpu_ticks() -> Option<crate::resource_monitor::observation::CpuTicks> {
+    // Processor Information covers every processor group, including machines with more than 64 CPUs.
+    let query = open_query().ok()?;
+    let counter = add_counter(query.0, r"\Processor Information(_Total)\% Processor Time").ok()?;
+    if unsafe { PdhCollectQueryData(query.0) } != 0 { return None; }
+    let mut raw = PDH_RAW_COUNTER::default();
+    if unsafe { PdhGetRawCounterValue(counter, ptr::null_mut(), &mut raw) } != 0
+        || !matches!(raw.CStatus, PDH_CSTATUS_VALID_DATA | PDH_CSTATUS_NEW_DATA) { return None; }
+    Some(crate::resource_monitor::observation::CpuTicks {
+        idle: u64::try_from(raw.FirstValue).ok()?, total: u64::try_from(raw.SecondValue).ok()?,
+    })
 }
 
 fn add_counter(query: PDH_HQUERY, path: &str) -> Result<PDH_HCOUNTER, Issue> {
@@ -100,6 +130,15 @@ mod tests {
     }
 
     #[test]
+    fn same_pid_with_another_creation_time_cannot_claim_working_set_bytes() {
+        let key = super::super::process_key(std::process::id()).unwrap();
+        let memory = PrivateWorkingSets(Ok(HashMap::from([(key.pid, 4096)])));
+        assert_eq!(memory.resident_bytes(key), Ok(4096));
+        let previous = ProcessKey { birth: key.birth - 1, ..key };
+        assert_eq!(memory.resident_bytes(previous), Err(Issue::IdentityChanged));
+    }
+
+    #[test]
     fn native_snapshot_keeps_two_live_instances_of_this_test_executable() {
         use std::{io::{BufRead, BufReader}, process::{Command, Stdio}};
         struct Child(std::process::Child);
@@ -114,9 +153,13 @@ mod tests {
             line.clear();
             assert!(output.read_line(&mut line).unwrap() > 0, "fixture exited before readiness");
         }
+        let key = super::super::child_key(&child.0).unwrap();
         let memory = private_working_sets().unwrap();
         assert!(memory[&std::process::id()] > 0);
         assert!(memory[&child.0.id()] > 0);
+        drop(child.0.stdin.take());
+        child.0.wait().unwrap();
+        assert_eq!(PrivateWorkingSets(Ok(memory)).resident_bytes(key), Err(Issue::ProcessExited));
     }
 
     #[test]

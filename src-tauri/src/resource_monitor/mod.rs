@@ -4,6 +4,7 @@ pub(crate) mod client_processes;
 mod observation;
 mod ownership;
 mod platform;
+pub(crate) mod resume_terminals;
 mod sampling;
 pub(crate) mod types;
 mod webview;
@@ -17,11 +18,13 @@ use types::{ReadRequest, ResourceRead, SAMPLE_INTERVAL_MS};
 type SampleResult = Result<Arc<Snapshot>, String>;
 type Flight = watch::Receiver<Option<SampleResult>>;
 
+struct InFlight { receiver: Flight, reset_interval: bool }
+
 #[derive(Default)]
 struct State {
     cached: Option<Arc<Snapshot>>,
     sampler: Sampler,
-    flight: Option<Flight>,
+    flight: Option<InFlight>,
     sequence: u64,
 }
 
@@ -40,23 +43,25 @@ impl ResourceMonitor {
             return Err("进程明细页码必须从 1 开始".into());
         }
         let receiver = match self.begin(request.reset_interval)? {
-            ReadAction::Cached(snapshot) => return Ok(snapshot.read(&request)),
+            ReadAction::Cached(snapshot) => return Ok(snapshot.read(request.details.as_ref())),
             ReadAction::Waiting(receiver) => receiver,
             ReadAction::Start { receiver, sender, sampler, id } => {
                 let owner = self.clone();
-                let reset = request.reset_interval;
-                tauri::async_runtime::spawn(async move { owner.collect(app, sampler, sender, reset, id).await; });
+                tauri::async_runtime::spawn(async move { owner.collect(app, sampler, sender, id).await; });
                 receiver
             }
         };
         let snapshot = tokio::time::timeout(Duration::from_secs(6), wait(receiver)).await
             .map_err(|_| "资源采样尚未完成，当前采样仍在继续，请稍后重试".to_string())??;
-        Ok(snapshot.read(&request))
+        Ok(snapshot.read(request.details.as_ref()))
     }
 
     fn begin(&self, reset: bool) -> Result<ReadAction, String> {
         let mut state = self.state.lock().map_err(|_| "资源采样状态锁不可用")?;
-        if let Some(receiver) = &state.flight { return Ok(ReadAction::Waiting(receiver.clone())); }
+        if let Some(flight) = &mut state.flight {
+            flight.reset_interval |= reset;
+            return Ok(ReadAction::Waiting(flight.receiver.clone()));
+        }
         if !reset {
             if let Some(snapshot) = &state.cached {
                 if snapshot.at.elapsed() < Duration::from_millis(SAMPLE_INTERVAL_MS) {
@@ -66,32 +71,32 @@ impl ResourceMonitor {
         }
         let (sender, receiver) = watch::channel(None);
         state.sequence = state.sequence.checked_add(1).ok_or("资源样本序号已耗尽")?;
-        state.flight = Some(receiver.clone());
+        state.flight = Some(InFlight { receiver: receiver.clone(), reset_interval: reset });
         Ok(ReadAction::Start { receiver, sender, sampler: std::mem::take(&mut state.sampler), id: state.sequence })
     }
 
-    async fn collect(&self, app: AppHandle, mut sampler: Sampler,
-        sender: watch::Sender<Option<SampleResult>>, reset: bool, id: u64) {
+    async fn collect(&self, app: AppHandle, sampler: Sampler,
+        sender: watch::Sender<Option<SampleResult>>, id: u64) {
         let interface = webview::collect(&app).await;
+        let monitor = self.clone();
         let task = tauri::async_runtime::spawn_blocking(move || {
-            let result = discovery::collect(interface, &sampler.previous)
-                .map(|collection| Arc::new(sampler.sample(collection, reset, id)));
-            (sampler, result)
+            let collection = discovery::collect(interface, &sampler.previous);
+            monitor.finish(sampler, collection, id)
         }).await;
-        let (sampler, result) = match task {
-            Ok(result) => result,
-            Err(error) => (Sampler::default(), Err(format!("资源采样任务未完成：{error}"))),
-        };
-        let result = match self.state.lock() {
-            Ok(mut state) => {
-                state.sampler = sampler;
-                if let Ok(snapshot) = &result { state.cached = Some(snapshot.clone()); }
-                state.flight = None;
-                result
-            }
-            Err(_) => Err("资源采样状态锁不可用".into()),
-        };
+        let result = task.unwrap_or_else(|error| self.finish(Sampler::default(), Err(format!("资源采样任务未完成：{error}")), id));
         let _ = sender.send(Some(result));
+    }
+
+    fn finish(&self, mut sampler: Sampler, collection: Result<observation::Collection, String>, id: u64) -> SampleResult {
+        let mut state = self.state.lock().map_err(|_| "资源采样状态锁不可用")?;
+        let flight = state.flight.take().ok_or("资源采样请求已结束")?;
+        let result = collection.map(|collection| {
+            let snapshot = Arc::new(sampler.sample(collection, flight.reset_interval, id));
+            state.cached = Some(snapshot.clone());
+            snapshot
+        });
+        state.sampler = sampler;
+        result
     }
 }
 

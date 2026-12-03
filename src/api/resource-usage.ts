@@ -48,6 +48,12 @@ export interface ResourceRead {
   sampleId: number;
   sampledAt: string;
   nextReadInMs: number;
+  machine: {
+    totalMemoryBytes: number | null;
+    availableMemoryBytes: number | null;
+    processCount: number | null;
+    busyCpuPercent: number | null;
+  };
   scope: {
     platform: string;
     interfaceCoverage: "verified" | "partial" | "browserExcluded";

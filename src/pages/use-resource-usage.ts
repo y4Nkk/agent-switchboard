@@ -9,7 +9,7 @@ function selectionKey(selection: ResourceSelection | null) {
 }
 
 export function useResourceUsage(active: boolean) {
-  const [result, setResult] = useState<{ read: ResourceRead; selection: ResourceSelection | null; memoryMaximum: number | null } | null>(null);
+  const [result, setResult] = useState<{ read: ResourceRead; selection: ResourceSelection | null } | null>(null);
   const [selection, setSelection] = useState<ResourceSelection | null>(null);
   const selectionRef = useRef(selection);
   const [activity, setActivity] = useState<ResourceReadActivity>(null);
@@ -20,13 +20,13 @@ export function useResourceUsage(active: boolean) {
     if (!active) return;
     const lifetime = startResourceReading({ enqueue, read: readResourceUsage,
       selection: () => selectionRef.current, onActivity: setActivity, onError: setError,
-      onRead: (read, selected, memoryMaximum) => {
+      onRead: (read, selected) => {
         const effective = selected && read.details ? { group: read.details.group, page: read.details.page } : selected;
         if (selectionKey(effective) !== selectionKey(selected)) {
           selectionRef.current = effective;
           setSelection(effective);
         }
-        setResult({ read, selection: effective, memoryMaximum });
+        setResult({ read, selection: effective });
       } });
     reader.current = lifetime;
     return () => { lifetime.stop(); reader.current = null; };
@@ -46,7 +46,7 @@ export function useResourceUsage(active: boolean) {
   const refresh = useCallback(() => reader.current?.refresh(), []);
   const details = selection && result?.read.details?.group === selection.group ? result.read.details : null;
   const currentDetails = result !== null && selectionKey(result.selection) === selectionKey(selection);
-  return { read: result?.read ?? null, details, memoryMaximum: result?.memoryMaximum ?? null,
+  return { read: result?.read ?? null, details,
     initialLoading: activity === "initial" && result === null,
     resampling: activity === "initial" && result !== null,
     refreshing: activity === "manual",

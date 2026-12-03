@@ -1,23 +1,19 @@
-import { useId, useState } from "react";
+import { ArrowRightLeft, Clock3, GitCommitHorizontal } from "lucide-react";
+import { useId, useMemo, useState } from "react";
 import type { GatewayMetricsStatus, GatewaySample } from "../api/client";
 import { useI18n, type TFunction } from "../i18n";
-import { isProtocolTranslation, protocolLabel } from "../lib/protocol";
 import { clientFullName } from "../lib/client-name";
-import { Table, type TableColumn } from "./Table";
-import { GatewayCharts } from "./GatewayCharts";
+import { isProtocolTranslation, protocolLabel } from "../lib/protocol";
+import { duration } from "../lib/request-format";
 import type { ClientFilterValue } from "./ClientFilter";
-import { ModuleHeader } from "./WorkspaceHeader";
-import { AppDialog } from "./AppDialog";
-import { Button } from "./Button";
+import { FactList, type FactListRow } from "./FactList";
+import { GatewayCharts } from "./GatewayCharts";
 import { Pagination } from "./Pagination";
-import { SettingsGroup } from "./SettingsLayout";
+import { RequestRecord } from "./RequestRecord";
+import { Time } from "./Time";
+import { ModuleHeader } from "./WorkspaceHeader";
 
-const RECENT_ROW_COUNT = 20;
-
-function formatClock(timestamp: number): string {
-  const date = new Date(timestamp);
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
-}
+const PAGE_SIZE = 20;
 
 interface TelemetryProps {
   metrics: GatewayMetricsStatus | undefined;
@@ -26,140 +22,110 @@ interface TelemetryProps {
   focus: ClientFilterValue;
 }
 
-/** Statistics cover the gateway snapshot; client focus scopes recent requests. */
+interface SequencedSample {
+  sequence: number;
+  sample: GatewaySample;
+}
+
 export function GatewayTelemetry({ metrics, unavailable, profileNames, focus }: TelemetryProps) {
   const { t } = useI18n();
   const titleId = useId();
-  return (
-    <section className="asb-panel asb-gateway-monitoring" aria-labelledby={titleId}>
-      <ModuleHeader id={titleId} title={t("gateway.monitorTitle")} />
-      {metrics ? (
-        <>
-          <GatewayCharts metrics={metrics} />
-          <GatewayRecentRequests samples={metrics.samples} profileNames={profileNames} focus={focus} />
-        </>
-      ) : (
-        <p className="asb-field-help">{t(unavailable ? "gateway.monitorUnavailable" : "gateway.monitorLoading")}</p>
-      )}
-    </section>
-  );
+  return <section className="asb-usage-surface asb-gateway-monitoring" aria-labelledby={titleId}>
+    <ModuleHeader id={titleId} title={t("gateway.monitorTitle")} />
+    {metrics ? <>
+      <GatewayCharts metrics={metrics} />
+      <GatewayRecentRequests key={`${metrics.startedAtMs}:${focus}`}
+        metrics={metrics} profileNames={profileNames} focus={focus} />
+    </> : <p className="asb-field-help" role="status">
+      {t(unavailable ? "gateway.monitorUnavailable" : "gateway.monitorLoading")}
+    </p>}
+  </section>;
 }
 
-function formatDuration(durationMs: number): string {
-  return durationMs < 1000 ? `${durationMs} ms` : `${(durationMs / 1000).toFixed(1)} s`;
-}
-
-function GatewayRecentRequests({ samples, profileNames, focus }: {
-  samples: GatewaySample[];
+function GatewayRecentRequests({ metrics, profileNames, focus }: {
+  metrics: GatewayMetricsStatus;
   profileNames: Map<string, string>;
   focus: ClientFilterValue;
 }) {
   const { t } = useI18n();
-  const [history, setHistory] = useState<GatewaySample[] | null>(null);
-  const scoped = focus === "all" ? samples : samples.filter((sample) => sample.app === focus);
-  const recent = scoped.slice(-RECENT_ROW_COUNT).reverse();
-  return (
-    <SettingsGroup title={t("gateway.recentTitle")} description={t("gateway.telemetryNote")}
-      actions={<Button variant="secondary" size="compact" aria-haspopup="dialog" disabled={recent.length === 0}
-        onClick={() => setHistory(scoped.slice().reverse())}>{t("gateway.viewAllRequests")}</Button>}>
-      {recent.length > 0
-        ? <GatewayRequestTable rows={recent} profileNames={profileNames} label={t("gateway.recentTableAriaLabel")} />
-        : <p className="asb-gateway-note" role="status">{t("gateway.noRecords")}</p>}
-      {history && <GatewayRequestHistory rows={history} profileNames={profileNames}
-        title={focus === "all" ? t("gateway.allRequests") : t("gateway.clientRequests", { app: clientFullName(focus) })}
-        onClose={() => setHistory(null)} />}
-    </SettingsGroup>
-  );
+  const titleId = useId();
+  const [history, setHistory] = useState<{ page: number; rows: SequencedSample[] } | null>(null);
+  const [expanded, setExpanded] = useState<number | null>(null);
+  const latest = useMemo(() => {
+    // Each completed request increments the counter and appends one sample under the same lock.
+    const first = metrics.totalRequests - metrics.samples.length + 1;
+    return metrics.samples.map((sample, index) => ({ sequence: first + index, sample }))
+      .filter(({ sample }) => focus === "all" || sample.app === focus).reverse();
+  }, [metrics.samples, metrics.totalRequests, focus]);
+  const rows = history?.rows ?? latest;
+  const page = history?.page ?? 1;
+  const start = (page - 1) * PAGE_SIZE;
+  const title = focus === "all" ? t("gateway.recentTitle") : t("gateway.clientRequests", { app: clientFullName(focus) });
+  function changePage(next: number) {
+    setExpanded(null);
+    setHistory(next === 1 ? null : { page: next, rows });
+  }
+  return <section className="asb-gateway-requests" aria-labelledby={titleId}>
+    <header className="asb-gateway-requests-heading">
+      <h4 className="asb-group-title" id={titleId}>{title}</h4>
+      <Pagination total={rows.length} page={page} pageSize={PAGE_SIZE} onPageChange={changePage} label={title} />
+    </header>
+    {rows.length > 0 ? <ol className="asb-request-record-list" aria-labelledby={titleId}>
+      {rows.slice(start, start + PAGE_SIZE).map(({ sequence, sample }) => <GatewayRequest key={sequence}
+        sample={sample} profileNames={profileNames} open={expanded === sequence}
+        onToggle={() => setExpanded(expanded === sequence ? null : sequence)} />)}
+    </ol> : <p className="asb-request-chart-empty" role="status">{t("gateway.noRecords")}</p>}
+  </section>;
 }
 
-function GatewayRequestHistory({ rows, profileNames, title, onClose }: {
-  rows: GatewaySample[]; profileNames: Map<string, string>; title: string; onClose: () => void;
+function GatewayRequest({ sample, profileNames, open, onToggle }: {
+  sample: GatewaySample;
+  profileNames: Map<string, string>;
+  open: boolean;
+  onToggle: () => void;
 }) {
-  const [page, setPage] = useState(1);
-  const start = (page - 1) * RECENT_ROW_COUNT;
-  return <AppDialog title={title} busy={false} wide onClose={onClose}
-    footer={rows.length > RECENT_ROW_COUNT && <Pagination page={page} pageSize={RECENT_ROW_COUNT}
-      total={rows.length} onPageChange={setPage} />}>
-    <GatewayRequestTable rows={rows.slice(start, start + RECENT_ROW_COUNT)} profileNames={profileNames} label={title} />
-  </AppDialog>;
+  const { t, language } = useI18n();
+  const date = new Date(sample.atMs);
+  const iso = date.toISOString();
+  const clock = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  const title = sample.profileId === null ? t("gateway.noRouteMatch")
+    : profileNames.get(sample.profileId) ?? t("gateway.deletedProvider");
+  const app = clientFullName(sample.app);
+  const subtitle = sample.upstreamProtocol === null ? app : `${app} · ${protocolLabel(t, sample.upstreamProtocol)}`;
+  const { status } = sample;
+  const failed = status === null || status === 206 || status >= 400;
+  return <RequestRecord title={title} subtitle={subtitle} open={open} onToggle={onToggle}
+    timing={<span><small>{t("gateway.colDuration")}</small> <strong>{duration(sample.durationMs, language)}</strong></span>}
+    result={<>
+      <span className={`asb-request-outcome is-${failed ? "failed" : "succeeded"}`}>{requestResult(status, t)}</span>
+      <small><time dateTime={iso}>{clock}</time></small>
+    </>}>
+    <GatewayRequestDetails sample={sample} iso={iso} />
+  </RequestRecord>;
 }
 
-function GatewayRequestTable({ rows, profileNames, label }: {
-  rows: GatewaySample[]; profileNames: Map<string, string>; label: string;
-}) {
+function requestResult(status: number | null, t: TFunction) {
+  if (status === null) return t("gateway.interrupted");
+  if (status === 206) return t("gateway.partialOutput");
+  if (status === 499) return t("gateway.requestClientDisconnected");
+  return t(status >= 400 ? "gateway.requestFailed" : "gateway.requestSucceeded", { status });
+}
+
+function GatewayRequestDetails({ sample, iso }: { sample: GatewaySample; iso: string }) {
   const { t } = useI18n();
-  return <Table ariaLabel={label} columns={recentColumns(t, profileNames)} rows={rows}
-    rowKey={(sample, index) => `${sample.atMs}:${sample.app}:${sample.profileId ?? "-"}:${index}`}
-    className="asb-gateway-recent-table" />;
-}
-
-function recentColumns(t: TFunction, profileNames: Map<string, string>): Array<TableColumn<GatewaySample>> {
-  return [
-    {
-      key: "time",
-      header: t("gateway.colTime"),
-      render: (sample) => <span className="asb-gateway-row-value asb-code">{formatClock(sample.atMs)}</span>,
-    },
-    { key: "app", header: t("gateway.client"), cellClassName: "asb-gateway-request-app", render: (sample) => clientFullName(sample.app) },
-    {
-      key: "profile",
-      header: t("gateway.colProvider"),
-      render: (sample) =>
-        sample.profileId === null
-          ? t("gateway.noRouteMatch")
-          : profileNames.get(sample.profileId) ?? t("gateway.deletedProvider"),
-    },
-    {
-      key: "routeRevision",
-      header: t("gateway.colRouteRevision"),
-      render: (sample) =>
-        sample.routeRevision === null ? (
-          "—"
-        ) : (
-          <span className="asb-gateway-revision asb-code">{sample.routeRevision}</span>
-        ),
-    },
-    {
-      key: "path",
-      header: t("gateway.colPath"),
-      render: (sample) => <GatewayRequestPath sample={sample} />,
-    },
-    {
-      key: "status",
-      header: t("gateway.colStatus"),
-      cellClassName: "asb-gateway-request-result",
-      render: (sample) => {
-        if (sample.status === null) return <span className="asb-fail-text">{t("gateway.interrupted")}</span>;
-        if (sample.status === 206) return <span className="asb-fail-text">{t("gateway.partialOutput")}</span>;
-        if (sample.status === 499) return <span className="asb-fail-text">{t("gateway.requestClientDisconnected")}</span>;
-        const status = t("gateway.accountingStatus", { status: sample.status });
-        if (sample.status >= 400) return <span className="asb-fail-text">{t("gateway.requestFailed", { status })}</span>;
-        return <span className="asb-gateway-row-value">{t("gateway.requestSucceeded", { status })}</span>;
-      },
-    },
-    {
-      key: "duration",
-      align: "end",
-      header: t("gateway.colDuration"),
-      render: (sample) => (
-        <span className="asb-gateway-row-value">{formatDuration(sample.durationMs)}</span>
-      ),
-    },
+  const { clientProtocol, upstreamProtocol, routeRevision } = sample;
+  const from = protocolLabel(t, clientProtocol);
+  const translated = upstreamProtocol !== null && isProtocolTranslation(clientProtocol, upstreamProtocol);
+  const format = translated && upstreamProtocol !== null ? `${from} → ${protocolLabel(t, upstreamProtocol)}` : from;
+  const rows: FactListRow[] = [
+    { label: t("gateway.colTime"), icon: Clock3, value: <Time iso={iso} precision="second" /> },
+    { label: t("gateway.colPath"), icon: ArrowRightLeft, value: <span className="asb-gateway-request-format">
+      <span>{format}</span>
+      {upstreamProtocol !== null && <small>{t(translated ? "gateway.modeTranslation" : "gateway.modeRelay")}</small>}
+    </span> },
   ];
-}
-
-function GatewayRequestPath({ sample }: { sample: GatewaySample }) {
-  const { t } = useI18n();
-  if (sample.upstreamProtocol === null) return t("gateway.noRouteMatch");
-  const translated = isProtocolTranslation(sample.clientProtocol, sample.upstreamProtocol);
-  return (
-    <span className="asb-gateway-request-path">
-      <span>{protocolLabel(t, sample.clientProtocol)}</span>
-      <span aria-hidden="true">→</span>
-      <span>{protocolLabel(t, sample.upstreamProtocol)}</span>
-      <span className={`asb-gateway-request-mode is-${translated ? "translation" : "relay"}`}>
-        {translated ? t("gateway.modeTranslation") : t("gateway.modeRelay")}
-      </span>
-    </span>
-  );
+  if (routeRevision !== null) rows.push({
+    label: t("gateway.colRouteRevision"), value: routeRevision, icon: GitCommitHorizontal, format: "code",
+  });
+  return <FactList rows={rows} />;
 }

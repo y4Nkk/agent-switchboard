@@ -49,18 +49,15 @@ export function useProviderEditorSession(deps: ProvidersDeps) {
     );
   }, [clearCandidates, setAppFilter, setTargetProfileId]);
   const closeEditor = () => {
-    const destination = editorSession?.returnTo;
     conversion.closeEditor();
-    if (destination === "gateway") deps.returnToGateway();
-    else if (editorSession && !(editorSession.app === "claude" ? editorSession.conversion : editorSession.source?.kind === "conversion")) {
+    if (editorSession && !(editorSession.app === "claude" ? editorSession.conversion : editorSession.source?.kind === "conversion")) {
       restoreProviderEditorFocus(editorSession.profileId, editorSession.section);
     }
   };
-  /** Leaves the editor onto the provider list; only the back control follows
-   * a gateway return and restores the row's focus. */
+  // When the sidebar returns to the list, focus stays on its navigation item.
   const closeEditorAtList = () => conversion.closeEditor();
   const openCodexOfficialEditor = (record: ProviderRecord | null) => {
-    if (record) { stored.openRoutes("codex", record.profile.id, "main"); return; }
+    if (record) { stored.openRoutes("codex", record.profile.id); return; }
     clearCandidates();
     setAppFilter("codex");
     setEditorSession({ ...createEditorContext(), app: "codex", source: { kind: "official", record: null } });

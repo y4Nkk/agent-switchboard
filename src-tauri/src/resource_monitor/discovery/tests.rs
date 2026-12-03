@@ -8,7 +8,7 @@ fn entry(pid: u32, parent_pid: u32, name: &str, user: ProcessUser) -> Entry {
 fn observation(entry: &Entry) -> Observation {
     Observation { key: ProcessKey { pid: entry.pid, birth: u128::from(entry.pid) }, parent_pid: entry.parent_pid,
         name: entry.name.clone(), executable: Some(format!("/fixture/{}", entry.name).into()),
-        cpu_ns: Ok(0), resident_bytes: Ok(1024), at: Instant::now() }
+        cpu_ns: Ok(0), at: Instant::now(), #[cfg(not(windows))] resident_bytes: Ok(1024) }
 }
 
 fn scan(entries: &HashMap<u32, Entry>, observed: Vec<Observation>) -> Scan<'_> {
@@ -98,14 +98,17 @@ fn both_engines_keep_their_helpers_and_tasks_without_double_charging_switchboard
 fn coverage_errors_stop_at_an_excluded_or_unverified_engine_boundary() {
     let entries = HashMap::from([(2, entry(2, 1, "codex.exe", ProcessUser::Current)),
         (3, entry(3, 2, "task", ProcessUser::Current)), (4, entry(4, 1, "task", ProcessUser::Current)),
-        (5, entry(5, 1, "foreign-task", ProcessUser::Other)), (6, entry(6, 5, "task", ProcessUser::Current))]);
-    let roots = HashMap::from([(1, Owner { group: Group::Switchboard, evidence: Evidence::Application })]);
+        (5, entry(5, 1, "foreign-task", ProcessUser::Other)), (6, entry(6, 5, "task", ProcessUser::Current)),
+        (8, entry(8, 7, "new-task", ProcessUser::Current))]);
+    let owners = HashMap::from([(1, Owner { group: Group::Switchboard, evidence: Evidence::Application }),
+        (7, Owner { group: Group::Codex, evidence: Evidence::Retained })]);
     let boundaries = HashSet::from([2]);
-    assert_eq!(affected_group(2, &entries, &roots, &boundaries), None);
-    assert_eq!(affected_group(3, &entries, &roots, &boundaries), None);
-    assert_eq!(affected_group(4, &entries, &roots, &boundaries), Some(Group::Switchboard));
-    assert_eq!(affected_group(5, &entries, &roots, &boundaries), None);
-    assert_eq!(affected_group(6, &entries, &roots, &boundaries), None);
+    assert_eq!(affected_group(2, &entries, &owners, &boundaries), None);
+    assert_eq!(affected_group(3, &entries, &owners, &boundaries), None);
+    assert_eq!(affected_group(4, &entries, &owners, &boundaries), Some(Group::Switchboard));
+    assert_eq!(affected_group(5, &entries, &owners, &boundaries), None);
+    assert_eq!(affected_group(6, &entries, &owners, &boundaries), None);
+    assert_eq!(affected_group(8, &entries, &owners, &boundaries), Some(Group::Codex));
 }
 
 #[test]
@@ -135,4 +138,36 @@ fn a_browser_host_opened_by_the_app_bounds_its_subtree_without_touching_engine_r
         &scan.boundaries, &previous).unwrap();
     assert_eq!((owner.group, owner.evidence), (Group::Codex, Evidence::Executable));
     assert!(scan.issues.is_empty());
+}
+
+#[test]
+fn only_the_launched_terminal_instance_bounds_non_engine_work() {
+    let own = std::process::id();
+    let [terminal, build, engine, task, other_shell] = [1, 2, 3, 4, 5].map(|n| u32::MAX - 40 + n);
+    let entries: HashMap<_, _> = [
+        entry(own, 0, "switchboard", ProcessUser::Current),
+        entry(terminal, own, "powershell.exe", ProcessUser::Current),
+        entry(build, terminal, "build", ProcessUser::Current),
+        entry(engine, terminal, "codex.exe", ProcessUser::Current),
+        entry(task, engine, "powershell.exe", ProcessUser::Current),
+        entry(other_shell, own, "powershell.exe", ProcessUser::Current),
+    ].into_iter().map(|entry| (entry.pid, entry)).collect();
+    let mut scan = scan(&entries, entries.values().map(observation).collect());
+    let key = scan.observed[&terminal].key;
+    let reused = ProcessKey { pid: other_shell, birth: 1 };
+    let engine_process = &scan.observed[&engine];
+    let previous = HashMap::from([(engine_process.key, TrackedProcess {
+        owner: Owner { group: Group::Codex, evidence: Evidence::Executable },
+        executable: engine_process.executable.clone(), cpu_ns: Ok(0), at: engine_process.at,
+    })]);
+    scan.exclude_terminals(vec![(terminal, Ok(key)), (other_shell, Ok(reused))]);
+    scan.identify(&interface(), &previous);
+    scan.descendants(&previous);
+    let owner = |pid| ownership::resolve(&scan.observed[&pid], &scan.observed, &scan.roots, &scan.boundaries, &previous)
+        .map(|owner| owner.group);
+    assert_eq!(owner(terminal), None);
+    assert_eq!(owner(build), None);
+    assert_eq!(owner(engine), Some(Group::Codex));
+    assert_eq!(owner(task), Some(Group::Codex));
+    assert_eq!(owner(other_shell), Some(Group::Switchboard));
 }

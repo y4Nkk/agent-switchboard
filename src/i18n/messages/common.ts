@@ -7,7 +7,7 @@ import type { MessageEntry } from "../types";
  */
 export const messages = {
   "nav.page.providers": ["供应商切换", "Providers"],
-  "nav.page.gateway": ["模型路由与网关", "Model routing & gateway"],
+  "nav.page.gateway": ["本机网关", "Local gateway"],
   "nav.page.clientConfiguration": ["客户端配置", "Client Config"],
   "nav.page.extensions": ["扩展", "Extensions"],
   "nav.page.sessions": ["会话记录", "Sessions"],

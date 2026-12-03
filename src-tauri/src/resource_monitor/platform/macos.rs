@@ -1,3 +1,4 @@
+mod machine;
 use crate::resource_monitor::{observation::{Entry, Observation, ProcessKey, ProcessUser}, types::{push_issue, Issue}};
 use std::{mem::{size_of, MaybeUninit}, path::PathBuf, time::Instant};
 
@@ -70,6 +71,11 @@ pub fn process_images() -> Result<Vec<(u32, String)>, String> {
 /// the guard's "cannot prove" skip signal.
 pub fn image_path(pid: u32) -> Option<PathBuf> {
     executable_path(libc::pid_t::try_from(pid).ok()?)
+}
+
+pub fn process_key(pid: u32) -> Result<ProcessKey, Issue> {
+    let info = bsd_info(libc::pid_t::try_from(pid).map_err(|_| Issue::IdentityUnavailable)?)?;
+    Ok(ProcessKey { pid, birth: birth_stamp(&info) })
 }
 
 fn list_pids(kind: u32, flavor: u32) -> Result<(Vec<libc::pid_t>, bool), String> {

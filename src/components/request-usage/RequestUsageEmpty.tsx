@@ -9,7 +9,7 @@ const COPY = {
 
 export function RequestUsageEmpty({ state, onShowAll }: { state: keyof typeof COPY; onShowAll?: () => void }) {
   const { t } = useI18n();
-  return <div className="asb-empty-state asb-request-usage-empty" role="status" aria-busy={state === "loading"}>
+  return <div className="asb-empty-state" role="status" aria-busy={state === "loading"}>
     <span className="asb-empty-state-icon" aria-hidden="true"><UsageIcon /></span>
     <h3 className="asb-group-title">{t(COPY[state])}</h3>
     {state === "empty" && onShowAll && <Button variant="secondary" size="compact" onClick={onShowAll}>

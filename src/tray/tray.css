@@ -40,7 +40,10 @@ html, body, #root { background: transparent; overflow: hidden; }
   padding-inline: var(--asb-space-1);
 }
 .tray-group { padding-block: var(--asb-space-unit) var(--asb-space-1); }
-.tray-group + .tray-group { padding-top: var(--asb-space-2); }
+.tray-group + .tray-group {
+  padding-top: var(--asb-space-2);
+  border-top: 1px solid var(--asb-hairline);
+}
 .tray-group-heading {
   display: flex;
   align-items: center;
@@ -58,6 +61,14 @@ html, body, #root { background: transparent; overflow: hidden; }
   font: var(--asb-text-label);
 }
 .tray-client-logo { width: 18px; height: 18px; padding: var(--asb-space-hairline); border-radius: var(--asb-radius); background: var(--asb-text-on-action); }
+
+.tray-group .tray-group-toggle {
+  padding-inline: calc(1px + var(--asb-icon-size-md) + 2 * var(--asb-space-1)) var(--asb-space-1);
+  color: var(--asb-text-muted);
+  font: var(--asb-text-caption);
+}
+
+.tray-group-toggle:hover:not(:disabled) { background: var(--asb-chrome-hover); }
 
 /* The switch button owns both text lines; warning refresh remains a sibling
    button so each action has its own keyboard and pointer target. */
@@ -195,10 +206,11 @@ html, body, #root { background: transparent; overflow: hidden; }
 .tray-provider-switch {
   grid-column: 3;
   grid-row: 1;
-  min-width: 4em;
+  min-width: 6em;
   text-align: right;
   color: var(--asb-action);
   font: var(--asb-text-caption);
+  white-space: nowrap;
   visibility: hidden;
 }
 .tray-provider-main:not(:disabled):hover .tray-provider-switch,

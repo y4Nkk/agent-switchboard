@@ -58,7 +58,7 @@ export const messages = {
   "backup.diff.failed": ["无法生成差异", "Could not compute the diff"],
   "backup.diff.identical": ["备份覆盖的配置与当前一致", "The configuration covered by this backup matches the current one"],
   "backup.diff.label": ["当前配置与备份的差异", "Differences between the current configuration and the backup"],
-  "backup.history.gatewayPortNote": ["请在「模型路由与网关」中修改端口", "Change the port in Model routing & gateway"],
+  "backup.history.gatewayPortNote": ["请在「{page}」中修改端口", "Open {page} to change the port"],
   "backup.history.restore": ["恢复", "Restore"],
   "backup.history.restoreTransaction": ["恢复事务", "Restore transaction"],
   "backup.history.transactionOnly": ["自动恢复未完成。请选择「恢复事务」继续。", "Automatic recovery did not complete. Select Restore transaction to continue."],

@@ -1,15 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readRequestUsagePages, refreshRequestUsage, type RequestUsageQuery, type RequestUsageReport } from "../api/client";
-import type { RequestUsageAnalysisSelection } from "../components/request-usage/RequestUsageAnalysis";
 import { useI18n } from "../i18n";
 import { errorText } from "../i18n/errors";
 
-const INITIAL_QUERY: RequestUsageQuery = { range: "last24Hours", app: null, scope: "generation", model: null, page: 1, groupPage: 1 };
-const INITIAL_ANALYSIS: RequestUsageAnalysisSelection = { view: "trend", trend: null, models: null, requests: null };
+const INITIAL_QUERY: RequestUsageQuery = { range: "last24Hours", app: null, model: null, page: 1, groupPage: 1 };
 const REFRESH_INTERVAL = 30_000;
 
 interface SavedReport {
-  scope: string;
+  filters: string;
   revision: number;
   refreshedAt: number;
   page: number;
@@ -20,7 +18,6 @@ interface SavedReport {
 export function useRequestUsage(active: boolean) {
   const [query, setQuery] = useState(INITIAL_QUERY);
   const [model, setModel] = useState("");
-  const [analysis, setAnalysis] = useState(INITIAL_ANALYSIS);
   const read = useRequestUsageReport(active, query);
 
   useEffect(() => {
@@ -30,18 +27,17 @@ export function useRequestUsage(active: boolean) {
     return () => clearTimeout(timer);
   }, [model]);
 
-  const updateFilters = (patch: Partial<RequestUsageQuery>) => {
-    if (patch.scope && patch.scope !== query.scope) setAnalysis((current) => ({ ...INITIAL_ANALYSIS, view: current.view }));
+  const updateFilters = (patch: Partial<Pick<RequestUsageQuery, "range" | "app">>) => {
     setQuery((current) => ({ ...current, ...patch, page: 1, groupPage: 1 }));
   };
   const filtered = query.range !== "all" || query.app !== null || query.model !== null || model.trim() !== "";
   const showAll = filtered ? () => {
     setModel("");
-    setQuery({ ...INITIAL_QUERY, scope: query.scope, range: "all" });
+    setQuery({ ...INITIAL_QUERY, range: "all" });
   } : undefined;
 
   return {
-    ...read, active, query, model, setModel, updateFilters, analysis, setAnalysis, showAll,
+    ...read, active, query, model, setModel, updateFilters, showAll,
     setPage: (page: number) => setQuery((current) => ({ ...current, page })),
     setGroupPage: (groupPage: number) => setQuery((current) => ({ ...current, groupPage })),
   };
@@ -51,9 +47,9 @@ export function useRequestUsage(active: boolean) {
 function useRequestUsageReport(active: boolean, query: RequestUsageQuery) {
   const { t } = useI18n();
   const key = JSON.stringify(query);
-  const scope = JSON.stringify([query.range, query.app, query.scope, query.model]);
+  const filters = JSON.stringify([query.range, query.app, query.model]);
   const [saved, setSaved] = useState<SavedReport | null>(null);
-  const [failure, setFailure] = useState<{ scope: string; error: unknown } | null>(null);
+  const [failure, setFailure] = useState<{ filters: string; error: unknown } | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
   const last = useRef<SavedReport | null>(null);
@@ -74,7 +70,7 @@ function useRequestUsageReport(active: boolean, query: RequestUsageQuery) {
         if (stopped) return;
       }
       const current = last.current;
-      const cached = current?.scope === scope && current.revision === revision ? current : null;
+      const cached = current?.filters === filters && current.revision === revision ? current : null;
       const shouldRefresh = periodic || cached === null;
       if (!shouldRefresh && cached && cached.page === page && cached.groupPage === groupPage) {
         setSaved(cached);
@@ -88,7 +84,7 @@ function useRequestUsageReport(active: boolean, query: RequestUsageQuery) {
           const report = !shouldRefresh && cached
             ? { ...cached.report, ...await readRequestUsagePages(cached.report.snapshotId, page, groupPage) }
             : await refreshRequestUsage(selected);
-          const result = { scope, revision, page, groupPage, report,
+          const result = { filters, revision, page, groupPage, report,
             refreshedAt: shouldRefresh || !cached ? Date.now() : cached.refreshedAt };
           last.current = result;
           if (!stopped) {
@@ -98,7 +94,7 @@ function useRequestUsageReport(active: boolean, query: RequestUsageQuery) {
           }
         } catch (error) {
           if (!stopped) {
-            setFailure({ scope, error });
+            setFailure({ filters, error });
             schedule(REFRESH_INTERVAL);
           }
         } finally {
@@ -111,11 +107,11 @@ function useRequestUsageReport(active: boolean, query: RequestUsageQuery) {
     };
     void read();
     return () => { stopped = true; if (timer) clearTimeout(timer); };
-  }, [active, key, scope, revision]);
+  }, [active, key, filters, revision]);
 
   const refresh = useCallback(() => setRevision((value) => value + 1), []);
-  const report = saved?.scope === scope ? saved.report : null;
-  const readError = failure?.scope === scope ? errorText(failure.error, t) : null;
+  const report = saved?.filters === filters ? saved.report : null;
+  const readError = failure?.filters === filters ? errorText(failure.error, t) : null;
   return { report, error: readError,
     loading: active && busyKey === key, refresh };
 }

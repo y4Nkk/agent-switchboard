@@ -77,8 +77,18 @@ fn native_editor_engines_and_their_real_task_processes_have_one_owner() {
     let service = executable(&payload, &root.join("helpers/codex-windows-sandbox-service"));
     children.processes.push(command(&service, root, "unrelated", "task").spawn().unwrap());
     expected.push((wait_pid(root, "unrelated", "task"), Group::Switchboard));
+    let terminal = executable(&payload, &root.join("terminal"));
+    let task = executable(&payload, &root.join("tasks/interactive-build"));
+    let mut terminal_command = command(&terminal, root, "interactive", "helper");
+    terminal_command.env("ASB_RESOURCE_FIXTURE_TASK", task);
+    let (child, registration) = super::resume_terminals::launch(|| terminal_command.spawn().map_err(|error| error.to_string())).unwrap();
+    children.processes.push(child);
+    let excluded = [wait_pid(root, "interactive", "helper"), wait_pid(root, "interactive", "task")];
     let collection = discovery::collect(InterfaceProcesses { processes: Vec::new(),
         coverage: InterfaceCoverage::Partial, issues: Vec::new() }, &HashMap::new()).unwrap();
+    assert!(collection.processes.iter().all(|process| !excluded.contains(&process.observation.key.pid)));
+    drop(registration);
+    assert!(super::resume_terminals::snapshot().iter().all(|(pid, _)| *pid != excluded[0]));
     for (pid, group) in expected {
         let matches: Vec<_> = collection.processes.iter().filter(|process| process.observation.key.pid == pid).collect();
         assert_eq!(matches.len(), 1, "expected one owner for fixture pid {pid}; observed {:?}; issues {:?}",
@@ -86,7 +96,7 @@ fn native_editor_engines_and_their_real_task_processes_have_one_owner() {
             collection.group_issues);
         assert_eq!(matches[0].owner.group, group, "fixture pid {pid}");
         assert!(matches[0].observation.key.birth > 0);
-        assert!(matches[0].observation.resident_bytes.unwrap() > 0);
+        assert!(matches[0].resident_bytes().unwrap() > 0);
         assert!(matches[0].observation.cpu_ns.is_ok());
     }
 }

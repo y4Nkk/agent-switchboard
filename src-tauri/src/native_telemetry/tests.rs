@@ -35,8 +35,8 @@ pub(super) fn span() -> Value {
     }]}]}]})
 }
 
-pub(super) fn query(scope: MeasurementScope) -> RequestUsageQuery {
-    serde_json::from_value(json!({"range":"all", "app":null,"scope":scope,"model":null,"page":1,"groupPage":1})).unwrap()
+pub(super) fn query() -> RequestUsageQuery {
+    serde_json::from_value(json!({"range":"all","app":null,"model":null,"page":1,"groupPage":1})).unwrap()
 }
 
 pub(super) fn report(root: &std::path::Path, query: RequestUsageQuery) -> RequestUsageReport {
@@ -121,10 +121,10 @@ fn replay_is_idempotent_conflicts_rollback_and_private_content_is_not_persisted(
     let mut changed = batch.rows[0].clone();
     changed.model = Some("changed-model".into());
     assert!(store::append(temp.path(), &[changed]).is_err());
-    let report = report(temp.path(), query(MeasurementScope::Generation));
-    assert_eq!(report.summary.records, 1);
+    let report = report(temp.path(), query());
+    assert_eq!(report.pages.total_records, 2);
     assert_eq!(report.pages.rows[0].model.as_deref(), Some("test-model"));
-    assert_eq!(self::report(temp.path(), query(MeasurementScope::Transport)).summary.records, 1);
+    assert_eq!(report.pages.rows[1].scope, MeasurementScope::Transport);
     let connection = rusqlite::Connection::open(temp.path().join("state/request-performance.sqlite3")).unwrap();
     let body: String = connection.query_row("SELECT group_concat(body) FROM observations", [], |r| r.get(0)).unwrap();
     assert!(!body.contains("DO_NOT_STORE"));
@@ -166,9 +166,9 @@ fn out_of_order_native_spans_have_stable_pages_and_full_aggregates() {
     }
     let reader = RequestUsageReader::default();
     let RequestUsageResult::Report(first) = reader.read(temp.path(), RequestUsageRead::Refresh {
-        query: query(MeasurementScope::Generation),
+        query: query(),
     }).unwrap() else { panic!("expected report"); };
-    assert_eq!(first.summary.records, 32);
+    assert_eq!(first.pages.total_records, 32);
     assert_eq!(first.pages.rows.len(), 25);
     assert!(first.pages.rows[0].at_ms > first.pages.rows[24].at_ms);
     assert_eq!(store::append(temp.path(), &decode::traces(&span()).unwrap().rows).unwrap(), 1);
@@ -176,11 +176,12 @@ fn out_of_order_native_spans_have_stable_pages_and_full_aggregates() {
         snapshot_id: first.snapshot_id.clone(), page: 2, group_page: 1,
     }).unwrap() else { panic!("expected page"); };
     assert_eq!(second.rows.len(), 7);
+    assert_eq!(second.total_records, 32);
     assert!(second.rows[0].at_ms < first.pages.rows[24].at_ms);
     let RequestUsageResult::Report(updated) = reader.read(temp.path(), RequestUsageRead::Refresh {
-        query: query(MeasurementScope::Generation),
+        query: query(),
     }).unwrap() else { panic!("expected refreshed report"); };
-    assert_eq!(updated.summary.records, 33);
+    assert_eq!(updated.pages.total_records, 33);
     assert!(reader.read(temp.path(), RequestUsageRead::Page {
         snapshot_id: first.snapshot_id, page: 2, group_page: 1,
     }).is_err());
@@ -211,7 +212,9 @@ fn loopback_http_gzip_export_uses_the_real_decoder_and_store() {
     assert_eq!(response.text().unwrap(), "{}");
     worker.join().unwrap();
     assert_eq!(status.lock().unwrap().accepted_records, 1);
-    assert_eq!(report(temp.path(), query(MeasurementScope::Transport)).summary.records, 1);
+    let report = report(temp.path(), query());
+    assert_eq!(report.pages.total_records, 1);
+    assert_eq!(report.pages.rows[0].scope, MeasurementScope::Transport);
 }
 
 #[test]

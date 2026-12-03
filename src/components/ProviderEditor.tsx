@@ -105,7 +105,7 @@ function ProviderEditorSession(props: Props) {
   };
   const close = () => leave.request(props.onCancel);
   return <ProviderEditorFrame title={props.profile ? t("providers.editor.title.edit") : t("providers.workspace.newProvider")}
-    titleRef={editor.headingRef} viewportRef={editor.viewportRef} backLabel={t(props.returnTo === "gateway" ? "providerEditor.backToGateway" : "providers.editor.backToProviders")}
+    titleRef={editor.headingRef} viewportRef={editor.viewportRef} backLabel={t("providers.editor.backToProviders")}
     busy={props.busy} onBack={close} onCancel={close} onOpenClientConfiguration={props.onOpenClientConfiguration}
     formId={formId} canSave={editor.canSave && !navigation.stale} parameterChangeCount={changes.length}
     primary={<ProviderEditorTabs section={section} onChange={selectSection} scope={formId} busy={props.busy} official={official} />}

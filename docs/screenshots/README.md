@@ -25,8 +25,6 @@
 | `request-performance.png` | 采集入口、性能概览、趋势和细分 |
 | `radar.png` | 检测设置、鹈鹕参考画面和模拟批次结果 |
 | `radar-history.png` | 模拟历史记录及时间、档案、状态筛选 |
-| `gateway.png` | 网关监听状态、端口和实际连接拓扑 |
-| `gateway-monitoring.png` | 已保存的模型方案、分段环图与最近请求 |
 | `model-routing.png` | 供应商编辑器里的主模型、跨档案子 agent 路由及悬浮操作 |
 | `extensions.png` | Skills 扩展库、客户端启停、搜索和新建入口 |
 | `skill-market.png` | Skills 仓库扫描结果、各请求阶段和一键解决 |

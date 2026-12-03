@@ -1,6 +1,7 @@
 # Agent Note: 请求性能更多指标常显细分与计量范围滑动切换
 
 Status: implemented
+Archived: 2026-12-03
 
 ## Problem
 

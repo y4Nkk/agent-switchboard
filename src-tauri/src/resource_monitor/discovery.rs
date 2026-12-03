@@ -9,22 +9,30 @@ pub fn collect(interface: InterfaceProcesses, previous: &HashMap<ProcessKey, Tra
     let entries: HashMap<u32, Entry> = entries.into_iter().map(|entry| (entry.pid, entry)).collect();
     let mut scan = Scan { reader, entries: &entries, observed: HashMap::new(), roots: HashMap::new(), scope_issues,
         failures: HashMap::new(), issues: HashMap::new(), visited: HashSet::new(), boundaries: HashSet::new() };
+    scan.exclude_terminals(super::resume_terminals::snapshot());
     scan.identify(&interface, previous);
     scan.descendants(previous);
+    #[cfg(windows)]
+    let memory = super::platform::PrivateWorkingSets::collect();
     let mut processes = Vec::new();
+    let mut owners = HashMap::new();
     for observation in scan.observed.values() {
         if let Some(owner) = ownership::resolve(observation, &scan.observed, &scan.roots, &scan.boundaries, previous) {
-            processes.push(OwnedProcess { observation: observation.clone(), owner });
-        } else if let Some(group) = affected_group(observation.key.pid, &entries, &scan.roots, &scan.boundaries) {
-            push_issue(scan.issues.entry(group).or_default(), Issue::ParentUnverified);
+            owners.insert(observation.key.pid, owner);
+            processes.push(OwnedProcess { observation: observation.clone(), owner,
+                #[cfg(windows)] private_working_set: memory.resident_bytes(observation.key) });
+        } else {
+            scan.failures.insert(observation.key.pid, Issue::ParentUnverified);
         }
     }
     for (&pid, &issue) in &scan.failures {
-        if let Some(group) = affected_group(pid, &entries, &scan.roots, &scan.boundaries) {
+        if let Some(group) = affected_group(pid, &entries, &owners, &scan.boundaries) {
             push_issue(scan.issues.entry(group).or_default(), issue);
         }
     }
+    let mut machine = scan.reader.machine();
     if scan.reader.online_cpus()? != cpus {
+        machine.cpu = None;
         for group in Group::ALL { push_issue(scan.issues.entry(group).or_default(), Issue::CpuTopologyChanged); }
     }
     for group in Group::ALL {
@@ -36,7 +44,7 @@ pub fn collect(interface: InterfaceProcesses, previous: &HashMap<ProcessKey, Tra
     if !scan.roots.contains_key(&std::process::id()) {
         push_issue(scan.issues.entry(Group::Switchboard).or_default(), Issue::IdentityUnavailable);
     }
-    Ok(Collection { processes, group_issues: scan.issues, online_cpus: cpus,
+    Ok(Collection { machine, processes, group_issues: scan.issues, online_cpus: cpus,
         scope_issues: scan.scope_issues, interface, at: Instant::now() })
 }
 
@@ -53,6 +61,22 @@ struct Scan<'a> {
 }
 
 impl Scan<'_> {
+    fn exclude_terminals(&mut self, terminals: Vec<(u32, Result<ProcessKey, Issue>)>) {
+        for (pid, registered) in terminals {
+            if !self.entries.contains_key(&pid) { continue; }
+            self.inspect(pid);
+            let issue = match (registered, self.observed.get(&pid)) {
+                (Ok(key), Some(process)) if key != process.key => continue,
+                (Ok(_), Some(_)) => None,
+                (Err(Issue::ProcessExited), _) => continue,
+                (Err(issue), _) => Some(issue),
+                (_, None) => self.failures.get(&pid).copied(),
+            };
+            self.boundaries.insert(pid);
+            if let Some(issue) = issue { push_issue(self.issues.entry(Group::Switchboard).or_default(), issue); }
+        }
+    }
+
     fn inspect(&mut self, pid: u32) {
         if !self.visited.insert(pid) { return; }
         let Some(entry) = self.entries.get(&pid) else { self.failures.insert(pid, Issue::ProcessExited); return; };
@@ -93,7 +117,10 @@ impl Scan<'_> {
                 let classification = retained_root.map(|group| Ok(Some(group))).unwrap_or_else(||
                     catalog.get_or_insert_with(Executables::new).classify(observation));
                 match classification {
-                    Ok(Some(group)) => { self.roots.insert(pid, Owner { group, evidence: Evidence::Executable }); }
+                    Ok(Some(group)) => {
+                        self.boundaries.remove(&pid);
+                        self.roots.insert(pid, Owner { group, evidence: Evidence::Executable });
+                    }
                     Ok(None) => {}
                     Err(issue) => {
                         self.boundaries.insert(pid);
@@ -144,12 +171,12 @@ impl Scan<'_> {
     }
 }
 
-fn affected_group(pid: u32, entries: &HashMap<u32, Entry>, roots: &HashMap<u32, Owner>,
+fn affected_group(pid: u32, entries: &HashMap<u32, Entry>, owners: &HashMap<u32, Owner>,
     boundaries: &HashSet<u32>) -> Option<Group> {
     let mut current = pid;
     let mut visited = HashSet::new();
     while visited.insert(current) {
-        if let Some(owner) = roots.get(&current) { return Some(owner.group); }
+        if let Some(owner) = owners.get(&current) { return Some(owner.group); }
         if boundaries.contains(&current) { return None; }
         let entry = entries.get(&current)?;
         if entry.user == ProcessUser::Other { return None; }

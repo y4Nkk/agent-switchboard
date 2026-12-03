@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { AppKind } from "../../api/shared";
-import { useWorkspaceVisible } from "../../hooks/use-workspace-visible";
+import { useWorkspaceVisibility } from "../../hooks/use-workspace-visibility";
 import { useI18n } from "../../i18n";
 import { useMessageState } from "../../i18n/use-message-state";
 import { Button } from "../Button";
@@ -31,7 +31,7 @@ function SoftwareSkeleton() {
 export function ClientSoftwarePanel({ client, active }: { client: AppKind; active: boolean }) {
   const { t } = useI18n();
   const othersId = useId();
-  const visible = useWorkspaceVisible(active);
+  const { visible } = useWorkspaceVisibility(active);
   const software = useClientSoftware(visible);
   const [issues, setIssues] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);

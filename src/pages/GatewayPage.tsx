@@ -1,5 +1,5 @@
 import { useMessageState } from "../i18n/use-message-state";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ComponentProps } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button } from "../components/Button";
 import type { ClientFilterValue } from "../components/ClientFilter";
 import { GatewayGuidance, GatewayTopology } from "../components/GatewayTopology";
@@ -8,9 +8,8 @@ import { GatewayPortChangeSheet, type PortSheetState } from "../components/Gatew
 import { GatewayTelemetry } from "../components/GatewayTelemetry";
 import { ModuleHeader, WorkspaceHeader } from "../components/WorkspaceHeader";
 import { GatewayArtwork } from "../components/model-routing/GatewayArtwork";
-import { SavedModelPlans } from "../components/model-routing/SavedModelPlans";
 import { useI18n } from "../i18n";
-import { useWorkspaceVisible } from "../hooks/use-workspace-visible";
+import { useWorkspaceVisibility } from "../hooks/use-workspace-visibility";
 import {
   discardGatewayPortChange,
   getGatewayStatus,
@@ -33,16 +32,15 @@ interface Props {
   /** False while another page is shown; polling runs only when visible. */
   active: boolean;
   profiles: readonly Pick<ProviderProfile, "id" | "name">[];
-  savedPlans: Omit<ComponentProps<typeof SavedModelPlans>, "busy">;
 }
 
 /** Runtime snapshots and transient focus share one page owner. */
-export function GatewayPage({ active, busy, profiles, savedPlans }: Props) {
+export function GatewayPage({ active, busy, profiles }: Props) {
   const { t } = useI18n();
   const runtimeTitleId = useId();
   const [focus, setFocus] = useState<ClientFilterValue>("all");
   const [portSheet, setPortSheet] = useState<PortSheetState | null>(null);
-  const visible = useWorkspaceVisible(active);
+  const { visible } = useWorkspaceVisibility(active);
   // The sheet is portaled over the whole window; leaving the gateway workspace
   // must close it so it never floats over an unrelated page. The flow hook
   // releases any held preparation on unmount.
@@ -80,7 +78,6 @@ export function GatewayPage({ active, busy, profiles, savedPlans }: Props) {
             focus={focus} onFocusChange={setFocus} />
         )}
       </section>
-      <SavedModelPlans {...savedPlans} busy={actionsBusy} />
       <GatewayTelemetry metrics={visible ? status?.metrics : undefined} unavailable={Boolean(error)}
         profileNames={profileNames} focus={focus} />
       {portSheet && status && (

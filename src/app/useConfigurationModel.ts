@@ -54,7 +54,6 @@ export function useConfigurationModel({ operationContext, appFilter, setAppFilte
     activeIds: { codex: activeProfileId("codex"), claude: activeProfileId("claude") },
     workspaceVersion,
     openEditorWorkspace: useCallback(() => { setProviderView({ kind: "list" }); setPage("providers"); }, [setProviderView, setPage]),
-    returnToGateway: useCallback(() => setPage("gateway"), [setPage]),
     invalidateCandidates, clearCandidates: providerSwitch.clearCandidates, refresh, setTargetProfile,
     setTargetProfileId,
   });

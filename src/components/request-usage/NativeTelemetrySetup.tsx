@@ -1,6 +1,6 @@
 import { Database, ListFilter, Network } from "lucide-react";
 import type { NativeTelemetrySetup as Setup, AppKind } from "../../api/client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useI18n } from "../../i18n";
 import { localizedMessageText } from "../../i18n/errors";
 import { clientName } from "../../lib/client-name";
@@ -14,7 +14,9 @@ import { Switch } from "../Switch";
 import { Time } from "../Time";
 import { useNativeTelemetry, type PendingTelemetryExport } from "./use-native-telemetry";
 
-export function NativeTelemetrySetup({ active, onApplied }: { active: boolean; onApplied: () => void }) {
+export function NativeTelemetrySetup({ active, onApplied, children }: {
+  active: boolean; onApplied: () => void; children: ReactNode;
+}) {
   const { t } = useI18n();
   const state = useNativeTelemetry(active, onApplied);
   const [open, setOpen] = useState(false);
@@ -23,7 +25,7 @@ export function NativeTelemetrySetup({ active, onApplied }: { active: boolean; o
     ? receiver.listening ? "usagePerformance.listening" : "usagePerformance.notListening" : "usagePerformance.loading";
   const receiverTone = receiverState === "usagePerformance.listening" ? "success"
     : state.readError || receiver?.error ? "warning" : "neutral";
-  return <section className="asb-native-telemetry-setup asb-usage-surface" aria-label={t("usagePerformance.receiver")}>
+  return <section className="asb-native-telemetry-setup" aria-label={t("usagePerformance.receiver")}>
     <div className="asb-native-telemetry-toolbar">
       <p className="asb-request-usage-status" role="status">
         <span>
@@ -38,6 +40,7 @@ export function NativeTelemetrySetup({ active, onApplied }: { active: boolean; o
         <Button size="compact" variant="secondary" aria-haspopup="dialog" onClick={() => setOpen(true)}>
           {t("usagePerformance.exportSettings")}
         </Button>
+        {children}
       </div>
     </div>
     {open ? <CollectionSettingsDialog state={state} onClose={() => setOpen(false)} /> : <CollectionFeedback state={state} />}

@@ -9,8 +9,11 @@ pub(super) fn launch_client(app: AppKind, session_id: &str, project_dir: Option<
     let mut arguments = crate::client_software::discovery::launch::arguments(&installation)?;
     arguments.extend(resume_arguments(app, session_id).into_iter().skip(1).map(str::to_string));
     let borrowed: Vec<_> = arguments.iter().map(String::as_str).collect();
-    let mut terminal = launch_terminal(&borrowed, project_dir)?;
-    std::thread::spawn(move || { let _lease = lease; let _ = terminal.wait(); });
+    let (mut terminal, registration) = crate::resource_monitor::resume_terminals::launch(|| launch_terminal(&borrowed, project_dir))?;
+    std::thread::spawn(move || {
+        let (_lease, _registration) = (lease, registration);
+        if let Err(error) = terminal.wait() { log::warn!("等待恢复终端结束失败：{error}"); }
+    });
     Ok(borrowed.iter().map(|arg| command_quote(arg)).collect::<Vec<_>>().join(" "))
 }
 

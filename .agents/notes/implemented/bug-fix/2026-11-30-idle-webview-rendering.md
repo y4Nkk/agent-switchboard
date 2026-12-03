@@ -20,7 +20,7 @@ Windows 主窗由工作区可见性入口同步内存等级和 WebView2 控制�
 
 - [品牌图标的液态玻璃材质](../feature/2026-11-17-liquid-glass-brand-icon.md)拥有几何与材质，本篇接管动画政策。[单一图标母版](../process/2026-10-14-brand-icon-single-source.md)拥有生成链。
 - [托盘闲置销毁](../architecture/2026-10-28-tray-idle-teardown.md)拥有五分钟回收、重建与就绪握手。[前端运行时资源回收](../architecture/2026-11-03-frontend-runtime-memory-lifecycle.md)拥有主窗内存等级及隐藏后保留的页面状态。
-- [原生资源监控](../architecture/2026-10-23-native-process-resource-monitor.md)拥有采样、归属和指标口径。[用量工作区面板](../feature/2026-11-27-usage-workspace-panels.md)拥有软件卡布局。此次移除圆环过渡。
+- [原生资源监控](../architecture/2026-10-23-native-process-resource-monitor.md)拥有采样、归属和指标口径。[用量工作区面板](../feature/2026-11-27-usage-workspace-panels.md)拥有软件概览布局。此次移除圆环过渡。
 - 现有材质、预览和页面缓存笔记仍有独立约束。活跃提案与归档中无需要取代的同主题实现。
 
 ## Alternatives considered

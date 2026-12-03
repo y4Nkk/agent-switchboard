@@ -1,93 +1,95 @@
 import type { CSSProperties } from "react";
-import type { RequestUsageReport } from "../../api/client";
+import type { RequestUsageReport, RequestUsageScopeTotals } from "../../api/client";
 import { useI18n } from "../../i18n";
 import { clientName } from "../../lib/client-name";
-import { SettingsGroup } from "../SettingsLayout";
-import { Table, type TableColumn } from "../Table";
-import { Time } from "../Time";
-import { RequestUsagePoints } from "./RequestUsagePoints";
-import { RequestUsageQuality } from "./RequestUsageQuality";
-import { cost, duration, number, tokens } from "./format";
+import { CompositionRing } from "../charts/CompositionRing";
+import { cost, number, percent, tokens } from "../../lib/request-format";
 
 export function RequestUsageBreakdown({ report }: { report: RequestUsageReport }) {
   const { t, language } = useI18n();
-  const m = report.summary;
-  const timings = [
-    { key: "usagePerformance.durationP50", value: m.durationP50Ms, samples: m.durationSamples },
-    { key: "usagePerformance.durationP95", value: m.durationP95Ms, samples: m.durationSamples },
-    { key: "usagePerformance.firstContentP50", value: m.firstContentP50Ms, samples: m.firstContentSamples },
-  ] as const;
   return <>
-    {m.records > 0 && <SettingsGroup title={t("usagePerformance.breakdown")}
-      description={m.estimatedCostUsd !== null && <span className="asb-num">
-        {t("usagePerformance.cost")} {cost(m.estimatedCostUsd, language)}
-        {" · "}{t("usagePerformance.samples", { count: m.costSamples })}
-      </span>}>
-      <div className="asb-request-usage-breakdown-grid">
-        <ComparisonPlot title={t("usagePerformance.tokenFacts")} format={tokens}
-          items={m.tokens.map((token) => ({ id: token.kind, label: t(`usagePerformance.token.${token.kind}`),
-            value: token.tokens, note: t("usagePerformance.samples", { count: token.samples }) }))} />
-        <ComparisonPlot title={t("usagePerformance.timing")} format={duration}
-          items={timings.map((item) => ({ id: item.key, label: t(item.key), value: item.value,
-            note: t("usagePerformance.samples", { count: item.samples }) }))} />
-        <RequestUsageQuality metrics={m} />
-      </div>
-    </SettingsGroup>}
-    <RequestUsageSources report={report} />
+    {report.totalRecords > 0 && <div className="asb-request-visual-grid">
+      <section className="asb-request-chart-card" aria-label={t("usagePerformance.tokenFacts")}>
+        <h4 className="asb-group-title">{t("usagePerformance.tokenFacts")}</h4>
+        <div className="asb-request-breakdown-columns">
+          {report.scopes.map((scope) => <ScopeTokens key={scope.scope} source={scope} />)}
+        </div>
+      </section>
+      <section className="asb-request-chart-card" aria-label={t("usagePerformance.quality")}>
+        <h4 className="asb-group-title">{t("usagePerformance.quality")}</h4>
+        <div className="asb-request-breakdown-columns">
+          {report.scopes.map((scope) => <ScopeQuality key={scope.scope} source={scope} />)}
+        </div>
+      </section>
+    </div>}
+    <ul className="asb-request-source-list" aria-label={t("usagePerformance.sourceCoverage")}>
+      {report.sources.map(({ app, scope, verifiedRecords }) => <li key={`${app}:${scope}`}>
+        {clientName(app)} · {t(`usagePerformance.scope.${scope}`)}
+        <strong>{t("usagePerformance.recordCount", { count: number(verifiedRecords, language) })}</strong>
+      </li>)}
+    </ul>
   </>;
 }
 
-function RequestUsageSources({ report }: { report: RequestUsageReport }) {
+function ScopeTokens({ source }: { source: RequestUsageScopeTotals }) {
   const { t, language } = useI18n();
-  const { sources, startAtMs, endAtMs } = report;
-  const sourceMaximum = Math.max(0, ...sources.map((source) => source.verifiedRecords));
-  const label = t("usagePerformance.sourceCoverage");
-  const sourceColumns: Array<TableColumn<typeof sources[number]>> = [
-    { key: "client", header: t("usagePerformance.clientColumn"), render: (source) => clientName(source.app) },
-    { key: "records", header: t("usagePerformance.recordCountColumn"), align: "end",
-      render: (source) => <div className="asb-request-source-count" data-client={source.app}>
-        <strong>{number(source.verifiedRecords, language)}</strong>
-        <RequestUsagePoints value={source.verifiedRecords} maximum={sourceMaximum} />
-      </div> },
-    { key: "window", header: t("usagePerformance.window"), render: (source) => source.earliestAtMs !== null ? <>
-      <Time iso={new Date(source.earliestAtMs).toISOString()} precision="second" />
-      {source.latestAtMs !== null && <> — <Time iso={new Date(source.latestAtMs).toISOString()} precision="second" /></>}
-    </> : t("usagePerformance.notRecorded") },
-  ];
-  return <SettingsGroup title={label} description={<span>
-      {t("usagePerformance.reportWindow")} <Time iso={new Date(startAtMs).toISOString()} precision="second" />
-      {" — "}<Time iso={new Date(endAtMs).toISOString()} precision="second" />
-    </span>}>
-    <Table ariaLabel={label} columns={sourceColumns} rows={sources} rowKey={(source) => source.app} />
-  </SettingsGroup>;
+  const coverage = (count: number) => t("usagePerformance.sampleCoverage", {
+    count: number(count, language), total: number(source.records, language),
+  });
+  return <div className="asb-request-breakdown-scope">
+    <h5>{t(`usagePerformance.scope.${source.scope}`)}</h5>
+    {source.records === 0 ? <p className="asb-request-chart-empty">{t("usagePerformance.noSourceRecords")}</p>
+      : <dl className="asb-request-breakdown-facts">
+        {source.tokens.map((item) => <div key={item.kind}>
+          <dt>{t(`usagePerformance.token.${item.kind}`)}</dt>
+          <dd>{item.tokens === null ? <small>{t("usagePerformance.notRecorded")}</small>
+            : <strong title={coverage(item.samples)}>{tokens(item.tokens)}</strong>}</dd>
+        </div>)}
+        <div>
+          <dt>{t("usagePerformance.cost")}</dt>
+          <dd>{source.estimatedCostUsd === null ? <small>{t("usagePerformance.notRecorded")}</small>
+            : <strong title={coverage(source.costSamples)}>{cost(source.estimatedCostUsd, language)}</strong>}</dd>
+        </div>
+      </dl>}
+  </div>;
 }
 
-interface ComparisonItem { id: string; label: string; value: number | null; note: string }
-
-function ComparisonPlot({ title, items, format }: {
-  title: string; items: ComparisonItem[];
-  format: (value: number | null, language: string) => string;
-}) {
-  const { language, t } = useI18n();
-  const maximum = Math.max(0, ...items.map((item) => item.value ?? 0));
-  return <figure className="asb-request-usage-breakdown-block asb-request-comparison">
-    <figcaption className="asb-group-title">{title}</figcaption>
-    {items.length === 0 ? <p className="asb-request-usage-caption">{t("usagePerformance.noSamples")}</p>
-      : <div className="asb-request-comparison-plot">
-        <div className="asb-request-comparison-axis" aria-hidden="true">
-          {maximum > 0 && <span>{format(maximum, language)}</span>}
-          <span>0</span>
+function ScopeQuality({ source: m }: { source: RequestUsageScopeTotals }) {
+  const { t, language } = useI18n();
+  const failures = [
+    { id: "limited", label: t("usagePerformance.rateLimited"), value: m.rateLimited, color: "var(--asb-warning)" },
+    { id: "server", label: t("usagePerformance.serverErrors"), value: m.upstreamErrors, color: "var(--asb-danger)" },
+    { id: "unknown", label: t("usagePerformance.unclassified"), value: m.unclassifiedFailures, color: "var(--asb-text-muted)" },
+    { id: "other", label: t("usagePerformance.otherFailures"),
+      value: m.failed - m.rateLimited - m.upstreamErrors - m.unclassifiedFailures, color: "var(--asb-claude)" },
+  ].filter(({ value }) => value > 0);
+  const attempts = (count: number, total: number) =>
+    `${number(count, language)} / ${number(total, language)} · ${percent(count / total * 100, language)}`;
+  return <div className="asb-request-breakdown-scope">
+    <h5>{t(`usagePerformance.scope.${m.scope}`)}</h5>
+    {m.records === 0 ? <p className="asb-request-chart-empty">{t("usagePerformance.noSourceRecords")}</p> : <>
+      <div className="asb-request-composition">
+        <div className="asb-request-composition-ring">
+          <CompositionRing parts={failures} />
+          <span><strong>{number(m.failed, language)}</strong><small>{t("usagePerformance.outcome.failed")}</small></span>
         </div>
-        <ul className="asb-request-comparison-series" style={{ "--asb-request-comparison-columns": items.length } as CSSProperties}>
-          {items.map((item) => <li key={item.id}>
-            <RequestUsagePoints value={item.value} maximum={maximum} />
-            <div className="asb-request-comparison-readout">
-              <span>{item.label}</span>
-              <strong>{format(item.value, language)}</strong>
-              <span className="asb-request-usage-caption">{item.note}</span>
-            </div>
+        <ul className="asb-request-composition-legend">
+          <li><small>{t("usagePerformance.outcome.succeeded")}</small><strong>{number(m.succeeded, language)}</strong></li>
+          {m.unknown > 0 && <li><small>{t("usagePerformance.outcome.unknown")}</small><strong>{number(m.unknown, language)}</strong></li>}
+          {failures.map(({ id, label, color, value }) => <li key={id} style={{ "--asb-request-category": color } as CSSProperties}>
+            <small>{label}</small><strong>{number(value, language)} · {percent(value / m.failed * 100, language)}</strong>
           </li>)}
         </ul>
-      </div>}
-  </figure>;
+      </div>
+      <dl className="asb-request-breakdown-facts">
+        <div><dt>{t("usagePerformance.retries")}</dt>
+          <dd>{m.attemptSamples > 0 ? number(m.retries, language) : <small>{t("usagePerformance.retryUnavailable")}</small>}</dd></div>
+        {m.attemptSamples > 0 && <>
+          <div><dt>{t("usagePerformance.retryCoverage")}</dt><dd>{attempts(m.retryRecords, m.attemptSamples)}</dd></div>
+          {m.retryRecords > 0 && <div><dt>{t("usagePerformance.recoveryCoverage")}</dt>
+            <dd>{attempts(m.recoveredRecords, m.retryRecords)}</dd></div>}
+        </>}
+      </dl>
+    </>}
+  </div>;
 }

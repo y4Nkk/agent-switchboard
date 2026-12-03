@@ -13,8 +13,7 @@ fn row() -> RequestUsageRow {
 }
 
 fn query() -> RequestUsageQuery {
-    RequestUsageQuery { range: RequestUsageRange::All, app: None, scope: MeasurementScope::Generation,
-        model: None, page: 1, group_page: 1 }
+    RequestUsageQuery { range: RequestUsageRange::All, app: None, model: None, page: 1, group_page: 1 }
 }
 
 #[test]
@@ -38,13 +37,13 @@ fn native_sample_percentiles_and_cache_weights_are_independent() {
     unknown.output_tokens_per_second = None;
     acc.add(&unknown);
     let result = acc.finish();
-    assert_eq!(result.records, 4);
-    assert_eq!(result.unknown, 1);
+    assert_eq!(result.totals.records, 4);
+    assert_eq!(result.totals.unknown, 1);
     assert_eq!(result.speed_samples, 2);
     assert_eq!(result.output_rate_p50, Some(55.0));
     assert_eq!(result.output_rate_p10, Some(19.0));
     assert_eq!(result.first_token_p50_ms, Some(500.0));
-    assert_eq!(result.cache_hit_rate, Some(82.0));
+    assert_eq!(result.totals.cache_hit_rate, Some(82.0));
     assert!((result.success_ratio.unwrap() - 200.0 / 3.0).abs() < 0.00001);
 }
 
@@ -63,28 +62,44 @@ fn missing_fields_do_not_create_zero_measurements() {
     assert_eq!(result.speed_samples, 0);
     assert_eq!(result.duration_samples, 0);
     assert_eq!(result.first_token_samples, 0);
-    assert_eq!(result.cache_hit_rate, None);
-    assert_eq!(result.estimated_cost_usd, None);
-    assert_eq!(result.attempt_samples, 0);
+    assert_eq!(result.totals.cache_hit_rate, None);
+    assert_eq!(result.totals.estimated_cost_usd, None);
+    assert_eq!(result.totals.attempt_samples, 0);
 }
 
 #[test]
-fn different_native_measurement_boundaries_do_not_share_ratios_or_latencies() {
-    let mut accumulator = Accumulator::default();
-    accumulator.add(&row());
-    let mut codex = row();
-    codex.app = AppKind::Codex;
-    codex.time_source = crate::native_telemetry::NativeTimeSource::Event;
-    codex.event_name = "codex.sse_event".into();
-    codex.duration_ms = None;
-    codex.output_tokens_per_second = None;
-    accumulator.add(&codex);
-    let result = accumulator.finish();
-    assert!(result.mixed_measurements);
-    assert_eq!(result.success_ratio, None);
-    assert_eq!(result.first_token_p50_ms, None);
-    assert_eq!(result.output_rate_p50, Some(10.0));
-    assert_eq!(result.speed_samples, 1);
+fn network_attempts_keep_operation_specific_percentiles_and_count_real_timings() {
+    let mut projection = Projection::new(None);
+    for (event, duration, at_ms) in [
+        ("codex.api_request", 0.0, 60_000), ("codex.websocket_request", 250.0, 120_000),
+    ] {
+        let mut record = row();
+        record.app = AppKind::Codex;
+        record.scope = MeasurementScope::Transport;
+        record.time_source = crate::native_telemetry::NativeTimeSource::Event;
+        record.event_name = event.into();
+        record.id = event.into();
+        record.at_ms = at_ms;
+        record.duration_ms = Some(duration);
+        record.first_token_ms = None;
+        record.first_content_ms = None;
+        record.output_tokens_per_second = None;
+        projection.add(record, None);
+    }
+    let mut operations = projection.operations.into_values();
+    for duration in [0.0, 250.0] {
+        let metrics = operations.next().unwrap().finish();
+        assert_eq!(metrics.success_ratio, Some(100.0));
+        assert_eq!(metrics.duration_p50_ms, Some(duration));
+    }
+    assert!(operations.next().is_none());
+    let scope = MeasurementScope::Transport;
+    let transport = projection.scopes.remove(&scope).unwrap().finish(scope);
+    assert_eq!(transport.duration_distribution[0].upper_ms, Some(250));
+    assert_eq!(transport.duration_distribution[0].count, 1);
+    assert_eq!(transport.duration_distribution[1].count, 1);
+    assert_eq!(transport.duration_distribution.iter().map(|bin| bin.count).sum::<u64>(), 2);
+    assert!(transport.first_token_distribution.iter().all(|bin| bin.count == 0));
 }
 
 #[test]
@@ -94,11 +109,12 @@ fn pagination_does_not_change_aggregation_and_groups_keep_native_operation() {
         let mut record = row();
         record.id = format!("record-{index}");
         record.at_ms -= index;
-        projection.add(record, None, 60_000);
+        projection.add(record, None);
     }
     assert_eq!(projection.ids.len(), 32);
     assert_eq!(projection.groups.len(), 1);
-    assert_eq!(projection.summary.finish().records, 32);
+    let scope = MeasurementScope::Generation;
+    assert_eq!(projection.scopes.remove(&scope).unwrap().finish(scope).totals.records, 32);
 }
 
 #[test]
@@ -106,6 +122,9 @@ fn obsolete_gateway_query_contract_is_rejected() {
     let previous = serde_json::json!({"range":"all", "app":null, "scope":"generation", "profileId":null,
         "model":null, "page":1, "groupPage":1});
     assert!(serde_json::from_value::<RequestUsageQuery>(previous).is_err());
+    assert!(serde_json::from_value::<RequestUsageQuery>(serde_json::json!({
+        "range":"all", "app":null, "scope":"generation", "model":null, "page":1, "groupPage":1
+    })).is_err());
     assert!(serde_json::from_value::<RequestUsageRead>(serde_json::json!({
         "range":"all", "app":null, "scope":"generation", "model":null, "page":1, "groupPage":1
     })).is_err());

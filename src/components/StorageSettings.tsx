@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { archiveHistory, clearSessionIndex, clearWebviewCache, getStorageUsage, previewHistoryArchive,
   type HistoryArchiveOutcome, type HistoryArchivePlan, type StorageUsage } from "../api/storage";
-import { useWorkspaceVisible } from "../hooks/use-workspace-visible";
+import { useWorkspaceVisibility } from "../hooks/use-workspace-visibility";
 import { useI18n } from "../i18n";
 import { useMessageState } from "../i18n/use-message-state";
 import { localizedMessageText } from "../i18n/errors";
@@ -192,7 +192,7 @@ function StorageReview({ confirmation, disabled, working, error, indexSize, onCl
 export function StorageSettings({ active, busy, onArchived }: { active: boolean; busy: boolean; onArchived: () => void }) {
   const { t, language } = useI18n();
   const id = useId();
-  const visible = useWorkspaceVisible(active);
+  const { visible } = useWorkspaceVisibility(active);
   const state = useStorage(active, onArchived);
   const { confirmation, outcome, usage } = state;
   const disabled = busy || state.working;

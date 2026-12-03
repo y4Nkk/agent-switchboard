@@ -6,7 +6,7 @@ import { useUnsavedChanges } from "../useUnsavedChanges";
 
 export type { ProviderEditorSection } from "../../app/provider-editor-session";
 
-export interface ProviderEditorNavigation extends RequestNavigation, Pick<ProviderEditorContext, "profileId" | "section" | "returnTo"> {
+export interface ProviderEditorNavigation extends RequestNavigation, Pick<ProviderEditorContext, "profileId" | "section"> {
   routeRole?: RouteRole;
 }
 

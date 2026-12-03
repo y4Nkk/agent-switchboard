@@ -1,5 +1,4 @@
 export const messages = {
-  "providerEditor.backToGateway": ["返回模型路由与网关", "Back to Model routing & gateway"],
   "providerEditor.sections": ["供应商编辑分区", "Provider editor sections"],
   "providerEditor.section.connection": ["连接设置", "Connection"],
   "providerEditor.section.models": ["模型与路由", "Models & routing"],

@@ -8,7 +8,6 @@ export interface ProviderEditorContext {
   profileId: string;
   section: ProviderEditorSection;
   role?: RouteRole;
-  returnTo: "providers" | "gateway";
 }
 
 export interface ProviderEditorRequest extends Omit<ProviderEditorContext, "instanceId"> {
@@ -27,7 +26,7 @@ export interface ProviderEditorNavigation {
 }
 
 export function createEditorContext(profileId: string = crypto.randomUUID()): ProviderEditorContext {
-  return { profileId, instanceId: crypto.randomUUID(), section: "connection", returnTo: "providers" };
+  return { profileId, instanceId: crypto.randomUUID(), section: "connection" };
 }
 
 /** Existing identities and detached conversion seeds take distinct save paths. */

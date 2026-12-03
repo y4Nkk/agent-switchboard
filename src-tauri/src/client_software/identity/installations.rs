@@ -4,6 +4,8 @@ use std::path::PathBuf;
 
 pub struct Installations {
     codex_bins: Vec<String>,
+    #[cfg(windows)]
+    winget_codex_roots: std::cell::OnceCell<Vec<String>>,
     claude_downloads: Vec<String>,
     claude_versions: Option<String>,
 }
@@ -27,11 +29,17 @@ impl Installations {
         claude_downloads.sort();
         claude_downloads.dedup();
         let claude_versions = crate::local_state::user_home_dir().ok().map(|home| canonical_root(&home.join(".local/share/claude/versions")));
-        Self { codex_bins, claude_downloads, claude_versions }
+        Self { codex_bins, claude_downloads, claude_versions,
+            #[cfg(windows)] winget_codex_roots: std::cell::OnceCell::new() }
     }
 
     pub fn classify(&self, path: &str) -> Option<Group> {
         let filename = path.rsplit('/').next()?;
+        #[cfg(windows)]
+        if super::winget_codex_image(filename) {
+            let roots = self.winget_codex_roots.get_or_init(registered_winget_codex_roots);
+            return roots.iter().any(|root| below(path, root) == Some(filename)).then_some(Group::Codex);
+        }
         if self.claude_versions.as_ref().is_some_and(|root| claude_version_entry(path, root)) {
             return Some(Group::Claude);
         }
@@ -49,6 +57,25 @@ impl Installations {
             || (group == Group::Codex && self.codex_bins.iter().filter_map(|root| below(path, root)).any(|suffix| download_entry(suffix, false)))
             || (group == Group::Claude && self.claude_downloads.iter().filter_map(|root| below(path, root)).any(|suffix| download_entry(suffix, true)))
     }
+}
+
+#[cfg(windows)]
+fn registered_winget_codex_roots() -> Vec<String> {
+    use winreg::{enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY}, RegKey};
+    const PACKAGE: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenAI.Codex_Microsoft.Winget.Source_8wekyb3d8bbwe";
+    let mut roots = Vec::new();
+    for hive in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
+        for view in [KEY_WOW64_32KEY, KEY_WOW64_64KEY] {
+            let Ok(key) = RegKey::predef(hive).open_subkey_with_flags(PACKAGE, KEY_READ | view) else { continue; };
+            let Ok(id) = key.get_value::<String, _>("WinGetPackageIdentifier") else { continue; };
+            let Ok(location) = key.get_value::<String, _>("InstallLocation") else { continue; };
+            let path = std::path::Path::new(&location);
+            if id.eq_ignore_ascii_case("OpenAI.Codex") && path.is_absolute() { roots.push(canonical_root(path)); }
+        }
+    }
+    roots.sort();
+    roots.dedup();
+    roots
 }
 
 pub fn claude_version_entry(path: &str, root: &str) -> bool {

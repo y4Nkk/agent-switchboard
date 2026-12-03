@@ -43,6 +43,8 @@
   --asb-activity-level-4: #d74732;
   --asb-consumption-series-amber: #d67b08;
   --asb-consumption-series-teal: #079ea2;
+  --asb-consumption-total: #ab236e;
+  --asb-consumption-total-bar: color-mix(in srgb, var(--asb-consumption-total) 22%, transparent);
   --asb-surface-rail: var(--asb-content-muted);
   /* Fixed variants also supply the settings previews, independently of the
      current theme. Theme selectors only choose these values. */
@@ -209,8 +211,7 @@
   --asb-chart-tooltip-bg: var(--asb-content);
   --asb-chart-ratio-track-width: 56px;
   --asb-chart-ratio-track-height: 4px;
-  --asb-chart-resource-ring-size: 64px;
-  --asb-chart-resource-ring-stroke: 5px;
+  --asb-resource-overview-ring: 9.75rem;
 
   /* Layout — control heights, a closed set of three tiers (DESIGN.md §10).
      Standard 40px is the minimum interactive target; compact 32px is for
@@ -280,6 +281,7 @@
     --asb-activity-level-2: #a77226;
     --asb-activity-level-3: #dc7631;
     --asb-activity-level-4: #ff7667;
+    --asb-consumption-total: #ff8bc9;
      --asb-content: #0d2133;
      --asb-content-muted: #10293f;
     --asb-chrome-bg: rgb(17 30 43 / 0.6);
@@ -328,6 +330,7 @@
     --asb-activity-level-2: #a77226;
     --asb-activity-level-3: #dc7631;
     --asb-activity-level-4: #ff7667;
+    --asb-consumption-total: #ff8bc9;
     --asb-content: #0d2133;
     --asb-content-muted: #10293f;
     --asb-chrome-bg: rgb(17 30 43 / 0.6);

@@ -38,7 +38,6 @@ export interface ProvidersDeps {
   codexRecords: CodexProviderRecord[];
   activeIds: Partial<Record<AppKind, string | null>>;
   openEditorWorkspace: () => void;
-  returnToGateway: () => void;
   workspaceVersion: () => number;
   targetProfileId: string | null;
   onError: (error: CommandError) => void;

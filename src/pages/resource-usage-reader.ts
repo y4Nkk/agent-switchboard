@@ -9,14 +9,8 @@ interface ReaderOptions {
   read: (request: ResourceReadRequest) => Promise<ResourceRead>;
   selection: () => ResourceSelection | null;
   onActivity: (activity: ResourceReadActivity) => void;
-  onRead: (read: ResourceRead, selection: ResourceSelection | null, memoryMaximum: number | null) => void;
+  onRead: (read: ResourceRead, selection: ResourceSelection | null) => void;
   onError: (error: unknown) => void;
-}
-
-function memoryMaximum(read: ResourceRead, previous: number | null): number | null {
-  const values = read.groups.flatMap((group) => group.residentBytes.value === null ? [] : [group.residentBytes.value]);
-  if (!values.length) return previous;
-  return Math.max(previous ?? 0, 2 ** Math.ceil(Math.log2(Math.max(1024 ** 2, ...values))));
 }
 
 /** A visible lifetime owns reads; only foreground intents publish activity. */
@@ -24,7 +18,6 @@ export function startResourceReading(options: ReaderOptions) {
   let active = true;
   let entering = true;
   let generation = 0;
-  let maximum: number | null = null;
   let activity: ResourceReadActivity = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let cancelPending: (() => void) | undefined;
@@ -54,9 +47,7 @@ export function startResourceReading(options: ReaderOptions) {
         const read = await options.read({ resetInterval, details: selection });
         entering = false;
         if (!active || current !== generation) return;
-        maximum = memoryMaximum(read, maximum);
-        const knownMemory = read.groups.some((group) => group.residentBytes.value !== null);
-        options.onRead(read, selection, knownMemory ? maximum : null);
+        options.onRead(read, selection);
         options.onError(null);
         schedule(read.nextReadInMs);
       } catch (error) { failed(current, error); }

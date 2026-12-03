@@ -170,16 +170,15 @@ export function useProviderSaves(deps: ProvidersDeps, session: ProviderEditorSes
     if (sessionRevision !== sessionVersion() || !saveContext.isCurrent()) { await refresh(); return; }
     setAppFilter(app);
     setSession(null);
-    if (session?.returnTo === "gateway") deps.returnToGateway();
     const completedVersion = sessionVersion();
     // Select before awaiting the refresh, so a later response cannot select
     // over a replacement editor opened while the persisted list reloads.
     try { await setTargetProfile(id); }
     finally {
       await refresh();
-      if (session?.returnTo === "providers" && completedVersion === sessionVersion()) restoreProviderEditorFocus(id, session.section);
+      if (session && completedVersion === sessionVersion()) restoreProviderEditorFocus(id, session.section);
     }
-  }, [saveContext, session, sessionVersion, conversionSave, deps.returnToGateway, setAppFilter, setSession, refresh, setTargetProfile]);
+  }, [saveContext, session, sessionVersion, conversionSave, setAppFilter, setSession, refresh, setTargetProfile]);
   const saveGenericProfile = useGenericSave(deps, session, preparation, saved, sessionVersion, conversionSave);
   const saveCodexProfile = useCodexSave(deps, session, preparation, saved, sessionVersion, conversionSave);
   const runPendingSave = useCallback(async () => {

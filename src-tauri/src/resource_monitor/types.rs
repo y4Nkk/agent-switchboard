@@ -47,9 +47,12 @@ pub struct Metric {
 }
 
 impl Metric {
-    pub fn unavailable(issue: Issue) -> Self {
-        Self { state: MetricState::Unavailable, value: None, measured_processes: 0,
-            missing_processes: 1, issues: vec![issue] }
+    pub fn invalidate(&mut self, issue: Issue) {
+        self.state = MetricState::Unavailable;
+        self.value = None;
+        self.missing_processes += self.measured_processes;
+        self.measured_processes = 0;
+        push_issue(&mut self.issues, issue);
     }
 
     pub fn aggregate(values: impl IntoIterator<Item = Result<f64, Issue>>, coverage: &[Issue]) -> Self {
@@ -141,7 +144,17 @@ pub struct Details {
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct MachineReading {
+    pub total_memory_bytes: Option<u64>,
+    pub available_memory_bytes: Option<u64>,
+    pub process_count: Option<u32>,
+    pub busy_cpu_percent: Option<f64>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct ResourceRead {
+    pub machine: MachineReading,
     pub sample_id: u64,
     pub sampled_at: String,
     pub next_read_in_ms: u64,

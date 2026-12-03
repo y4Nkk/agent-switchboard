@@ -2,8 +2,22 @@ use super::*;
 
 fn installations() -> Installations {
     Installations { codex_bins: vec!["/user/local/OpenAI/Codex/bin".into()],
+        #[cfg(windows)] winget_codex_roots: vec!["/custom/winget/codex".into()].into(),
         claude_downloads: vec!["/user/data/Claude/claude-code".into(), "/user/local/Claude-3p/claude-code".into()],
         claude_versions: Some("/user/.local/share/claude/versions".into()) }
+}
+
+#[cfg(windows)]
+#[test]
+fn winget_payloads_must_be_direct_entries_of_the_registered_package() {
+    let catalog = installations();
+    for image in ["codex-x86_64-pc-windows-msvc.exe", "codex-aarch64-pc-windows-msvc.exe"] {
+        assert_eq!(catalog.classify(&format!("/custom/winget/codex/{image}")), Some(Group::Codex));
+        for root in ["/unregistered", "/custom/winget/codex/sub", "/custom/winget/codex-extra"] {
+            assert_eq!(catalog.classify(&format!("{root}/{image}")), None);
+        }
+    }
+    assert_eq!(catalog.classify("/custom/winget/codex/codex-command-runner.exe"), None);
 }
 
 #[test]

@@ -21,26 +21,27 @@ export function resourceIssueText(issue: ResourceIssue, t: TFunction): string {
 
 type MetricKind = "cpu" | "memory" | "count";
 
-export function formatResourceValue(value: number | null, kind: MetricKind, language: string): string {
-  if (value === null) return "—";
+export function formatResourceValue(value: number, kind: MetricKind, language: string): string {
   if (kind === "cpu") return `${value.toLocaleString(language, { maximumFractionDigits: 1 })}%`;
   if (kind === "memory") {
-    const gib = value >= 1024 ** 3;
-    return `${(value / 1024 ** (gib ? 3 : 2)).toLocaleString(language, { maximumFractionDigits: 1 })} ${gib ? "GiB" : "MiB"}`;
+    const useGB = value >= 1_000_000_000;
+    const amount = value / (useGB ? 1_000_000_000 : 1_000_000);
+    return `${amount.toLocaleString(language, { maximumFractionDigits: 1 })} ${useGB ? "GB" : "MB"}`;
   }
   return value.toLocaleString(language, { maximumFractionDigits: 0 });
 }
 
+function missingReading(issues: ResourceIssue[], t: TFunction): string {
+  if (issues.includes("warmingUp") || issues.includes("intervalInterrupted")) return t("resources.metric.warming");
+  if (issues.length === 1 && issues[0] === "notObserved") return t("resources.presence.notObserved");
+  return issues.length ? resourceIssueText(issues[0], t) : t("resources.metric.unavailable");
+}
+
 export function ResourceMetric({ metric, kind }: { metric: Metric; kind: MetricKind }) {
   const { t, language } = useI18n();
-  const warming = metric.issues.includes("warmingUp") || metric.issues.includes("intervalInterrupted");
-  const absent = metric.issues.length === 1 && metric.issues[0] === "notObserved";
-  const note = absent ? null : metric.state === "partial" ? t("resources.metric.partial")
-    : metric.state === "unavailable" ? warming ? t("resources.metric.warming")
-      : resourceIssueText(metric.issues[0] ?? "collectionFailed", t) : null;
-  const value = <div className="asb-resource-metric">
-    <span>{formatResourceValue(metric.value, kind, language)}</span>
-    {note && <span className="asb-resource-note">{note}</span>}
+  const reading = metric.value === null ? missingReading(metric.issues, t) : formatResourceValue(metric.value, kind, language);
+  const value = <div className="asb-resource-metric" data-missing={metric.value === null || undefined}>
+    {metric.state === "partial" && metric.value !== null ? t("resources.metric.partial", { value: reading }) : reading}
   </div>;
   return metric.issues.length > 0
     ? <Tooltip asChild label={metric.issues.map((issue) => resourceIssueText(issue, t)).join("\n")}>{value}</Tooltip>

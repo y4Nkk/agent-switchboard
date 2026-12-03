@@ -79,7 +79,7 @@ function ProviderEditView(props: ProvidersPageProps) {
   return (
     <ProviderEditor
       key={editorSession.instanceId}
-      {...props.editorNavigation} profileId={editorSession.profileId} section={editorSession.section} routeRole={editorSession.role} returnTo={editorSession.returnTo}
+      {...props.editorNavigation} profileId={editorSession.profileId} section={editorSession.section} routeRole={editorSession.role}
       conversion={editorSession.conversion} sessionId={editorSession.sessionId}
       active={props.active}
       profile={profile}

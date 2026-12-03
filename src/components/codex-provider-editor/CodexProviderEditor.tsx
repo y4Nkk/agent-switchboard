@@ -140,7 +140,7 @@ function CodexProviderEditorSession(props: Props) {
   };
   const close = () => navigation.leave.request(props.onCancel);
   return <ProviderEditorFrame title={t(props.source?.kind === "record" ? "codex.editor.editTitle" : "codex.editor.newTitle")}
-    titleRef={editor.headingRef} viewportRef={editor.viewportRef} backLabel={t(props.returnTo === "gateway" ? "providerEditor.backToGateway" : "codex.editor.backToProviders")}
+    titleRef={editor.headingRef} viewportRef={editor.viewportRef} backLabel={t("codex.editor.backToProviders")}
     busy={props.busy} onBack={close} onCancel={close} onOpenClientConfiguration={props.onOpenClientConfiguration} formId={formId}
     canSave={editor.parameters.ready && !editor.connection.modelsBusy && !navigation.stale}
     parameterChangeCount={changes.length}
@@ -165,7 +165,7 @@ function CodexOfficialSession(props: OfficialProps) {
   const formId = useId();
   const close = () => navigation.leave.request(props.onCancel);
   return <ProviderEditorFrame title={t(record ? "codex.official.editTitle" : "codex.official.newTitle")}
-    titleRef={editor.headingRef} viewportRef={editor.viewportRef} backLabel={t(props.returnTo === "gateway" ? "providerEditor.backToGateway" : "codex.editor.backToProviders")}
+    titleRef={editor.headingRef} viewportRef={editor.viewportRef} backLabel={t("codex.editor.backToProviders")}
     busy={props.busy} onBack={close} onCancel={close} onOpenClientConfiguration={props.onOpenClientConfiguration}
     formId={formId} canSave={editor.canSave && !navigation.stale} parameterChangeCount={changes.length}
     primary={<ProviderEditorTabs scope={formId} section={navigation.section} onChange={navigation.selectSection} busy={props.busy} official />}>

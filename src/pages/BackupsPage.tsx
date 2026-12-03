@@ -10,7 +10,7 @@ import { SettingsGroup, SettingsLayout } from "../components/SettingsLayout";
 import { Tabs } from "../components/Tabs";
 import { Time } from "../components/Time";
 import { ModuleHeader } from "../components/WorkspaceHeader";
-import { useWorkspaceVisible } from "../hooks/use-workspace-visible";
+import { useWorkspaceVisibility } from "../hooks/use-workspace-visibility";
 import { useI18n } from "../i18n";
 import { clientName } from "../lib/client-name";
 
@@ -94,7 +94,7 @@ export function BackupsPage({
   onCleaned,
 }: BackupsPageProps) {
   const { t } = useI18n();
-  const visible = useWorkspaceVisible(active);
+  const { visible } = useWorkspaceVisibility(active);
   const [activeTab, setActiveTab] = useState<BackupTab>("local");
   useEffect(() => { setActiveTab("local"); }, [recoveryRequest]);
 

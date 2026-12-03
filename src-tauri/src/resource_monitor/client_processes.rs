@@ -34,10 +34,8 @@ fn check_images(
 }
 
 /// Deliberately wider than the monitor's engine identification: platform
-/// payload images (codex-x86_64-pc-windows-msvc) carry neither the exact
-/// engine name nor a version shape, so the client name prefixes and the
-/// installed product's own file name carry them into the check. Claude's
-/// native version filenames are covered by the shared numeric-name rule.
+/// helpers can also hold installation files open. The installed product's
+/// own launcher name and the client-prefixed helpers need path verification.
 fn is_candidate(name: &str, launcher: Option<&str>) -> bool {
     let name = name.to_ascii_lowercase();
     identity::candidate(&name) || name.contains("codex") || name.contains("claude")

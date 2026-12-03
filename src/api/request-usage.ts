@@ -7,7 +7,6 @@ export type RequestOutcome = "succeeded" | "failed" | "unknown";
 export interface RequestUsageQuery {
   range: RequestUsageRange;
   app: AppKind | null;
-  scope: MeasurementScope;
   model: string | null;
   page: number;
   groupPage: number;
@@ -38,24 +37,11 @@ export interface RequestUsageRow {
   estimatedCostUsd: string | null;
   attemptCount: number | null;
 }
-export interface RequestUsageMetrics {
+export interface RequestUsageTotals {
   records: number;
   succeeded: number;
   failed: number;
   unknown: number;
-  mixedMeasurements: boolean;
-  successRatio: number | null;
-  outputRateP50: number | null;
-  outputRateP10: number | null;
-  speedSamples: number;
-  firstTokenP50Ms: number | null;
-  firstTokenP95Ms: number | null;
-  firstTokenSamples: number;
-  firstContentP50Ms: number | null;
-  firstContentSamples: number;
-  durationP50Ms: number | null;
-  durationP95Ms: number | null;
-  durationSamples: number;
   cacheHitRate: number | null;
   cacheSamples: number;
   retryRecords: number;
@@ -69,24 +55,57 @@ export interface RequestUsageMetrics {
   costSamples: number;
   tokens: Array<{ kind: "input" | "cacheRead" | "cacheCreation" | "output" | "reasoning"; tokens: number | null; samples: number }>;
 }
-export interface RequestUsageGroup {
+
+export interface RequestUsageMetrics extends RequestUsageTotals {
+  successRatio: number | null;
+  outputRateP50: number | null;
+  outputRateP10: number | null;
+  speedSamples: number;
+  firstTokenP50Ms: number | null;
+  firstTokenP95Ms: number | null;
+  firstTokenSamples: number;
+  firstContentP50Ms: number | null;
+  firstContentSamples: number;
+  durationP50Ms: number | null;
+  durationP95Ms: number | null;
+  durationSamples: number;
+}
+
+export interface RequestUsageOperation {
   app: AppKind;
-  model: string | null;
+  scope: MeasurementScope;
   eventName: string;
   metrics: RequestUsageMetrics;
 }
+
+export interface RequestUsageGroup extends RequestUsageOperation {
+  model: string | null;
+}
+
+export interface RequestUsageLatencyBin {
+  upperMs: number | null;
+  count: number;
+}
+
+export interface RequestUsageScopeTotals extends RequestUsageTotals {
+  scope: MeasurementScope;
+  durationDistribution: RequestUsageLatencyBin[];
+  firstTokenDistribution: RequestUsageLatencyBin[];
+}
+
+export interface RequestUsageSource {
+  app: AppKind;
+  scope: MeasurementScope;
+  verifiedRecords: number;
+}
+
 /** Native observations only. Generation and transport scopes never share a denominator. */
 export interface RequestUsageReport extends RequestUsagePages {
   snapshotId: string;
   generatedAtMs: number;
-  startAtMs: number;
-  endAtMs: number;
-  bucketMs: number;
-  scope: MeasurementScope;
-  summary: RequestUsageMetrics;
-  sources: Array<{ app: AppKind; verifiedRecords: number; earliestAtMs: number | null; latestAtMs: number | null }>;
-  trend: Array<{ atMs: number; speedP50: number | null; firstTokenP50Ms: number | null;
-    durationP50Ms: number | null; failureRate: number | null }>;
+  operations: RequestUsageOperation[];
+  scopes: RequestUsageScopeTotals[];
+  sources: RequestUsageSource[];
 }
 
 interface RequestUsagePages {
@@ -95,6 +114,7 @@ interface RequestUsagePages {
   groupPage: number;
   groupPageSize: number;
   rows: RequestUsageRow[];
+  totalRecords: number;
   page: number;
   pageSize: number;
 }

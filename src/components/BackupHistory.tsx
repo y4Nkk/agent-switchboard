@@ -151,7 +151,7 @@ function BackupPoint({ record, recovery, busy, configurationReady, diffOpen, onD
           <span aria-hidden="true"> · </span>
           <span className="asb-code">{record.contentHash.slice(0, 12)}</span>
         </p>
-        {portOnly && <p className="asb-backup-point-note">{t("backup.history.gatewayPortNote")}</p>}
+        {portOnly && <p className="asb-backup-point-note">{t("backup.history.gatewayPortNote", { page: t("nav.page.gateway") })}</p>}
       </div>
       <div className="asb-backup-point-actions">
         {!portOnly && (

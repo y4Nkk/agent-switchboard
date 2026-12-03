@@ -1,6 +1,7 @@
 # Agent Note: 请求性能以趋势与比例建立信息层级
 
 Status: implemented
+Archived: 2026-12-03
 
 ## Problem
 

@@ -182,7 +182,7 @@ function Fixture() {
   const [target, setTarget] = useState<string | null>(null);
   const providers = useProviders({ active, busy, appFilter: app, setAppFilter: setApp,
     records: [claude, official], codexOfficialRecords: [], targetProfileId: target, setTargetProfileId: setTarget,
-    codexRecords: [codex, codexSecond], activeIds: {}, openEditorWorkspace: () => {}, returnToGateway: () => {},
+    codexRecords: [codex, codexSecond], activeIds: {}, openEditorWorkspace: () => {},
     workspaceVersion: () => workspaceRevision.current,
     onError: (failure) => setError(failure.message || failure.code), clearError: () => setError(""), setBusy,
     invalidateCandidates: () => {}, clearCandidates: () => {}, refresh: async () => {}, setTargetProfile: setTarget });

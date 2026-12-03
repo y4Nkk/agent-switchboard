@@ -16,9 +16,18 @@ pub fn named_group(name: &str) -> Option<AppKind> {
     }
 }
 
+fn winget_codex_image(name: &str) -> bool {
+    ["codex-x86_64-pc-windows-msvc.exe", "codex-aarch64-pc-windows-msvc.exe"]
+        .iter().any(|image| name.eq_ignore_ascii_case(image))
+}
+
+pub fn process_group_hint(name: &str) -> Option<AppKind> {
+    named_group(name).or_else(|| (cfg!(windows) && winget_codex_image(name)).then_some(AppKind::Codex))
+}
+
 pub fn candidate(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
-    named_group(&name).is_some() || version_name(name.strip_suffix(".exe").unwrap_or(&name))
+    process_group_hint(&name).is_some() || version_name(name.strip_suffix(".exe").unwrap_or(&name))
 }
 
 pub fn normalize(path: &Path) -> String {

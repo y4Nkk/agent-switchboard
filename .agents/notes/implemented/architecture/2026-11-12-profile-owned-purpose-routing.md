@@ -10,7 +10,7 @@ Status: implemented
 
 供应商档案继续唯一拥有连接、认证、模型和用途方案。页面的编辑档案与当前活动身份独立；保存根据真实活动依赖分类为仅保存或保存并更新原活动方案，永不隐式激活编辑对象。供应商启用沿用显式切换流程，删除保存接口的 save/activate 参数。
 
-[供应商统一编辑](2026-11-13-provider-routing-editor-integration.md)拥有新建 UUID、编辑分区、两个入口共用会话及网关只读总览；本篇的用途结构、独立启用和活动依赖事务保持不变。
+[供应商统一编辑](2026-11-13-provider-routing-editor-integration.md)拥有新建 UUID 与编辑分区。本篇拥有用途结构、独立启用与活动依赖事务。
 
 Claude routes 是每个用途的唯一事实：null 表示原自动规则，primary 保存当前连接模型，provider 保存明确的 profileId、model 和 oneM。旧档位字符串只在离线升级中转换，不在运行时双读。目标连接不递归执行目标用途方案，显式目标不参加主供应商故障转移。Codex 模型映射强制网关。
 

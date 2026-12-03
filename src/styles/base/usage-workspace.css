@@ -209,11 +209,21 @@
   border-radius: var(--asb-radius-pill);
 }
 
-.asb-usage-chart-swatch[data-total] {
+.asb-usage-chart-swatch[data-line] {
   width: var(--asb-space-3);
-  height: 0;
-  border-top: 2px dashed var(--asb-text);
-  border-radius: 0;
+}
+
+.asb-usage-chart-swatch[data-total] {
+  position: relative;
+  top: -2px;
+}
+
+.asb-usage-chart-swatch[data-total]::after {
+  position: absolute;
+  inset: 100% 25% auto;
+  height: 5px;
+  background: var(--asb-consumption-total-bar);
+  content: "";
 }
 
 .asb-usage-chart-body {

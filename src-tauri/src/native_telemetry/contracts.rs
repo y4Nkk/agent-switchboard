@@ -2,7 +2,7 @@ use asb_core::contracts::AppKind;
 use serde::{de::Error, Deserialize, Deserializer, Serialize};
 use serde_json::value::RawValue;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) enum MeasurementScope { Generation, Transport }
 

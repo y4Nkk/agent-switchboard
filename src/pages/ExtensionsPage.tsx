@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { ExtensionsDeps } from "../app/extensions/extension-ops";
 import { useI18n } from "../i18n";
-import { useWorkspaceVisible } from "../hooks/use-workspace-visible";
+import { useWorkspaceVisibility } from "../hooks/use-workspace-visibility";
 import { EXTENSION_SECTIONS, type ExtensionSection } from "../app/navigation";
 import { useOnReturnToRoot } from "../app/PageRoot";
 import { Button } from "../components/Button";
@@ -18,7 +18,7 @@ type ExtensionsPageProps = ExtensionsDeps & ExtensionNavigation & { active: bool
 /** Keep the caller's source/search context behind full-page editors. */
 export function ExtensionsPage(props: ExtensionsPageProps) {
   const { t } = useI18n();
-  const visible = useWorkspaceVisible(props.active);
+  const { visible } = useWorkspaceVisibility(props.active);
   const workspace = useExtensionWorkspace({ ...props, active: visible });
   const nav = workspace.nav;
   const editing = nav.dialog?.type === "skillEditor" || nav.dialog?.type === "mcpEditor" || nav.dialog?.type === "newMcp";

@@ -5,7 +5,7 @@ use std::{collections::HashMap, fs, path::Path};
 pub struct Executables { paths: HashMap<String, Group>, installations: Installations }
 
 fn group(app: asb_core::contracts::AppKind) -> Group { match app { asb_core::contracts::AppKind::Codex => Group::Codex, asb_core::contracts::AppKind::Claude => Group::Claude } }
-pub fn named_group(name: &str) -> Option<Group> { identity::named_group(name).map(group) }
+pub fn named_group(name: &str) -> Option<Group> { identity::process_group_hint(name).map(group) }
 pub fn candidate(name: &str) -> bool { identity::candidate(name) }
 
 pub fn outside_scope(process: &Observation) -> bool {

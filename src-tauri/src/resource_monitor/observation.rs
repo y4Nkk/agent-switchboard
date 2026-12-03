@@ -21,6 +21,7 @@ pub struct Observation {
     pub name: String,
     pub executable: Option<PathBuf>,
     pub cpu_ns: Result<u64, Issue>,
+    #[cfg(not(windows))]
     pub resident_bytes: Result<u64, Issue>,
     pub at: Instant,
 }
@@ -35,7 +36,19 @@ pub struct TrackedProcess {
     pub at: Instant,
 }
 
-pub struct OwnedProcess { pub observation: Observation, pub owner: Owner }
+pub struct OwnedProcess {
+    pub observation: Observation,
+    pub owner: Owner,
+    #[cfg(windows)]
+    pub private_working_set: Result<u64, Issue>,
+}
+
+impl OwnedProcess {
+    pub fn resident_bytes(&self) -> Result<u64, Issue> {
+        #[cfg(windows)] { self.private_working_set }
+        #[cfg(not(windows))] { self.observation.resident_bytes }
+    }
+}
 
 #[derive(Clone)]
 pub struct InterfaceProcesses {
@@ -44,7 +57,19 @@ pub struct InterfaceProcesses {
     pub issues: Vec<Issue>,
 }
 
+#[derive(Clone, Copy)]
+pub struct CpuTicks { pub idle: u64, pub total: u64 }
+
+#[derive(Default)]
+pub struct MachineObservation {
+    pub total_memory_bytes: Option<u64>,
+    pub available_memory_bytes: Option<u64>,
+    pub process_count: Option<u32>,
+    pub cpu: Option<CpuTicks>,
+}
+
 pub struct Collection {
+    pub machine: MachineObservation,
     pub processes: Vec<OwnedProcess>,
     pub group_issues: HashMap<Group, Vec<Issue>>,
     pub online_cpus: u32,

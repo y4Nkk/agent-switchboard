@@ -1,4 +1,4 @@
-use super::{MeasurementScope, RequestUsageRow};
+use super::RequestUsageRow;
 use asb_core::contracts::AppKind;
 use rusqlite::{params, Connection, OpenFlags};
 use std::{path::Path, time::Duration};
@@ -76,21 +76,22 @@ pub(super) fn append(root: &Path, records: &[RequestUsageRow]) -> Result<usize, 
 }
 
 pub(crate) fn visit(
-    root: &Path, app: Option<AppKind>, scope: MeasurementScope, start: u64, end: u64,
+    root: &Path, app: Option<AppKind>, start: u64, end: u64,
     mut consume: impl FnMut(RequestUsageRow),
 ) -> Result<(), String> {
     let connection = open_reader(root)?;
     let sql = if app.is_some() {
-        "SELECT id, app, scope, at_ms, body FROM observations WHERE scope=?1 AND at_ms BETWEEN ?2 AND ?3
-         AND app=?4 ORDER BY at_ms DESC, id DESC"
+        "SELECT id, app, scope, at_ms, body FROM observations
+         WHERE scope IN ('generation', 'transport') AND at_ms BETWEEN ?1 AND ?2
+         AND app=?3"
     } else {
-        "SELECT id, app, scope, at_ms, body FROM observations WHERE scope=?1 AND at_ms BETWEEN ?2 AND ?3
-         ORDER BY at_ms DESC, id DESC"
+        "SELECT id, app, scope, at_ms, body FROM observations
+         WHERE scope IN ('generation', 'transport') AND at_ms BETWEEN ?1 AND ?2"
     };
     let mut statement = connection.prepare(sql).map_err(|e| e.to_string())?;
     let mut cursor = match app {
-        Some(app) => statement.query(params![scope.key(), start, end, app_key(app)]),
-        None => statement.query(params![scope.key(), start, end]),
+        Some(app) => statement.query(params![start, end, app_key(app)]),
+        None => statement.query(params![start, end]),
     }.map_err(|e| e.to_string())?;
     while let Some(record) = cursor.next().map_err(|e| e.to_string())? {
         consume(observation(record)?);

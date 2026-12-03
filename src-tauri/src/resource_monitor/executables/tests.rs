@@ -7,7 +7,7 @@ fn catalog() -> Executables { Executables { paths: HashMap::new(), installations
 fn observation(path: PathBuf) -> Observation {
     Observation { key: ProcessKey { pid: 1, birth: 1 }, parent_pid: 0,
         name: path.file_name().unwrap().to_string_lossy().into_owned(), executable: Some(path),
-        cpu_ns: Ok(0), resident_bytes: Ok(1024), at: Instant::now() }
+        cpu_ns: Ok(0), at: Instant::now(), #[cfg(not(windows))] resident_bytes: Ok(1024) }
 }
 
 fn package(manifest: &str, entry: &str) -> (tempfile::TempDir, Observation) {
@@ -107,6 +107,23 @@ fn helpers_services_and_generic_runtimes_are_not_candidate_engine_roots() {
         "claude-code-helper", "node.exe", "rg", "ChatGPT.exe"] { assert!(!candidate(name), "{name}"); }
     for name in ["codex", "Codex.exe", "claude", "CLAUDE.EXE", "claude-code", "2.1.275.EXE"] {
         assert!(candidate(name), "{name}");
+    }
+}
+
+#[cfg(windows)]
+#[test]
+fn winget_engine_names_reach_path_verification_without_recognizing_arbitrary_copies() {
+    let mut catalog = catalog();
+    for image in ["codex-x86_64-pc-windows-msvc.exe", "CODEX-AARCH64-PC-WINDOWS-MSVC.EXE"] {
+        let (_dir, process) = package(r#"{"name":"foreign"}"#, image);
+        assert!(candidate(image));
+        assert_eq!(named_group(image), Some(Group::Codex));
+        assert_eq!(catalog.classify(&process), Err(Issue::UnrecognizedExecutable));
+        let path = process.executable.as_ref().unwrap();
+        catalog.paths.insert(normalize(path), Group::Codex);
+        assert_eq!(catalog.classify(&process), Ok(Some(Group::Codex)));
+        fs::write(path, b"script").unwrap();
+        assert_eq!(catalog.classify(&process), Err(Issue::UnrecognizedExecutable));
     }
 }
 
