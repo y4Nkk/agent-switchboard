@@ -60,6 +60,7 @@ export interface SiteContent {
   };
   preview: SiteShowcase;
   configuration: SiteShowcase;
+  requestPerformance: SiteShowcase;
   capabilities: {
     title: string;
     description: string;
@@ -175,19 +176,42 @@ export const siteContentByLocale: Record<Locale, SiteContent> = {
         },
       ],
     },
+    requestPerformance: {
+      title: "请求性能，一页查看。",
+      description: "按时间、客户端和模型筛选 Codex 与 Claude Code 的请求，查看生成结果和网络尝试。",
+      bullets: [
+        "按区间查看请求耗时和首 Token 时间，按类别查看失败分布",
+        "比较模型表现，展开单条记录查看原生观测详情",
+      ],
+      shot: {
+        src: "/media/screenshots/request-performance.png",
+        alt: "请求性能页面展示 Codex 与 Claude 的读数卡、耗时区间柱图和请求质量",
+        badge: "隔离沙箱 · 演示数据",
+        caption: "同一页显示生成结果与网络尝试，缺失读数直接显示原因。",
+        width: 1480,
+        height: 1320,
+      },
+    },
     capabilities: {
       title: "网关与子代理，边界清晰。",
       description:
         "协议转换只发生在本机回环；跨档案的子代理路由也经同一网关，凭据与计量不越过这条边界。",
       gateway: {
-        title: "本机网关，只在需要时启动。",
-        description:
-          "第三方上游协议与 Codex / Claude Code 协议不一致时，应用只在 127.0.0.1 启动本地转换网关；跨供应商的子代理请求也必须经它路由。",
+        title: "本机网关。",
+        description: "查看监听状态、客户端到模型服务的实际连接，以及经过本机网关的请求。",
         bullets: [
-          "仅在协议不一致时启动，平时不驻留",
-          "只监听 127.0.0.1 本机回环，不提供公开代理",
-          "无遥测、无云中转，转换全部在本机完成",
+          "仅监听 127.0.0.1，拓扑标出保持原格式和转换请求格式的线路",
+          "用柱图查看耗时分布，用环图查看请求结果和上游协议",
+          "展开请求记录可查看协议转换与连接配置版本",
         ],
+        shot: {
+          src: "/media/screenshots/gateway.png",
+          alt: "本机网关的监听状态、Codex 与 Claude Code 实际连接、请求监控图表及展开的 429 请求记录",
+          badge: "隔离沙箱 · 演示数据",
+          caption: "网关运行、实际连接和请求监控集中在同一页。",
+          width: 1480,
+          height: 2050,
+        },
       },
       subagent: {
         title: "图形化模型路由。",
@@ -321,19 +345,42 @@ export const siteContentByLocale: Record<Locale, SiteContent> = {
         },
       ],
     },
+    requestPerformance: {
+      title: "Request performance in one view.",
+      description: "Filter Codex and Claude Code requests by time range, client, and model to see generation results and network attempts.",
+      bullets: [
+        "Compare request duration and time to first token by range, and inspect failures by category",
+        "Compare models and expand individual records to inspect their original observations",
+      ],
+      shot: {
+        src: "/media/screenshots/request-performance.png",
+        alt: "Request performance with Codex and Claude metrics, latency histograms, and request quality",
+        badge: "Isolated sandbox · demo data",
+        caption: "Generation results and network attempts share one view. Missing metrics display the reason in place.",
+        width: 1480,
+        height: 1320,
+      },
+    },
     capabilities: {
       title: "Gateway and sub-agents, clear boundaries.",
       description:
         "Protocol conversion happens on the loopback only; cross-profile sub-agent routing goes through the same gateway, with credentials and metering kept inside that boundary.",
       gateway: {
-        title: "A local gateway, started only when needed.",
-        description:
-          "When a third-party upstream speaks a different protocol than Codex or Claude Code, the app starts a local conversion gateway on 127.0.0.1 only; cross-provider sub-agent requests must route through it too.",
+        title: "Local gateway.",
+        description: "Inspect the listener, live connections between clients and model services, and requests handled by the gateway.",
         bullets: [
-          "Started only on protocol mismatch — nothing resident otherwise",
-          "Loopback-only listener on 127.0.0.1, never a public proxy",
-          "No telemetry, no cloud relay — conversion stays on this machine",
+          "The listener binds to 127.0.0.1, with live routes marked by protocol handling",
+          "Read latency histograms and rings for request outcomes and upstream protocols",
+          "Expand request records to inspect protocol conversion and the route revision",
         ],
+        shot: {
+          src: "/media/screenshots/gateway.png",
+          alt: "Local gateway listener, live Codex and Claude Code connections, request charts, and an expanded 429 record",
+          badge: "Isolated sandbox · demo data",
+          caption: "Gateway status, live connections, and request monitoring share one page.",
+          width: 1480,
+          height: 2050,
+        },
       },
       subagent: {
         title: "Graphical model routing.",

@@ -3,7 +3,7 @@
 独立静态介绍站：Vite + React + TypeScript，与桌面应用工程完全分离。
 内容契约见 `src/content/site-content.ts`；视觉令牌唯一所有者是 `src/styles/tokens.css`。
 
-官网展示的六张软件截图于 2026 年 12 月 2 日从桌面端前端源码截取，使用隔离的演示数据。`public/media/screenshots/` 与根目录 `docs/screenshots/` 共用同一组图片。拍摄日期、隔离方式和图片清单见[截图数据说明](../docs/screenshots/README.md)。
+官网截图使用隔离的演示数据。本机网关和请求性能截自 v0.3.40，其余官网截图截自 2026 年 12 月 2 日的桌面端前端源码。`public/media/screenshots/` 与根目录 `docs/screenshots/` 共用同源图片。拍摄日期、隔离方式和图片清单见[截图数据说明](../docs/screenshots/README.md)。
 
 ## 本地开发
 

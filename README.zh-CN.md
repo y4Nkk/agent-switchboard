@@ -94,7 +94,7 @@ Claude 通用设置支持权限模式、规则、额外目录、沙箱、输入�
 
 请求性能可按客户端和模型筛选。降智雷达显示参考画面、检测结果及历史筛选。
 
-![模拟请求性能，显示采集设置、速度、延迟和比例图](docs/screenshots/request-performance.png)
+![请求性能演示，显示生成结果和网络尝试的性能读数、耗时分布、Token 用量和请求质量](docs/screenshots/request-performance.png)
 
 ![降智雷达的检测设置、鹈鹕参考画面和模拟结果](docs/screenshots/radar.png)
 
@@ -121,7 +121,9 @@ Claude 通用设置支持权限模式、规则、额外目录、沙箱、输入�
 
 **本机网关**
 
-查看网关监听状态、实际连接和最近请求。
+查看网关监听状态、实际连接和请求监控。
+
+![本机网关演示，显示监听状态、实际连接、监控图表和展开的请求记录](docs/screenshots/gateway.png)
 
 <details>
 <summary>查看供应商的模型与路由配置</summary>

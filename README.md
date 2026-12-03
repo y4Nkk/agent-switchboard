@@ -101,7 +101,7 @@ Consumption shows cumulative metrics, a 52-week token activity view, daily model
 
 Filter request performance by client and model. The radar shows reference artwork, probe results, and filterable history.
 
-![Simulated request performance with collection settings, speed, latency, and ratio charts](docs/screenshots/request-performance.png)
+![Demo request performance showing generation results, network attempts, latency histograms, token usage, and request quality](docs/screenshots/request-performance.png)
 
 ![Degradation radar with probe setup, pelican reference artwork, and simulated results](docs/screenshots/radar.png)
 
@@ -128,7 +128,9 @@ Scan results show repository progress, request stages, and available recovery ac
 
 **Local gateway**
 
-Inspect the listener, live connections, and recent traffic in one workspace.
+Inspect the listener, live connections, and request monitoring in one workspace.
+
+![Demo local gateway with listener status, live connections, request charts, and an expanded request](docs/screenshots/gateway.png)
 
 <details>
 <summary>View provider model and routing controls</summary>

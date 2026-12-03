@@ -109,6 +109,7 @@ function SitePage() {
             </div>
           </div>
         </section>
+        <Showcase id="request-performance" showcase={content.requestPerformance} />
         <section id="safety" className="site-section">
           <div className="site-container">
             <div className="reveal">
