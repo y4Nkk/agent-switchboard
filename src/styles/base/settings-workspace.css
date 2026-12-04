@@ -237,7 +237,7 @@
 }
 
 /* About & updates opens with the product's own mark: the same gem app icon the
-   title bar and tray already own, so the category identifies the product by
+   title bar and system tray use, so the category identifies the product by
    logo instead of text alone. The mark stays bare — no decorative tile,
    gradient card or glow behind it. */
 .asb-about-product {

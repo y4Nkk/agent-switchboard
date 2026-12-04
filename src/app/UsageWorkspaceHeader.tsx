@@ -1,5 +1,4 @@
 import { Button } from "../components/Button";
-import { ClientLabel } from "../components/ClientLogo";
 import { Tabs } from "../components/Tabs";
 import { Time } from "../components/Time";
 import { WorkspaceHeader } from "../components/WorkspaceHeader";
@@ -27,14 +26,11 @@ export function UsageWorkspaceHeader({ id, section, onSectionChange, usage, cons
     : !usage.loading ? t("usage.status.noSummary") : null;
   return <WorkspaceHeader title={t("nav.page.usage")} primary={
     <Tabs value={section} onChange={onSectionChange} scope={id} label={t("usage.tabs.aria")}
-      tabs={USAGE_SECTIONS.map((tab) => {
-        const label = t(tab.labelKey);
-        return {
-          value: tab.value,
-          label: tab.value === "quota" || tab.value === "radar" ? <ClientLabel app="codex" label={label} /> : label,
-          controls: `${id}-${tab.value}-panel`,
-        };
-      })} />
+      tabs={USAGE_SECTIONS.map((tab) => ({
+        value: tab.value,
+        label: t(tab.labelKey),
+        controls: `${id}-${tab.value}-panel`,
+      }))} />
   } primaryActions={consumption ? <Button variant="secondary" aria-busy={usage.loading}
     disabled={usage.loading || !consumptionActive} onClick={usage.refresh}>
     {t(usage.loading ? "usage.action.refreshing" : "usage.action.refresh")}

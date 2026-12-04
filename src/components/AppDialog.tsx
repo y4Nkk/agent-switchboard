@@ -23,14 +23,25 @@ interface Props {
 }
 
 const AppDialogSuspensionContext = createContext(false);
-const AppDialogFieldContext = createContext<{
+export const DialogFieldPopupContext = createContext<{
   surface: RefObject<HTMLElement | null>;
   suspended: boolean;
   blockDismissal: () => () => void;
 } | null>(null);
 
+export function useDialogFieldScope(suspended: boolean) {
+  const surface = useRef<HTMLElement>(null);
+  const [dismissalLocks, setDismissalLocks] = useState(0);
+  const blockDismissal = useCallback(() => {
+    setDismissalLocks((count) => count + 1);
+    return () => setDismissalLocks((count) => count - 1);
+  }, []);
+  const scope = useMemo(() => ({ surface, suspended, blockDismissal }), [suspended, blockDismissal]);
+  return { scope, dismissalLocked: dismissalLocks > 0 };
+}
+
 export function useDialogFieldPopup(disabled: boolean, blocksDialogDismissal = false) {
-  const dialog = useContext(AppDialogFieldContext);
+  const dialog = useContext(DialogFieldPopupContext);
   const [popup, setPopup] = useState<{ container?: HTMLElement } | null>(null);
   const blocked = disabled || dialog?.suspended === true;
   const open = !blocked && popup !== null;
@@ -70,14 +81,9 @@ export function AppDialog({
   const suspended = useContext(AppDialogSuspensionContext);
   const animate = useContext(OverlayMotionContext);
   const { t } = useI18n();
-  const surface = useRef<HTMLElement>(null);
-  const [dismissalLocks, setDismissalLocks] = useState(0);
-  const blockDismissal = useCallback(() => {
-    setDismissalLocks((count) => count + 1);
-    return () => setDismissalLocks((count) => count - 1);
-  }, []);
-  const fieldScope = useMemo(() => ({ surface, suspended, blockDismissal }), [suspended, blockDismissal]);
-  const dismissable = !busy && !suspended && dismissalLocks === 0;
+  const { scope, dismissalLocked } = useDialogFieldScope(suspended);
+  const { surface } = scope;
+  const dismissable = !busy && !suspended && !dismissalLocked;
   const width = wide ? " is-wide" : narrow ? " is-narrow" : "";
   return (
     <ModalOverlay
@@ -93,7 +99,7 @@ export function AppDialog({
     >
       <Modal className={`asb-dialog${width}${tall ? " is-tall" : ""}`}>
         <Dialog ref={surface} aria-label={title} aria-busy={busy} className="asb-dialog-surface">
-          <AppDialogFieldContext.Provider value={fieldScope}>
+          <DialogFieldPopupContext.Provider value={scope}>
             <TooltipPortalContext.Provider value={surface}>
               <header className="asb-dialog-heading">
                 <Heading slot="title" className="asb-dialog-title">
@@ -112,7 +118,7 @@ export function AppDialog({
                 {footer && <footer className="asb-dialog-footer">{footer}</footer>}
               </UNSAFE_PortalProvider>
             </TooltipPortalContext.Provider>
-          </AppDialogFieldContext.Provider>
+          </DialogFieldPopupContext.Provider>
         </Dialog>
       </Modal>
     </ModalOverlay>

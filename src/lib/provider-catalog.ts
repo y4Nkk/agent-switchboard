@@ -21,7 +21,41 @@ export interface ProviderPreset {
   models: CatalogModel[];
 }
 
-export const providerCatalog = snapshot as { source: string; sourceSha256: string; generatedAt: string; providers: ProviderPreset[] };
+export interface CatalogTokenRates {
+  input?: number;
+  output?: number;
+  cacheRead?: number;
+  cacheWrite?: number;
+  reasoning?: number;
+  inputAudio?: number;
+  outputAudio?: number;
+}
+
+interface CatalogModelPrice {
+  rates: CatalogTokenRates;
+  tiers?: readonly { contextFrom: number; rates: CatalogTokenRates }[];
+}
+
+interface CatalogPriceRoute {
+  providerId: string;
+  endpoint: string;
+  protocol: UpstreamProtocol;
+  models: Record<string, CatalogModelPrice>;
+}
+
+export interface CatalogPriceOffer {
+  provider: ProviderPreset;
+  price: CatalogModelPrice;
+}
+
+// The generator emits a different model-ID dictionary for each route.
+export const providerCatalog = snapshot as unknown as {
+  source: string;
+  sourceSha256: string;
+  generatedAt: string;
+  providers: ProviderPreset[];
+  pricing: { source: string; sourceSha256: string; generatedAt: string; routes: CatalogPriceRoute[] };
+};
 export const providerPresets = (app: AppKind) => providerCatalog.providers
   .filter((preset) => app === "claude" || preset.protocol !== "geminiGenerateContent");
 
@@ -62,4 +96,34 @@ export function catalogModel(endpoint: string, protocol: UpstreamProtocol, id: s
     match = model;
   }
   return match;
+}
+
+const presetsById = new Map(providerCatalog.providers.map((preset) => [preset.id, preset]));
+const priceRoutesByEndpoint = new Map<string, CatalogPriceRoute[]>();
+for (const route of providerCatalog.pricing.routes) {
+  const key = endpointKey(route.endpoint);
+  if (!key) continue;
+  const routes = priceRoutesByEndpoint.get(key);
+  if (routes) routes.push(route);
+  else priceRoutesByEndpoint.set(key, [route]);
+}
+
+function priceRoutes(endpoint: string, protocol: UpstreamProtocol): CatalogPriceRoute[] {
+  return (priceRoutesByEndpoint.get(endpointKey(endpoint) ?? "") ?? []).filter((route) => route.protocol === protocol);
+}
+
+export function catalogPriceOffers(
+  endpoint: string, protocol: UpstreamProtocol, model: string, alternateProviders: readonly string[],
+): CatalogPriceOffer[] {
+  const alternateRoutes = alternateProviders.flatMap((id) => {
+    const preset = presetsById.get(id);
+    return preset ? priceRoutes(preset.endpoint, preset.protocol).filter((route) => route.providerId === id) : [];
+  });
+  const offers = new Map<string, CatalogPriceOffer>();
+  for (const route of [...priceRoutes(endpoint, protocol), ...alternateRoutes]) {
+    const provider = presetsById.get(route.providerId);
+    if (!provider || offers.has(provider.id) || !Object.hasOwn(route.models, model)) continue;
+    offers.set(provider.id, { provider, price: route.models[model] });
+  }
+  return [...offers.values()];
 }

@@ -240,10 +240,6 @@
   -webkit-user-select: none;
 }
 
-.asb-titlebar:has(> .asb-titlebar-actions > .asb-wincontrols) {
-  padding-inline-end: 0;
-}
-
 /* The app mark and product name travel together as one brand unit. */
 .asb-titlebar-brand {
   display: flex;
@@ -272,10 +268,6 @@
   gap: var(--asb-space-3);
 }
 
-.asb-titlebar-actions:has(> .asb-wincontrols) {
-  align-self: flex-start;
-}
-
 .asb-web-development-badge {
   flex: 0 0 auto;
   padding: var(--asb-space-unit) var(--asb-space-2);
@@ -298,36 +290,32 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  height: var(--asb-touch-target);
   padding: 0;
   border: 0;
+  border-radius: var(--asb-radius);
   background: transparent;
+  color: var(--asb-text-muted);
 }
 
 .asb-winbtn {
   width: var(--asb-window-control-width);
-  height: var(--asb-window-control-height);
-  border-radius: 0;
-  color: var(--asb-text);
-}
-
-.asb-winbtn > svg {
-  width: var(--asb-icon-size-xl);
-  height: var(--asb-icon-size-xl);
-  stroke-width: 2;
 }
 
 .asb-winbtn-resize > svg {
-  width: var(--asb-icon-size-md);
-  height: var(--asb-icon-size-md);
-  stroke-width: 2.5;
+  width: var(--asb-icon-size-xs);
+  height: var(--asb-icon-size-xs);
+  stroke-width: 2;
 }
 
 .asb-winbtn:focus-visible {
   outline-offset: -2px;
 }
 
-.asb-winbtn:hover {
-  background: var(--asb-window-control-hover);
+.asb-winbtn:hover,
+.asb-pinbtn:hover {
+  background: var(--asb-chrome-hover);
+  color: var(--asb-text);
 }
 
 .asb-winbtn-close:hover {
@@ -337,14 +325,6 @@
 
 .asb-pinbtn {
   width: var(--asb-square-control-size);
-  height: var(--asb-touch-target);
-  border-radius: var(--asb-radius);
-  color: var(--asb-text-muted);
-}
-
-.asb-pinbtn:hover {
-  background: var(--asb-chrome-hover);
-  color: var(--asb-text);
 }
 
 .asb-pinbtn.is-active {

@@ -23,7 +23,7 @@
   --asb-current: #071725;
   --asb-action: #0a84ff;
   --asb-claude: #8b7cff;
-  --asb-claude-logo: #aa4b31;
+  --asb-claude-logo: #d97757;
   --asb-safe: #30d158;
   --asb-text-on-action: #ffffff;
   --asb-focus-ring: rgba(10, 132, 255, 0.42);
@@ -167,7 +167,6 @@
      text role so dark mode deepens it without a second palette. */
   --asb-chrome-active: color-mix(in srgb, var(--asb-text) 10%, transparent);
   --asb-chrome-selected: color-mix(in srgb, var(--asb-action) 10%, transparent);
-  --asb-window-control-hover: color-mix(in srgb, var(--asb-text) 10%, transparent);
   --asb-window-close-hover: #e81123;
 
   /* Motion */
@@ -225,8 +224,7 @@
   --asb-sidebar-glyph-pop-scale: 1.1;
   --asb-sidebar-width: var(--asb-sidebar-expanded-width);
   --asb-titlebar-height: 64px;
-  --asb-window-control-width: 68px;
-  --asb-window-control-height: 54px;
+  --asb-window-control-width: 48px;
   --asb-button-min-width: 72px;
   --asb-tooltip-max-width: 16rem;
   --asb-tooltip-padding-inline: 10px;
@@ -308,7 +306,6 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     /* Semantic colors — dark mode (Deep Current, never pure black) */
-    --asb-claude-logo: #f1a48b;
     --asb-canvas: var(--asb-content);
     --asb-text: #edf0f7;
     --asb-text-muted: rgba(237, 240, 247, 0.6);
@@ -358,7 +355,6 @@
 
 :root[data-theme="dark"] {
     /* Semantic colors — dark mode (Deep Current, never pure black) */
-    --asb-claude-logo: #f1a48b;
     --asb-canvas: var(--asb-content);
     --asb-text: #edf0f7;
     --asb-text-muted: rgba(237, 240, 247, 0.6);
@@ -430,7 +426,6 @@
   --asb-gateway-control-surface: #203d59;
   --asb-gateway-control-hover: #2b5172;
   --asb-gateway-icon-surface: #244869;
-  --asb-claude-logo: #ecc1aa;
   --asb-gateway-claude-surface: #473b48;
   --asb-gateway-status-surface: #263f59;
   --asb-gateway-conversion-surface: #1d4e74;

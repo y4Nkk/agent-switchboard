@@ -15,7 +15,7 @@ Save models, connection details, and runtime parameters as provider profiles, th
 
 ## Download and install
 
-- Agent Switchboard 使用自己的内置目录和匹配规则，按完整 API 地址与协议补全已知模型参数。Codex 的「获取模型」直接读取所配置的上游，并检查搜索和图像接口。Chat 兼容按供应商与协议填充，手动值随档案保存。维护目录使用 `node scripts/update-provider-catalog.mjs <本地快照> <来源>` 离线导入 models.dev 数据。
+- Agent Switchboard 使用自己的内置目录和匹配规则，按完整 API 地址与协议补全已知模型参数。Codex 的「获取模型」直接读取所配置的上游，并检查搜索和图像接口。Chat 兼容按供应商与协议填充，手动值随档案保存。维护目录使用 `node scripts/update-provider-catalog.mjs <本地快照> <来源>` 离线导入 models.dev 数据。仅刷新报价时加 `--prices-only`。
 
 
 Download an installer for your system and processor from [GitHub Releases](https://github.com/y4Nkk/agent-switchboard/releases). The table lists the project's packaging platforms; check the selected release's Assets for available files. This README describes the current source; consult the corresponding release notes for features in a published version.

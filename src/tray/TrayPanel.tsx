@@ -1,7 +1,6 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight, LogOut } from "lucide-react";
 import { openTrayMain, quitTray, type TraySnapshot } from "../api/client";
-import { AppLogo } from "../components/AppLogo";
 import { Button } from "@/components/Button";
 import { ClientLogo } from "@/components/ClientLogo";
 import { Collapsible, CollapsibleTrigger } from "@/components/Collapsible";
@@ -104,10 +103,6 @@ function TrayPanelContent({ snapshot, readError, initialized, refresh }: {
   useTrayPanelLayout(panel, list, initialized, setError);
   return (
     <div ref={panel} className="tray-panel" aria-label={t("tray.panel.aria")}>
-      <header className="tray-header">
-        <AppLogo className="tray-app-logo" />
-        <span className="tray-app-name">Agent Switchboard</span>
-      </header>
       <div role="status" className="tray-switch-announcement">
         {armedProvider ? t("tray.provider.confirmSwitch", { name: armedProvider.name }) : null}
       </div>

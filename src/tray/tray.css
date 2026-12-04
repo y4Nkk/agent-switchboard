@@ -15,25 +15,6 @@ html, body, #root { background: transparent; overflow: hidden; }
   color: var(--asb-text);
   overflow: hidden;
 }
-.tray-header, .tray-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--asb-space-1);
-  flex-shrink: 0;
-}
-.tray-header {
-  /* Single identity cluster; the shared space-between belongs to the
-     footer's two-ended command layout. */
-  justify-content: flex-start;
-  gap: var(--asb-space-2);
-  padding: var(--asb-space-2) var(--asb-space-3);
-}
-.tray-app-logo { width: 24px; height: 24px; }
-.tray-app-name {
-  color: var(--asb-text);
-  font: var(--asb-text-section);
-}
 .tray-list {
   flex: 1;
   min-height: 0;
@@ -44,10 +25,9 @@ html, body, #root { background: transparent; overflow: hidden; }
   /* The native window tracks the final fold height. */
   --asb-motion-node: 0ms;
   --asb-motion-fast: 0ms;
-  padding-block: var(--asb-space-unit) var(--asb-space-1);
+  padding-block: var(--asb-space-2) var(--asb-space-1);
 }
 .tray-group + .tray-group {
-  padding-top: var(--asb-space-2);
   border-top: 1px solid var(--asb-hairline);
 }
 .tray-group-heading {
@@ -228,10 +208,15 @@ html, body, #root { background: transparent; overflow: hidden; }
 }
 .tray-provider-switch.is-current { color: var(--asb-text-muted); }
 .tray-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--asb-space-1);
+  flex-shrink: 0;
   padding: var(--asb-space-1);
   border-top: 1px solid var(--asb-hairline);
 }
-/* Header/footer commands. Quiet tray chrome: paired with the `unstyled`
+/* Footer actions. Paired with the `unstyled`
    Button marker, this class owns every property outright instead of
    stripping the secondary variant surface. */
 .tray-ghost-button {
