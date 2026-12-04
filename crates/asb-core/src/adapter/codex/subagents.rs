@@ -361,7 +361,7 @@ mod tests {
                     max_concurrent_threads_per_session: explicit_number(1e30),
                     ..full()
                 },
-                "不小于 1",
+                "数值过大",
             ),
             (
                 "unsafe concurrency",
@@ -371,7 +371,7 @@ mod tests {
                     ),
                     ..full()
                 },
-                "不大于",
+                "数值过大",
             ),
             (
                 "text as enabled",
