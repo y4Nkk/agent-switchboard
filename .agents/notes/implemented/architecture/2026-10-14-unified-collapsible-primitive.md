@@ -17,7 +17,9 @@ Status: implemented
 
 触发器契约：按钮声明 `aria-expanded`，仅在请求展开时声明 `aria-controls`，不引用已卸载的目标。`Collapsible` 从请求收起起立即设置 `inert`，保留挂载的退出动画不再使内容留在键盘导航和辅助技术中；显隐、卸载与可交互状态统一由原语拥有，页面不补第二套禁用逻辑。工具栏驱动的四区块经 `ariaLabel` prop 升级为带标签的 `role="region"`。
 
-已接入：供应商行测试/用量面板（Claude 与 Codex）、两行官方面板（重登录、订阅额度，此前为瞬切条件渲染）、供应商编辑器模型映射（Claude/Codex）与连接测试、客户端配置四区块与逐项代码证据、扩展能力表/安装目标/资源事实、MCP 元数据、发现警告列表、更新日志、候选文件预览、Codex 每日数据表、上游请求体、[会话详情信息](../bug-fix/2026-09-24-session-operations-layout.md)、会话长消息"展开完整内容"（截断预览与分页阅读器经 `onClosed` 互斥换位：展开时预览立即让位、阅读器展开动画；收起时预览在动画结束、阅读器卸载后才回归，两形态绝不并存；展开集合仍由 `useSessionDetail` 持有，收藏页恒展开与目录跳转展开走同一条路）。已删除：`RowPanelDisclosure.tsx` 与 7 个 CSS 文件中的全部专属折叠块（行面板、编辑器 details、连接测试、客户端配置、扩展、MCP、更新日志、代码证据）；provider-editor 折叠引用与 `provider-editor-disclosures.css` 只保留非折叠布局。`DESIGN.md` 组件所有权节新增 Collapsible 条目。
+已接入：供应商行测试/用量面板（Claude 与 Codex）、两行官方面板（重登录、订阅额度，此前为瞬切条件渲染）、供应商编辑器模型映射（Claude/Codex）、客户端配置四区块与逐项代码证据、扩展能力表/安装目标/资源事实、MCP 元数据、发现警告列表、更新日志、候选文件预览、Codex 每日数据表、上游请求体、[会话详情信息](../bug-fix/2026-09-24-session-operations-layout.md)、会话长消息"展开完整内容"（截断预览与分页阅读器经 `onClosed` 互斥换位：展开时预览立即让位、阅读器展开动画；收起时预览在动画结束、阅读器卸载后才回归，两形态绝不并存；展开集合仍由 `useSessionDetail` 持有，收藏页恒展开与目录跳转展开走同一条路）。已删除：`RowPanelDisclosure.tsx` 与 7 个 CSS 文件中的全部专属折叠块（行面板、编辑器 details、连接测试、客户端配置、扩展、MCP、更新日志、代码证据）。`DESIGN.md` 组件所有权节新增 Collapsible 条目。
+
+供应商编辑器连接测试曾在收起时卸载并丢弃测试结果。当前显示与生命周期由[常驻连接测试卡片](../simplification/2026-12-03-provider-connection-test-always-visible.md)拥有。
 
 会话批量标签由[会话批量操作弹窗](../feature/2026-11-24-session-batch-dialog.md)接管，使用 AppDialog。
 
@@ -29,7 +31,7 @@ Status: implemented
 
 **范围外（非容器折叠，不接入）**：侧栏展开收起（外框 grid 几何，`shell.css` 拥有）、气泡弹层与下拉（GlobalInformation、FontPicker、ModelPicker、Select、Tooltip）、模态弹窗、页内视图/路由切换（运行参数页、发现面板、仓库管理等）——这些是与容器折叠不同的交互家族，强套折叠原语会破坏其交互契约。代码预览的主体只有 16rem 上限加内部滚动一种形态，不展开收起，见[代码预览固定高度](../simplification/2026-12-02-code-preview-single-height.md)。
 
-同主题笔记审计：`implemented/simplification/2026-10-13-provider-advanced-settings-always-visible.md` 相邻（其"高级设置不重新引入折叠"的边界被本决策保持，互不覆盖）；`2026-10-13-ui-copy-density-reduction` 与 `2026-10-13-linuxdo-pelican-animation` 中被否/声明的"不做折叠"决定不受影响。无旧笔记持有折叠语法决策。
+[供应商设置按用途归位](../simplification/2026-12-03-provider-settings-placement.md)定义基本资料、连接设置和订阅额度的常驻字段。`2026-10-13-ui-copy-density-reduction` 与 `2026-10-13-linuxdo-pelican-animation` 记录文案和动画各自的取舍。
 
 ## Alternatives considered
 
@@ -41,7 +43,7 @@ Status: implemented
 
 ## Consequences
 
-- 收起即卸载成为全局契约，两处行为随之收敛：连接测试面板收起后丢弃上次测试结果（此前收起仍保留）；客户端配置四区块重开时重挂载（内容受控、无数据损失）。行测试/用量面板行为不变（原本就是该契约）。
+- 收起即卸载是全局契约。供应商行测试和用量面板收起时释放内容，客户端配置四区块重开时重挂载（内容受控、无数据损失）。
 - 视觉与动效统一：扩展能力/安装目标、MCP 元数据、更新日志、资源事实等从此前无动画的 `<details>` 升级为同一组高度/位移/透明度过渡；Codex 官方行重登录与额度面板获得折叠动画；全部箭头统一为单个旋转 chevron。
 - 代价：`CollapsibleSection` 的 8 个原本无状态调用点各自新增一行 `useState`，这是受控单契约的固定成本。
 - 新增折叠需求必须经 Collapsible 族实现；修改折叠动画、箭头或 reduced-motion 只改 `collapsible.css`。不得再引入 `<details>`、CSS 伪元素箭头或屏幕私有折叠容器。

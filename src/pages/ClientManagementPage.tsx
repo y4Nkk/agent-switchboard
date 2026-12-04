@@ -1,7 +1,9 @@
 import { useState } from "react";
 import type { AppKind } from "../api/client";
+import { usePanelSlideTransition } from "../app/usePanelSlideTransition";
+import { useWorkspaceVisibility } from "../hooks/use-workspace-visibility";
 import { useI18n } from "../i18n";
-import { ClientLogo } from "../components/ClientLogo";
+import { ClientLabel } from "../components/ClientLogo";
 import { ModuleHeader } from "../components/WorkspaceHeader";
 import { SettingsLayout } from "../components/SettingsLayout";
 import { Tabs } from "../components/Tabs";
@@ -10,6 +12,9 @@ import { useClaudeOperations } from "../components/claude-management/operations"
 import { ProjectPlansPane } from "../components/codex-management/ProjectPlansPane";
 import { useCodexOperations } from "../components/codex-management/operations";
 import { ClientSoftwarePanel } from "../components/client-software/ClientSoftwarePanel";
+import { useClientSoftware } from "../components/client-software/useClientSoftware";
+
+const CLIENTS = ["codex", "claude"] as const;
 
 interface ClientManagementPageProps {
   onChanged: () => void;
@@ -22,38 +27,35 @@ export function ClientManagementPage({ onChanged, active }: ClientManagementPage
   const [client, setClient] = useState<AppKind>("codex");
   const codex = useCodexOperations(onChanged);
   const claude = useClaudeOperations(onChanged);
-  const operations = client === "codex" ? codex : claude;
-  const contentId = "client-management-content";
+  const { visible } = useWorkspaceVisibility(active);
+  const software = useClientSoftware(visible);
+  const transition = usePanelSlideTransition({ value: client, order: CLIENTS, active: visible, onChange: setClient });
+  const disabled = (client === "codex" ? codex : claude).busy;
 
   return (
     <section className="asb-panel asb-client-management-page" aria-label={t("clientConfig.tools.title")} data-client={client}>
       <ModuleHeader
         title={t("clientConfig.tools.title")}
         primary={
-          <Tabs scope="client-management-client" label={t("clientConfig.tools.clientLabel")} value={client} onChange={setClient}
-            tabs={[
-              {
-                value: "codex",
-                label: <span className="asb-client-management-tab-label"><ClientLogo app="codex" className="asb-client-management-tab-logo" />Codex</span>,
-                controls: contentId,
-                disabled: operations.busy,
-              },
-              {
-                value: "claude",
-                label: <span className="asb-client-management-tab-label"><ClientLogo app="claude" className="asb-client-management-tab-logo" />Claude</span>,
-                controls: contentId,
-                disabled: operations.busy,
-              },
-            ]} />
+          <Tabs scope="client-management-client" label={t("clientConfig.tools.clientLabel")} value={client} onChange={transition.select}
+            tabs={CLIENTS.map((value) => ({ value, label: <ClientLabel app={value} />,
+              controls: `client-management-${value}-panel`, disabled }))} />
         }
       />
-      <SettingsLayout className="asb-client-management-content" id={contentId} role="tabpanel" aria-labelledby={`client-management-client-${client}-tab`}>
-        <ClientSoftwarePanel client={client} active={active} />
-        {operations.error && <p role="alert" className="asb-field-error">{operations.error}</p>}
-        {operations.notice && <p role="status" className="asb-scope-note">{operations.notice}</p>}
-        <div hidden={client !== "codex"}><ProjectPlansPane operations={codex} active={active && client === "codex"} /></div>
-        <div hidden={client !== "claude"}><IntegrationPane operations={claude} active={active && client === "claude"} /></div>
-      </SettingsLayout>
+      <div className="asb-slide-stage" ref={transition.stageRef}>
+        {CLIENTS.map((value) => {
+          const selected = active && client === value;
+          const operations = value === "codex" ? codex : claude;
+          return <SettingsLayout key={value} className="asb-client-management-content" {...transition.panelProps(value)}
+            id={`client-management-${value}-panel`} role="tabpanel" aria-labelledby={`client-management-client-${value}-tab`}>
+            <ClientSoftwarePanel client={value} active={selected} software={software} />
+            {operations.error && <p role="alert" className="asb-field-error">{operations.error}</p>}
+            {operations.notice && <p role="status" className="asb-scope-note">{operations.notice}</p>}
+            {value === "codex" ? <ProjectPlansPane operations={codex} active={selected} />
+              : <IntegrationPane operations={claude} active={selected} />}
+          </SettingsLayout>;
+        })}
+      </div>
     </section>
   );
 }

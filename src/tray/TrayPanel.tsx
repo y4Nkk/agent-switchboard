@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUpRight, LogOut } from "lucide-react";
 import { openTrayMain, quitTray, type TraySnapshot } from "../api/client";
 import { AppLogo } from "../components/AppLogo";
@@ -100,8 +100,8 @@ function TrayPanelContent({ snapshot, readError, initialized, refresh }: {
     disarm();
     setExpandedApp((current) => current === app ? null : app);
   };
-  useTrayPanelLayout(panel, list, initialized, error, setError);
-  useEffect(() => { applyAppAppearance(snapshot?.settings ?? null); }, [snapshot?.settings]);
+  useLayoutEffect(() => { applyAppAppearance(snapshot?.settings ?? null); }, [snapshot?.settings]);
+  useTrayPanelLayout(panel, list, initialized, setError);
   return (
     <div ref={panel} className="tray-panel" aria-label={t("tray.panel.aria")}>
       <header className="tray-header">

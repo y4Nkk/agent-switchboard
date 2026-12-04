@@ -1,0 +1,33 @@
+.asb-client-logo {
+  display: block;
+  flex: none;
+  width: var(--asb-client-logo-size, var(--asb-icon-size-sm));
+  height: var(--asb-client-logo-size, var(--asb-icon-size-sm));
+  color: var(--asb-text);
+  fill: currentColor;
+}
+
+.asb-client-logo[data-client-logo="claude"] {
+  color: var(--asb-claude-logo);
+}
+
+.asb-btn-primary .asb-client-logo[data-client-logo] {
+  color: inherit;
+}
+
+.asb-client-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--asb-space-unit);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.asb-client-label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .asb-client-logo[data-client-logo] { color: inherit; }
+}

@@ -11,6 +11,7 @@ import { applyProviderPreset } from "./draft";
 import { providerPreset } from "../../lib/provider-catalog";
 import { ProviderCredentialField } from "./ProviderCredentialField";
 import { ProviderEndpointField } from "./ProviderEndpointField";
+import { ResponsesRequestModeField } from "./ResponsesRequestModeField";
 import type { ProviderEditorState } from "./useProviderEditor";
 
 interface Props { editor: ProviderEditorState; busy: boolean; autoFill?: boolean }
@@ -54,9 +55,11 @@ export function ProviderConnectionFields({ editor, busy, autoFill }: Props) {
   return (
     <SettingsGroup title={t("providers.editor.section.connection")} description={routeDescription}>
         <ProtocolField editor={editor} busy={busy || !!native} />
+        {draft.upstreamProtocol === "responses" && <ResponsesRequestModeField
+          value={draft.responsesOptions?.requestMode ?? null} busy={busy}
+          onChange={(requestMode) => setDraft((current) => ({ ...current, responsesOptions: { requestMode } }))} />}
         <ProviderEndpointField busy={busy} required={!native} baseUrl={draft.baseUrl} protocol={draft.upstreamProtocol}
-          endpoints={connection.endpoints} endpointError={connection.endpointError}
-          resolvingEndpoint={connection.resolvingEndpoint}
+          endpointError={connection.endpointError}
           onChange={(value) => setDraft((current) => {
             const preset = autoFill && !current.model ? providerPreset(value) : undefined;
             return preset ? { ...applyProviderPreset(current, preset), baseUrl: value } : { ...current, baseUrl: value };

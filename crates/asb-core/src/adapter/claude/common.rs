@@ -55,7 +55,7 @@ fn json_number(value: &serde_json::Number, key: &str) -> Result<ConfigValue, Ada
     if let Some(integer) = value.as_u64() {
         return (integer <= MAX_EXACT_CONFIG_INTEGER as u64)
             .then_some(ConfigValue::Number(integer as f64))
-            .ok_or_else(|| unsupported_value(key));
+            .ok_or_else(|| crate::adapter::unrepresentable_integer(AppKind::Claude, key, integer as f64));
     }
     value
         .as_f64()
@@ -68,7 +68,7 @@ fn exact_integer(value: i64, key: &str) -> Result<ConfigValue, AdapterError> {
     (-MAX_EXACT_CONFIG_INTEGER..=MAX_EXACT_CONFIG_INTEGER)
         .contains(&value)
         .then_some(ConfigValue::Number(value as f64))
-        .ok_or_else(|| unsupported_value(key))
+        .ok_or_else(|| crate::adapter::unrepresentable_integer(AppKind::Claude, key, value as f64))
 }
 
 fn unsupported_value(key: &str) -> AdapterError {

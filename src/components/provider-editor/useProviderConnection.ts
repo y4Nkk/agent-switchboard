@@ -2,7 +2,7 @@ import { errorText, uiMessage } from "../../i18n/errors";
 import { useMessageState } from "../../i18n/use-message-state";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchProviderModels, getGatewayStatus, resolveProviderEndpoints,
-  type AppKind, type ProviderEndpoints, type ProviderModel,
+  type AppKind, type ProviderModel,
   type CodexProbedOperation, type ProviderModelDiscovery,
   type ProviderConnectionOptions, type ResponsesOptions, type UpstreamProtocol } from "../../api/client";
 import { useI18n } from "../../i18n";
@@ -52,7 +52,7 @@ function useGatewayWarning(input: ProviderConnectionInput) {
   return `${lead}${tail}`;
 }
 
-function useResolvedEndpoints(
+function useEndpointValidation(
   baseUrl: string,
   upstreamProtocol: UpstreamProtocol | null,
   connection: ProviderConnectionOptions | null | undefined,
@@ -61,25 +61,24 @@ function useResolvedEndpoints(
   const [resolution, setResolution] = useState<{
     baseUrl: string;
     upstreamProtocol: UpstreamProtocol;
-    endpoints: ProviderEndpoints | null;
+    modelsError: string | null;
     error: unknown;
   } | null>(null);
   useEffect(() => {
     let active = true;
     setResolution(null);
     if (baseUrl && upstreamProtocol) {
-      void resolveProviderEndpoints(baseUrl, upstreamProtocol, connection).then((endpoints) => {
-        if (active) setResolution({ baseUrl, upstreamProtocol, endpoints, error: null });
+      void resolveProviderEndpoints(baseUrl, upstreamProtocol, connection).then(({ modelsError }) => {
+        if (active) setResolution({ baseUrl, upstreamProtocol, modelsError, error: null });
       }).catch((caught: unknown) => {
-        if (active) setResolution({ baseUrl, upstreamProtocol, endpoints: null, error: caught });
+        if (active) setResolution({ baseUrl, upstreamProtocol, modelsError: null, error: caught });
       });
     }
     return () => { active = false; };
   }, [baseUrl, upstreamProtocol, connection]);
   const current = resolution?.baseUrl === baseUrl && resolution.upstreamProtocol === upstreamProtocol
     ? resolution : null;
-  return { endpoints: current?.endpoints ?? null, endpointError: current?.error == null ? null : errorText(current.error, t),
-    resolvingEndpoint: Boolean(baseUrl && upstreamProtocol && !current) };
+  return { modelsError: current?.modelsError ?? null, endpointError: current?.error == null ? null : errorText(current.error, t) };
 }
 
 function sameModelConnection(current: ProviderConnectionInput, requested: ProviderConnectionInput): boolean {
@@ -99,11 +98,11 @@ export function useProviderConnection(input: ProviderConnectionInput) {
   currentInput.current = input;
   const isModelsPending = useCallback(() => modelsPending.current !== null, []);
   const baseUrl = input.baseUrl?.trim() ?? "";
-  const endpoints = useResolvedEndpoints(baseUrl, input.upstreamProtocol, input.connection);
+  const validation = useEndpointValidation(baseUrl, input.upstreamProtocol, input.connection);
   const gatewayRouteWarning = useGatewayWarning(input);
   const modelsEndpointError = input.connection?.isFullUrl && !input.connection.modelsUrl?.trim()
     ? t("providers.gateway.modelsUrlMissing")
-    : endpoints.endpoints?.modelsError ?? null;
+    : validation.modelsError;
   const modelAuthentication = input.authentication ?? undefined;
   const modelConnection = input.connection && Object.keys(input.connection).length > 0
     ? input.connection : undefined;
@@ -161,5 +160,6 @@ export function useProviderConnection(input: ProviderConnectionInput) {
       }
     }
   };
-  return { models, modelsBusy, modelsError, modelsEndpointError, baseUrl, gatewayRouteWarning, fetchModels, isModelsPending, ...endpoints };
+  return { models, modelsBusy, modelsError, modelsEndpointError, baseUrl, gatewayRouteWarning, fetchModels, isModelsPending,
+    endpointError: validation.endpointError };
 }

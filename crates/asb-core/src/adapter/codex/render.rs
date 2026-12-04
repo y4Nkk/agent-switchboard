@@ -131,7 +131,7 @@ pub(crate) fn render_entries(
 ) -> Result<String, AdapterError> {
     let mut doc = parse(current)?;
     let writes_legacy_sandbox = entries.iter().any(|(key, entry)| !matches!(entry, OverlayEntry::Leave)
-        && (key == "sandbox_mode" || key.starts_with("sandbox_workspace_write.")));
+        && super::is_legacy_sandbox_path(key));
     let writes_permissions = writes_legacy_sandbox || entries.iter().any(|(key, _)| key == super::DEFAULT_PERMISSIONS_KEY);
     for (key, entry) in entries {
         match entry {

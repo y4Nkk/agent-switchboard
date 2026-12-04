@@ -53,8 +53,34 @@ fn builtin_questions_have_unique_ids_and_answers_matching_their_format() {
     assert_eq!(ids.len(), QUESTIONS.len());
     assert_eq!(QUESTIONS[0].id, "pelican-riding-bicycle");
     assert_eq!(QUESTIONS[0].max_runs, 1);
-    for question in QUESTIONS.iter().skip(1) {
+    for question in QUESTIONS.iter().filter(|item| item.grading == ProbeGrading::Integer) {
         assert_eq!(question.max_runs, super::MAX_RUN_COUNT);
+    }
+}
+
+#[tokio::test]
+async fn catalog_pairs_each_illustrated_question_with_its_display_only_reference() {
+    let catalog = crate::commands::codex_probe::get_codex_probe_catalog().await.unwrap();
+    let payload = serde_json::to_value(catalog).unwrap();
+    let entries = payload["questions"].as_array().unwrap();
+    for (id, title) in [
+        ("pelican-riding-bicycle", "鹈鹕骑自行车"),
+        ("divisible-or-contains-3", "计数条件示意"),
+        ("mountain-round-trip", "同一条山路的往返示意"),
+        ("round-table-neighbours", "圆桌座位关系示意"),
+        ("restricted-calculator", "受限计算器的起点、目标与按键"),
+        ("fixed-shape-candy-draw", "袋中糖果的形状和数量"),
+        ("butterfly-specimen-box", "蝶类标本盒"),
+    ] {
+        let entry = entries.iter().find(|entry| entry["id"] == id).unwrap();
+        let reference = entry["referenceVisual"].as_str().unwrap();
+        assert!(reference.contains("<svg") && reference.contains(title), "{id}");
+        assert!(entry.get("expectedAnswer").is_none(), "{id}");
+
+        let resolved = resolve_question(id, None, None, None).unwrap();
+        let execution = resolved.execution_prompt();
+        assert_eq!(entry["text"].as_str(), Some(resolved.prompt.as_str()));
+        assert!(execution.starts_with(&resolved.prompt) && !execution.contains("<svg"), "{id}");
     }
 }
 
@@ -111,7 +137,6 @@ fn linuxdo_animation_keeps_its_full_prompt_and_html_output_contract() {
     assert!(question.expected_answer.is_empty());
     assert!(QUESTIONS.iter().find(|item| item.id == question.id)
         .unwrap().reference_visual.is_some());
-    assert_eq!(QUESTIONS.iter().filter(|item| item.reference_visual.is_some()).count(), 1);
     let custom = resolve_question(CUSTOM_QUESTION_ID, Some(question.prompt.clone()),
         None, Some(question.grading)).unwrap();
     assert_eq!(custom.execution_prompt(), question.execution_prompt());

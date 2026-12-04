@@ -380,7 +380,6 @@
 .asb-tab.is-on {
   background: var(--asb-row-selected);
   color: var(--asb-action);
-  font-weight: 600;
 }
 
 .asb-tab:focus-visible { outline-offset: -2px; }

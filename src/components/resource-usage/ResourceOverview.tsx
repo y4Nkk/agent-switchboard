@@ -1,6 +1,7 @@
 import { useId } from "react";
 import type { ResourceGroup, ResourceGroupReading, ResourceIssue, ResourceRead } from "../../api/client";
 import { useI18n } from "../../i18n";
+import { ClientLabel } from "../ClientLogo";
 import { CollapsibleTrigger } from "../Collapsible";
 import { StatusDot } from "../StatusDot";
 import { formatResourceValue, ResourceMetric, resourceIssueText } from "./ResourceMetric";
@@ -56,12 +57,14 @@ export function ResourceOverview({ rows, machine, scopeIssues, selected, detailI
     <div className="asb-resource-choices" role="group" aria-label={t("resources.details.title")}>
       <h4>{t("resources.details.title")}</h4>
       {rows.map((row) => {
+        const label = t(`resources.group.${row.group}`);
         const status = t(`resources.presence.${row.presence}`);
         const issues = row.issues.filter((issue) => !scopeIssues.includes(issue));
         return <div key={row.group} className="asb-resource-choice">
           <CollapsibleTrigger open={selected === row.group} contentId={`${detailId}-${row.group}`}
             disabled={row.presence === "notObserved" && selected !== row.group}
-            label={t(`resources.group.${row.group}`)} onOpenChange={() => onToggle(row.group)} />
+            label={row.group === "switchboard" ? label : <ClientLabel app={row.group} label={label} />}
+            onOpenChange={() => onToggle(row.group)} />
           <span className="asb-resource-presence">
             <StatusDot tone={row.presence === "running" ? "success" : row.presence === "indeterminate" ? "warning" : "neutral"} label={status} />
             <span aria-hidden="true">{status}</span>

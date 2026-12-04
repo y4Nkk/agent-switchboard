@@ -47,6 +47,9 @@ export { SlidersHorizontalIcon as ClientConfigurationIcon } from "@phosphor-icon
 export { PuzzlePieceIcon as ExtensionsIcon } from "@phosphor-icons/react/dist/csr/PuzzlePiece";
 export { ChatsIcon as SessionsIcon } from "@phosphor-icons/react/dist/csr/Chats";
 export { ChartBarIcon as UsageNavigationIcon } from "@phosphor-icons/react/dist/csr/ChartBar";
+export { ChatCircleDotsIcon as FeedbackIcon } from "@phosphor-icons/react/dist/csr/ChatCircleDots";
+export { CheckCircleIcon as UpdateCurrentIcon } from "@phosphor-icons/react/dist/csr/CheckCircle";
+export { ArrowCircleDownIcon as UpdateAvailableIcon } from "@phosphor-icons/react/dist/csr/ArrowCircleDown";
 export { GearSixIcon as SettingsIcon } from "@phosphor-icons/react/dist/csr/GearSix";
 
 interface IconProps {

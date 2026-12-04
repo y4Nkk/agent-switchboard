@@ -1,5 +1,7 @@
 //! Tray placement owns all physical-coordinate calculations.
 
+use tauri::{PhysicalPosition, PhysicalSize, WebviewWindow};
+
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Bounds {
     pub x: f64,
@@ -55,6 +57,85 @@ pub(super) fn place(
         width,
         height,
     }
+}
+
+pub(super) fn apply(window: &WebviewWindow, bounds: Bounds) -> Result<(), String> {
+    // Snap edges together so a fixed bottom edge stays on the same pixel.
+    let pixel = |edge: f64| (edge + 0.5).floor() as i32;
+    let x = pixel(bounds.x);
+    let y = pixel(bounds.y);
+    let size = PhysicalSize::new(
+        (pixel(bounds.right()) - x) as u32,
+        (pixel(bounds.bottom()) - y) as u32,
+    );
+    apply_bounds(window, PhysicalPosition::new(x, y), size)
+}
+
+#[cfg(windows)]
+fn apply_bounds(
+    window: &WebviewWindow,
+    position: PhysicalPosition<i32>,
+    size: PhysicalSize<u32>,
+) -> Result<(), String> {
+    use windows_sys::Win32::Foundation::RECT;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetWindowRect, SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER,
+    };
+
+    let hwnd = window.hwnd().map_err(|error| error.to_string())?.0;
+    let mut current = RECT::default();
+    if unsafe { GetWindowRect(hwnd, &mut current) } == 0 {
+        return Err(format!(
+            "无法读取托盘窗口边界（{}）", std::io::Error::last_os_error()
+        ));
+    }
+    let width = size.width as i32;
+    let height = size.height as i32;
+    if current.left == position.x
+        && current.top == position.y
+        && current.right == position.x + width
+        && current.bottom == position.y + height
+    {
+        return Ok(());
+    }
+    // The undecorated, shadowless popup's client bounds are its outer bounds.
+    let applied = unsafe {
+        SetWindowPos(
+            hwnd,
+            std::ptr::null_mut(),
+            position.x,
+            position.y,
+            width,
+            height,
+            SWP_NOACTIVATE | SWP_NOZORDER,
+        )
+    };
+    if applied == 0 {
+        return Err(format!(
+            "无法调整托盘窗口边界（{}）", std::io::Error::last_os_error()
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn apply_bounds(
+    window: &WebviewWindow,
+    position: PhysicalPosition<i32>,
+    size: PhysicalSize<u32>,
+) -> Result<(), String> {
+    if window.inner_size().map_err(|error| error.to_string())? != size {
+        window.set_size(size).map_err(|error| error.to_string())?;
+    }
+    #[cfg(target_os = "linux")]
+    if super::linux::is_wayland(window)? {
+        // The Wayland compositor positions this surface.
+        return Ok(());
+    }
+    if window.outer_position().map_err(|error| error.to_string())? != position {
+        window.set_position(position).map_err(|error| error.to_string())?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]

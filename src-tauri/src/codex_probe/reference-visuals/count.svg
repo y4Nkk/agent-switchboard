@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img"
+  aria-labelledby="count-title count-desc" style="position:fixed;inset:0;display:block;width:100%;height:100%">
+  <title id="count-title">计数条件示意</title>
+  <desc id="count-desc">6 只满足整除条件，23 只满足含数字 3 的条件，33 同时满足两项。</desc>
+  <defs>
+    <linearGradient id="left" x1="0" x2=".7" y1="0" y2="1">
+      <stop stop-color="#D1EAF0"/>
+      <stop offset="1" stop-color="#A9D4E0"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" x2=".7" y1="0" y2="1">
+      <stop stop-color="#E7DFF5"/>
+      <stop offset="1" stop-color="#CABDEA"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="#F6F5F8"/>
+  <circle cx="366" cy="282" r="162" fill="url(#left)" stroke="#6394A7" stroke-width="4"/>
+  <circle cx="594" cy="282" r="162" fill="url(#right)" stroke="#9584B2" stroke-width="4" fill-opacity=".82"/>
+  <path d="M480 166a162 162 0 0 1 0 232 162 162 0 0 1 0-232Z" fill="#B9C1E5"/>
+  <g text-anchor="middle" fill="#2D3447" font-family="'Microsoft YaHei UI', 'PingFang SC', sans-serif">
+    <text x="314" y="87" font-size="33" font-weight="650">能被 3 整除</text>
+    <text x="646" y="87" font-size="33" font-weight="650">含数字 3</text>
+    <g font-size="63" font-family="Consolas, monospace" font-weight="700">
+      <text x="322" y="304" fill="#294D5B">6</text>
+      <text x="480" y="304" fill="#38345D">33</text>
+      <text x="638" y="304" fill="#4B3B68">23</text>
+    </g>
+    <text x="480" y="506" fill="#4C5263" font-size="27">33 同时满足两项</text>
+  </g>
+</svg>

@@ -12,11 +12,10 @@ interface Props {
   busy: boolean;
   onBack: () => void;
   onCancel: () => void;
-  onOpenClientConfiguration: (trigger: HTMLButtonElement) => void;
   formId?: string;
   canSave: boolean;
   parameterChangeCount: number;
-  saveLabel?: string;
+  saveLabel?: ReactNode;
   children: ReactNode;
   primary?: ReactNode;
 }
@@ -31,7 +30,6 @@ export function ProviderEditorFrame({
   busy,
   onBack,
   onCancel,
-  onOpenClientConfiguration,
   formId,
   canSave,
   parameterChangeCount,
@@ -50,8 +48,6 @@ export function ProviderEditorFrame({
       backLabel={backLabel}
       busy={busy}
       primary={primary}
-      primaryActions={<Button variant="secondary" disabled={busy}
-        onClick={(event) => onOpenClientConfiguration(event.currentTarget)}>{t("clientConfig.sharedTitle")}</Button>}
       onBack={onBack}
       className="asb-provider-editor"
       footer={

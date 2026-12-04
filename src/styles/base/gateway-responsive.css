@@ -1,13 +1,44 @@
 /* Breakpoints use the gateway content width, including app zoom and rail. */
+@media (max-height: 760px) {
+  .asb-gateway-map-canvas { min-block-size: 19rem; }
+  .asb-gateway-artwork { width: min(100%, 24rem); }
+}
+
 @container gateway (max-width: 680px) {
-  .asb-gateway-map-canvas { display: flex; flex-direction: column; align-items: stretch; gap: var(--asb-space-4); background: none; }
-  .asb-gateway-wires { display: none; }
-  .asb-gateway-node { grid-template-columns: minmax(0, 1fr) 112px; justify-items: start; text-align: left; }
-  .asb-gateway-node > .asb-gateway-device { grid-column: 2; grid-row: 1 / span 4; align-self: center; }
-  .asb-gateway-node > :not(.asb-gateway-device) { grid-column: 1; }
-  .asb-gateway-node-footer { justify-content: flex-start; }
+  .asb-gateway-runtime > .asb-module-header,
+  .asb-gateway-map-canvas { padding-inline: var(--asb-space-3); }
+
+  .asb-gateway-map-canvas {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: var(--asb-space-3);
+  }
+
+  .asb-gateway-map-hub { grid-row: 1; }
+  .asb-gateway-artwork { width: min(86%, 24rem); }
+  .asb-gateway-map-nodes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--asb-space-2); }
+  .asb-gateway-wires, .asb-gateway-node-jack, .asb-gateway-art-ports { display: none; }
+  .asb-gateway-provider-app { display: inline; }
+
+  .asb-gateway-facts > .asb-fact-row.is-inline,
+  .asb-gateway-loading { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .asb-gateway-facts > .asb-fact-row.is-inline > :first-child,
+  .asb-gateway-loading > :first-child { grid-column: 1 / -1; }
+
+  .asb-gateway-facts > .asb-fact-row.is-inline > div { padding-inline: var(--asb-space-3); }
+  .asb-gateway-facts > .asb-fact-row.is-inline > :first-child { border-block-end: 1px solid var(--asb-hairline); }
+  .asb-gateway-facts > .asb-fact-row.is-inline > :nth-child(2) { border-inline-start: 0; }
 }
 
 @container gateway (max-width: 420px) {
-  .asb-gateway-node { grid-template-columns: minmax(0, 1fr) 88px; }
+  .asb-gateway-node {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "icon" "title" "protocol" "status";
+    align-content: start;
+  }
+}
+
+@container gateway (max-width: 340px) {
+  .asb-gateway-map-nodes { grid-template-columns: minmax(0, 1fr); }
 }

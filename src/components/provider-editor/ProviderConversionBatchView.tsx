@@ -1,6 +1,7 @@
-import type { ConversionBatch } from "../../app/provider-conversion-batch";
+import { conversionTargetApp, type ConversionBatch } from "../../app/provider-conversion-batch";
 import { useI18n } from "../../i18n";
 import { errorDiagnosticText, errorText, localizedMessageText } from "../../i18n/errors";
+import { clientName } from "../../lib/client-name";
 import { AppDialog } from "../AppDialog";
 import { Button } from "../Button";
 import { SettingsGroup } from "../SettingsLayout";
@@ -10,8 +11,8 @@ export function ProviderConversionBatchView({ batch, busy, onSkip, onRetry, onEn
   batch: ConversionBatch; busy: boolean; onSkip: () => void; onRetry: () => void; onEnd: () => void;
 }) {
   const { t } = useI18n();
-  const source = batch.sourceApp === "codex" ? "Codex" : "Claude";
-  const target = batch.sourceApp === "codex" ? "Claude" : "Codex";
+  const source = clientName(batch.sourceApp);
+  const target = clientName(conversionTargetApp(batch.sourceApp));
   const complete = batch.phase === "complete";
   const waiting = batch.phase === "ready" || batch.phase === "preparing" || batch.phase === "refreshing";
   const locked = busy || waiting || batch.phase === "saving";
@@ -26,7 +27,7 @@ export function ProviderConversionBatchView({ batch, busy, onSkip, onRetry, onEn
     </Button>
   </>;
   if (batch.phase === "editing" || batch.phase === "saving") return <SettingsGroup className="asb-conversion-progress"
-    title={<span aria-live="polite">{title}</span>} description={t("providers.conversion.editHelp")} actions={actions} />;
+    title={<span aria-live="polite">{title}</span>} actions={actions} />;
   const diagnostic = batch.phase === "error" ? errorDiagnosticText(batch.error, t) : null;
   return <AppDialog title={title} busy={busy || waiting} onClose={onEnd}>
     <SettingsGroup title={complete ? t("providers.conversion.summary") : batch.sources[batch.index].name}

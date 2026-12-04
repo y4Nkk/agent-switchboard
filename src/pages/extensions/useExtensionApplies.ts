@@ -156,6 +156,7 @@ async function executePrepared(
   discovery: DiscoverScan,
   confirmation: Confirmation,
   context: ApplyContext,
+  preview = false,
 ): Promise<ExtensionApplyResult> {
   if (context.signal.aborted) return { status: "cancelled" };
   context.track(plan);
@@ -163,7 +164,7 @@ async function executePrepared(
     entry.targets.some(
       (target) => target.writesSensitiveConnectionData || target.adoptsNativeEntry,
     ));
-  if (sensitive) {
+  if (sensitive || preview) {
     context.phase("confirmation");
     if (await confirmation.requestWrite(plan, context.signal) !== true) return { status: "cancelled" };
   }
@@ -176,7 +177,7 @@ export function useExtensionApplies(ext: Extensions, discovery: DiscoverScan) {
   const confirmation = useExtensionApplyConfirmation();
   const execution = useExtensionApplyExecution(ext);
   const items = ext.workspace?.items ?? [];
-  const run = async (request: PlanRequest): Promise<ExtensionApplyResult> => {
+  const run = async (request: PlanRequest, preview = false): Promise<ExtensionApplyResult> => {
     if (request.operations.length === 0) return { status: "empty" };
     return execution.execute("change", request.operations, async (context) => {
       let scoped = request;
@@ -189,7 +190,7 @@ export function useExtensionApplies(ext: Extensions, discovery: DiscoverScan) {
       }
       if (context.signal.aborted) return { status: "cancelled" };
       context.phase("preparing");
-      return executePrepared(await prepareExtensionPlan(scoped), false, ext, discovery, confirmation, context);
+      return executePrepared(await prepareExtensionPlan(scoped), false, ext, discovery, confirmation, context, preview);
     });
   };
   const restore = (operationId: string): Promise<ExtensionApplyResult> => {
@@ -202,7 +203,7 @@ export function useExtensionApplies(ext: Extensions, discovery: DiscoverScan) {
     return execution.execute("restore", operations, async (context) =>
       executePrepared(await prepareExtensionRestore(operationId), false, ext, discovery, confirmation, context));
   };
-  const repair = async (diagnosticIds: string[]): Promise<ExtensionApplyResult> => {
+  const repair = async (diagnosticIds: string[], preview = false): Promise<ExtensionApplyResult> => {
     const snapshot = discovery.snapshot;
     if (!snapshot || diagnosticIds.length === 0) return { status: "empty" };
     const operations = snapshot.diagnostics.flatMap((diagnostic) =>
@@ -210,7 +211,7 @@ export function useExtensionApplies(ext: Extensions, discovery: DiscoverScan) {
         ? [{ operation: "repair" as const, bindingId: diagnostic.subject.bindingId }] : []);
     return execution.execute("repair", operations, async (context) =>
       executePrepared(await prepareExtensionRepair(snapshot.scanId, diagnosticIds), true,
-        ext, discovery, confirmation, context));
+        ext, discovery, confirmation, context, preview));
   };
   return {
     run, restore, repair,

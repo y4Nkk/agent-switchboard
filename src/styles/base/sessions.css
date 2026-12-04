@@ -127,11 +127,7 @@
   white-space: nowrap;
 }
 
-.asb-session-logo {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-}
+.asb-session-logo { --asb-client-logo-size: var(--asb-icon-size-md); }
 
 .asb-session-item-time {
   color: var(--asb-text-muted);

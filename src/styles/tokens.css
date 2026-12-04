@@ -23,6 +23,7 @@
   --asb-current: #071725;
   --asb-action: #0a84ff;
   --asb-claude: #8b7cff;
+  --asb-claude-logo: #aa4b31;
   --asb-safe: #30d158;
   --asb-text-on-action: #ffffff;
   --asb-focus-ring: rgba(10, 132, 255, 0.42);
@@ -166,6 +167,8 @@
      text role so dark mode deepens it without a second palette. */
   --asb-chrome-active: color-mix(in srgb, var(--asb-text) 10%, transparent);
   --asb-chrome-selected: color-mix(in srgb, var(--asb-action) 10%, transparent);
+  --asb-window-control-hover: color-mix(in srgb, var(--asb-text) 10%, transparent);
+  --asb-window-close-hover: #e81123;
 
   /* Motion */
   --asb-motion-press: 120ms;
@@ -183,25 +186,17 @@
 
   --asb-slider-thumb-bg: #ffffff;
 
-  /* Top connection cards flow: the active card carries the cool-to-warm
-     cloud gradient, idle cards a faint blue/violet glow on their neutral
-     base. Each gradient is a seamless tile on a layer twice the card's
-     width (geometry owned by route-cards.css) that slides one full layer
-     width per cycle. Anchors are LAYER-relative — the card's resting frame
-     shows the layer's left half, so halve the intended on-card position
-     and size. The loop stays seam-free only while the linear ramp's first
-     and last stops match and every radial's horizontal extent (center x
-     ± x-radius) stays inside 0–100% of the layer. */
-  --asb-route-active-gradient:
-    radial-gradient(ellipse 16% 96% at 40% 74%, rgb(255 216 61 / 0.98) 0%, rgb(255 216 61 / 0.84) 26%, transparent 70%),
-    radial-gradient(ellipse 13% 79% at 44% 24%, rgb(237 199 244 / 0.9) 0%, rgb(237 199 244 / 0.38) 33%, transparent 73%),
-    radial-gradient(ellipse 19% 97% at 30% 48%, rgb(239 251 252 / 0.96) 0%, rgb(222 243 247 / 0.78) 34%, transparent 72%),
-    linear-gradient(90deg, #1598f5 0%, #12b9ed 21%, #d9eff5 34%, #ff8c68 50%, #d9eff5 66%, #12b9ed 79%, #1598f5 100%);
+  /* Route cards without observed connection settings use the neutral palette. */
   --asb-route-idle-glow:
     radial-gradient(ellipse 24% 91% at 35% 29%, rgb(70 124 222 / 0.1) 0%, transparent 68%),
     radial-gradient(ellipse 22% 89% at 24% 74%, rgb(133 106 207 / 0.08) 0%, transparent 70%);
   --asb-route-idle-bg: #f8f9fc;
   --asb-route-inner-bg: #edf1f8;
+  --asb-route-engraving-shadow: #19354b;
+  --asb-route-engraving-shadow-opacity: .37;
+  --asb-route-engraving-light-opacity: .66;
+  --asb-route-engraving-recess: #173449;
+  --asb-route-engraving-recess-opacity: .105;
   --asb-route-shadow: 0 8px 24px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04);
   --asb-shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
 
@@ -213,11 +208,10 @@
   --asb-chart-ratio-track-height: 4px;
   --asb-resource-overview-ring: 9.75rem;
 
-  /* Layout — control heights, a closed set of three tiers (DESIGN.md §10).
+  /* Layout — content control heights, a closed set of three tiers (DESIGN.md §10).
      Standard 40px is the minimum interactive target; compact 32px is for
      rails and inline controls that live inside a 40px row; micro 28px is a
-     decorative glyph button that must still project a 40px hit area. No
-     component may pick a fourth height. */
+     decorative glyph button that must still project a 40px hit area. */
   --asb-control-height: 40px;
   --asb-control-height-compact: calc(var(--asb-control-height) - var(--asb-space-1));
   --asb-control-height-micro: calc(var(--asb-control-height) - var(--asb-space-2));
@@ -231,6 +225,8 @@
   --asb-sidebar-glyph-pop-scale: 1.1;
   --asb-sidebar-width: var(--asb-sidebar-expanded-width);
   --asb-titlebar-height: 64px;
+  --asb-window-control-width: 68px;
+  --asb-window-control-height: 54px;
   --asb-button-min-width: 72px;
   --asb-tooltip-max-width: 16rem;
   --asb-tooltip-padding-inline: 10px;
@@ -253,8 +249,7 @@
   --asb-provider-row-line-height: calc(
     var(--asb-control-height) + var(--asb-space-4) + var(--asb-space-unit)
   );
-  /* The window-control / dense-row square: one number, because a title-bar
-     button and a dense list row must agree on their height. */
+  /* Width of the pin control and square provider-row actions. */
   --asb-square-control-size: 44px;
 
   /* Layout — the closed set of icon and intrinsic-glyph sizes. An icon is
@@ -269,9 +264,51 @@
   --asb-icon-size-display: 56px;
 }
 
+.asb-route-card.is-on {
+  --asb-warning: #854600;
+  --asb-hairline: color-mix(in srgb, var(--asb-text) 16%, transparent);
+  --asb-hairline-strong: color-mix(in srgb, var(--asb-text) 30%, transparent);
+  --asb-route-active-border: rgb(255 255 255 / .78);
+  --asb-route-active-shadow: inset 0 1px 0 rgb(255 255 255 / .56), var(--asb-route-shadow);
+  --asb-route-engraving-shadow-opacity: .40;
+  --asb-route-engraving-light-opacity: .58;
+  --asb-route-engraving-recess: var(--asb-route-engraving-shadow);
+  --asb-route-engraving-recess-opacity: .14;
+}
+
+/* Each gradient is a seamless tile twice the width of its card. Match the
+   first and last ramp colors and keep visible radial glows inside the tile. */
+.asb-route-card.is-on[data-app="codex"] {
+  --asb-text: #102c4c;
+  --asb-text-muted: #254863;
+  --asb-link: #07548e;
+  --asb-route-inner-bg: rgb(239 251 255 / .55);
+  --asb-route-engraving-shadow: #153d72;
+  --asb-route-active-bg: #86e5d2;
+  --asb-route-active-gradient:
+    radial-gradient(ellipse 18% 102% at 35% 7%, rgb(222 247 255 / .92) 0%, rgb(176 230 249 / .42) 43%, transparent 76%),
+    radial-gradient(ellipse 16% 92% at 13% 87%, rgb(104 227 190 / .86) 0%, transparent 77%),
+    linear-gradient(90deg, var(--asb-route-active-bg) 0%, #72d9d3 14%, #61c5eb 29%, #788fe5 49%, #9aa9e9 58%, #73cbe8 75%, #bdeedc 87%, var(--asb-route-active-bg) 100%);
+}
+
+.asb-route-card.is-on[data-app="claude"] {
+  --asb-text: #40241e;
+  --asb-text-muted: #663d2f;
+  --asb-link: #79391e;
+  --asb-route-inner-bg: rgb(255 249 232 / .59);
+  --asb-route-engraving-shadow: #884632;
+  --asb-route-active-bg: #df8b7b;
+  --asb-route-active-gradient:
+    radial-gradient(ellipse 19% 99% at 60% 12%, rgb(255 243 215 / .94) 0%, rgb(255 224 180 / .50) 42%, transparent 76%),
+    radial-gradient(ellipse 17% 92% at 76% 89%, rgb(255 195 109 / .84) 0%, transparent 77%),
+    radial-gradient(ellipse 13% 88% at 29% 22%, rgb(255 236 205 / .82) 0%, transparent 74%),
+    linear-gradient(90deg, var(--asb-route-active-bg) 0%, #ed9c79 18%, #ffc08a 35%, #ffce96 50%, #ffd19a 62%, #f5a16f 82%, var(--asb-route-active-bg) 100%);
+}
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     /* Semantic colors — dark mode (Deep Current, never pure black) */
+    --asb-claude-logo: #f1a48b;
     --asb-canvas: var(--asb-content);
     --asb-text: #edf0f7;
     --asb-text-muted: rgba(237, 240, 247, 0.6);
@@ -321,6 +358,7 @@
 
 :root[data-theme="dark"] {
     /* Semantic colors — dark mode (Deep Current, never pure black) */
+    --asb-claude-logo: #f1a48b;
     --asb-canvas: var(--asb-content);
     --asb-text: #edf0f7;
     --asb-text-muted: rgba(237, 240, 247, 0.6);
@@ -363,6 +401,39 @@
       radial-gradient(ellipse 22% 89% at 24% 74%, rgb(173 150 235 / 0.12) 0%, transparent 70%);
     --asb-route-shadow: 0 8px 24px rgb(0 0 0 / 0.32), 0 1px 2px rgb(0 0 0 / 0.24);
     --asb-shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.32), 0 1px 2px rgba(0, 0, 0, 0.24);
+}
+
+/* The gateway topology uses a dark instrument surface in either app theme. */
+.asb-gateway-runtime {
+  --asb-content: #0c1c31;
+  --asb-content-muted: #132b45;
+  --asb-code-bg: #0d1e32;
+  --asb-text: #edf5ff;
+  --asb-text-muted: #b8cce1;
+  --asb-hairline: #2e4c6a;
+  --asb-hairline-strong: #527596;
+  --asb-action: #82c6ff;
+  --asb-link: #92d5ff;
+  --asb-safe: #61dfb4;
+  --asb-danger: #ffb1a5;
+  --asb-focus-ring: var(--asb-action);
+  --asb-row-hover: #1a3754;
+  --asb-row-selected: #264968;
+  --asb-gateway-header-surface: linear-gradient(105deg, #173150, #101e34 45%, #12243d);
+  --asb-gateway-scene-surface: radial-gradient(ellipse at center, #174065b3, transparent 69%);
+  --asb-gateway-grid-line: #3a66912d;
+  --asb-gateway-platform-outline: #4d8dbe55;
+  --asb-gateway-platform-surface: radial-gradient(ellipse, #4da4d725, transparent 70%);
+  --asb-gateway-platform-edge: #4d8dbe14;
+  --asb-gateway-wire-neutral: #9eafc3;
+  --asb-gateway-wire-convert: #71c2fc;
+  --asb-gateway-control-surface: #203d59;
+  --asb-gateway-control-hover: #2b5172;
+  --asb-gateway-icon-surface: #244869;
+  --asb-claude-logo: #ecc1aa;
+  --asb-gateway-claude-surface: #473b48;
+  --asb-gateway-status-surface: #263f59;
+  --asb-gateway-conversion-surface: #1d4e74;
 }
 
 @media (prefers-reduced-motion: reduce) {

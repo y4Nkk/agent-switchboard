@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { SoftwareForm } from "../../api/client-software";
-import { DevicePaints, GatewayDeviceArt, devicePaint } from "../GatewayDeviceArt";
+import { ClientTerminalArt, DevicePaints, devicePaint } from "../DeviceArt";
 
 /* One device per installation form, in the gateway topology's fixed view and
  * metal: the front face stays frontal, depth runs up and to the right. The
@@ -66,7 +66,7 @@ function Chip({ id }: { id: string }) {
 /** The installation's device in the topology metal; the client tone is the accent. */
 export function SoftwareArt({ form }: { form: SoftwareForm }) {
   const id = useId();
-  if (form === "cli") return <GatewayDeviceArt kind="client" connected={false} />;
+  if (form === "cli") return <ClientTerminalArt />;
   return <svg className={`asb-gateway-device is-${form}`} viewBox="0 0 160 116" fill="none" aria-hidden="true" focusable="false">
     <DevicePaints id={id} />
     <ellipse cx="80" cy="103" rx="65" ry="12" fill={devicePaint(id, "shadow")} />

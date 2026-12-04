@@ -15,25 +15,20 @@ import {
   useSortable,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import type {
-  AppKind,
-  ConfigFileStatus,
-  LockStatus,
-} from "../api/client";
+import type { AppKind } from "../api/client";
 import type { ReactNode, RefCallback } from "react";
-import type { ActiveProfileRef } from "../lib/current-provider-name";
+import { conversionTargetApp } from "../app/provider-conversion-batch";
 import { useI18n } from "../i18n";
+import { clientName } from "../lib/client-name";
 import { Button } from "./Button";
 import { ClientPicker } from "./ClientPicker";
-import { DualRelay } from "./DualRelay";
 import { GripIcon, PlusIcon } from "./icons";
 import { Tooltip } from "./Tooltip";
 import { WorkspaceHeader } from "./WorkspaceHeader";
 import "../styles/base/provider-workspace.css";
 
 interface ProviderWorkspaceShellProps {
-  /** Distinguishes the two client views for assistive technology; the visible
-   * heading and toolbar are identical on both. */
+  /** Distinguishes the two client workspaces for assistive technology. */
   ariaLabel: string;
   app: AppKind;
   routeContentRef: RefCallback<HTMLElement>;
@@ -43,15 +38,11 @@ interface ProviderWorkspaceShellProps {
   leaving: boolean;
   onSelectApp: (app: AppKind) => void;
   busy: boolean;
-  statuses: ConfigFileStatus[] | null;
-  /** Every stored profile across both clients; the route cards' sole lookup
-   * source for the active profile's name and website. */
-  profiles: readonly ActiveProfileRef[];
-  locks: Partial<Record<AppKind, LockStatus>>;
+  overview: ReactNode;
   onImport: () => void;
   onConvert: () => void;
   onNew: () => void;
-  /** App-specific actions appended between 导入 / 导出 and 新建供应商. */
+  /** Client-specific actions after Import & export. */
   extraActions?: ReactNode;
   children: ReactNode;
 }
@@ -64,9 +55,7 @@ export function ProviderWorkspaceShell({
   leaving,
   onSelectApp,
   busy,
-  statuses,
-  profiles,
-  locks,
+  overview,
   onImport,
   onConvert,
   onNew,
@@ -100,16 +89,16 @@ export function ProviderWorkspaceShell({
               </Button>
               {extraActions}
               <Button variant="secondary" disabled={busy} data-provider-conversion-app={app} onClick={onConvert}>
-                {t("providers.conversion.open")}
+                {t("providers.conversion.open", { target: clientName(conversionTargetApp(app)) })}
               </Button>
               <Button variant="plus" disabled={busy} onClick={onNew}>
                 <PlusIcon />
-                {t("providers.workspace.newProvider")}
+                {t("providers.workspace.newProvider", { client: clientName(app) })}
               </Button>
             </>
           }
         />
-      <DualRelay statuses={statuses} profiles={profiles} locks={locks} />
+      {overview}
       <section ref={routeContentRef} className="asb-provider-list" aria-label={t("providers.list.aria")}>
         {children}
       </section>

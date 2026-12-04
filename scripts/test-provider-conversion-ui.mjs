@@ -47,7 +47,9 @@ page.on("console", (message) => { if (message.type() === "error") errors.push(me
 let assertions = 0;
 const check = (value) => { assert.ok(value); assertions++; };
 const snapshot = () => page.evaluate(() => window.conversionTest.snapshot());
-const toolbar = () => page.getByRole("button", { name: "Convert providers", exact: true });
+const toolbar = (app, targetPage = page) => targetPage.getByRole("button", {
+  name: app === "codex" ? "Copy to Claude" : "Copy to Codex", exact: true,
+});
 async function checkBox(name, targetPage = page) {
   const checkbox = targetPage.getByRole("checkbox", { name, exact: true });
   if (!await checkbox.isChecked()) { await checkbox.focus(); await checkbox.press("Space"); }
@@ -55,7 +57,7 @@ async function checkBox(name, targetPage = page) {
 async function openPicker(app, targetPage = page) {
   const radio = targetPage.getByRole("radio", { name: app === "codex" ? "Codex" : "Claude", exact: true });
   if (!await radio.isChecked()) { await radio.focus(); await radio.press("Space"); }
-  await targetPage.getByRole("button", { name: "Convert providers", exact: true }).click();
+  await toolbar(app, targetPage).click();
   await targetPage.getByRole("dialog", { name: app === "codex"
     ? "Select Codex providers to add to Claude" : "Select Claude providers to add to Codex", exact: true }).waitFor();
 }
@@ -74,11 +76,11 @@ async function completeCodexLimits() {
   await page.getByRole("spinbutton", { name: "vendor-beta output limit", exact: true }).fill("2048");
   await page.getByRole("button", { name: "I have reviewed the model configuration", exact: true }).click();
 }
-async function closeResult() {
+async function closeResult(app) {
   await page.getByRole("dialog", { name: "Selected providers processed", exact: true }).waitFor();
   await page.getByRole("button", { name: "Done", exact: true }).click();
   await page.getByRole("dialog").waitFor({ state: "hidden" });
-  check(await toolbar().evaluate((node) => node === document.activeElement));
+  check(await toolbar(app).evaluate((node) => node === document.activeElement));
 }
 async function checkLateSave(command, app, shouldCreate) {
   await page.goto(origin, { waitUntil: "domcontentloaded" });
@@ -109,7 +111,7 @@ async function checkTouchControls() {
     const touchPage = await touch.newPage();
     touchPage.on("pageerror", (error) => errors.push(error.message));
     await touchPage.goto(origin, { waitUntil: "domcontentloaded" });
-    const button = touchPage.getByRole("button", { name: "Convert providers", exact: true });
+    const button = toolbar("codex", touchPage);
     check(await button.evaluate((node) => getComputedStyle(node).opacity === "1" && !node.closest(".asb-row-item")));
     check(await touchPage.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
     await convert("codex", ["Provider Alpha"], touchPage);
@@ -169,7 +171,7 @@ async function checkInvalidResult() {
 async function checkPickerPresentation() {
   await page.goto(origin, { waitUntil: "domcontentloaded" });
   await page.setViewportSize({ width: 640, height: 1000 });
-  check(await toolbar().evaluate((node) => !node.closest(".asb-row-item") && getComputedStyle(node).opacity === "1"));
+  check(await toolbar("codex").evaluate((node) => !node.closest(".asb-row-item") && getComputedStyle(node).opacity === "1"));
   check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
   await page.screenshot({ path: path.join(output, "toolbar-en-640.png"), fullPage: true, animations: "disabled" });
   await openPicker("codex");
@@ -245,7 +247,7 @@ async function checkBatch() {
   check(result.created[0].profile.apiKey === "fixture-alpha-key" && result.created[1].profile.apiKey === "fixture-gamma-key");
   check(result.created[0].profile.usageQuery.refreshIntervalMinutes === 0 && result.created[1].profile.usageQuery === null);
   check(result.sourcesUnchanged && result.target === null);
-  await closeResult();
+  await closeResult("claude");
 }
 async function checkReverseAndSkip() {
   await convert("claude", ["Provider Beta", "Official login"]);
@@ -264,7 +266,7 @@ async function checkReverseAndSkip() {
   const result = await snapshot();
   check(result.batch.saved === 1 && result.batch.skipped === 1 && result.sourcesUnchanged);
   check(result.created.at(-1).profile.catalog[0].contextWindow === 32768);
-  await closeResult();
+  await closeResult("codex");
 }
 async function checkRetryAndCancel() {
   await page.evaluate(() => window.conversionTest.failNextPrepare());
@@ -279,7 +281,7 @@ async function checkRetryAndCancel() {
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   check((await snapshot()).batch === null && (await snapshot()).created.length === before);
   check((await snapshot()).app === "codex");
-  check(await toolbar().evaluate((node) => node === document.activeElement));
+  check(await toolbar("codex").evaluate((node) => node === document.activeElement));
   await page.evaluate(() => window.conversionTest.delayNext());
   await openPicker("codex");
   await checkBox("Provider Alpha");

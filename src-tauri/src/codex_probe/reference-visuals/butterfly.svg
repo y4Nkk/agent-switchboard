@@ -1,0 +1,239 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img"
+  aria-labelledby="title desc" style="position:fixed;inset:0;display:block;width:100%;height:100%">
+  <style>
+    .name { font: 27px "Songti SC", "SimSun", serif; letter-spacing: 1px; fill: #392d21; text-anchor: middle; }
+    .vein { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <title id="title">蝶类标本盒</title>
+  <desc id="desc">浅色底板的木框内，两排各陈列三只蝴蝶。上排为蓝闪蝶、君主斑蝶、金凤蝶，下排为玻璃翼蝶、枯叶蛱蝶、孔雀蛱蝶。枯叶蛱蝶以合翅侧面展示，其余为展翅姿态。</desc>
+  <defs>
+    <linearGradient id="wood" x2=".14" y2="1">
+      <stop stop-color="#ad7750"/><stop offset=".24" stop-color="#76482f"/>
+      <stop offset=".49" stop-color="#996540"/><stop offset=".77" stop-color="#623a26"/>
+      <stop offset="1" stop-color="#895838"/>
+    </linearGradient>
+    <linearGradient id="bevel" x2="0" y2="1">
+      <stop stop-color="#38251a"/><stop offset=".48" stop-color="#71482f"/>
+      <stop offset="1" stop-color="#c18e60"/>
+    </linearGradient>
+    <radialGradient id="paper" cx=".47" cy=".39" r=".77">
+      <stop stop-color="#fff9e9"/><stop offset=".7" stop-color="#f3e9d2"/>
+      <stop offset="1" stop-color="#d9c6a5"/>
+    </radialGradient>
+    <pattern id="grain" width="233" height="19" patternUnits="userSpaceOnUse">
+      <path d="M-12 4Q41 0 99 4T245 4M-12 10Q29 14 78 10T245 10M-12 16Q55 13 119 16T245 16"
+            fill="none" stroke="#321b11" stroke-opacity=".23" stroke-width=".8"/>
+      <path d="M-12 7Q54 4 122 7T245 7M-12 18Q50 16 111 18T245 18"
+            fill="none" stroke="#f0bf8c" stroke-opacity=".22" stroke-width=".65"/>
+    </pattern>
+    <pattern id="linen" width="7" height="7" patternUnits="userSpaceOnUse">
+      <path d="M0 .5H7M.5 0V7" stroke="#8d7047" stroke-opacity=".08" stroke-width=".55"/>
+      <circle cx="4.5" cy="4.5" r=".5" fill="#aa8f64" opacity=".15"/>
+    </pattern>
+
+    <linearGradient id="blue" x1="1" y1=".8" x2=".18" y2=".05">
+      <stop stop-color="#102463"/><stop offset=".29" stop-color="#2365ca"/>
+      <stop offset=".52" stop-color="#53d2f1"/><stop offset=".74" stop-color="#2781da"/>
+      <stop offset="1" stop-color="#27388c"/>
+    </linearGradient>
+    <linearGradient id="orange" x1="1" y1="1" x2=".15" y2=".05">
+      <stop stop-color="#a74422"/><stop offset=".54" stop-color="#ed8939"/>
+      <stop offset="1" stop-color="#ffc169"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="1" y1=".8" x2=".15" y2=".1">
+      <stop stop-color="#c38d38"/><stop offset=".43" stop-color="#f3cf57"/>
+      <stop offset="1" stop-color="#fff1a1"/>
+    </linearGradient>
+    <linearGradient id="glass" x1=".93" y1="1" x2=".14" y2=".07">
+      <stop stop-color="#aabeb1" stop-opacity=".38"/>
+      <stop offset=".37" stop-color="#fffdf2" stop-opacity=".09"/>
+      <stop offset=".68" stop-color="#e2f6ef" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#8eb1ad" stop-opacity=".42"/>
+    </linearGradient>
+    <linearGradient id="leaf" x1=".18" y1=".98" x2=".8" y2=".02">
+      <stop stop-color="#563723"/><stop offset=".33" stop-color="#9b653b"/>
+      <stop offset=".53" stop-color="#c19356"/><stop offset=".77" stop-color="#8a5c37"/>
+      <stop offset="1" stop-color="#6f452b"/>
+    </linearGradient>
+    <linearGradient id="rust" x1="1" y1=".89" x2=".14" y2=".11">
+      <stop stop-color="#603123"/><stop offset=".36" stop-color="#a83827"/>
+      <stop offset=".72" stop-color="#d9693f"/><stop offset="1" stop-color="#8a3a29"/>
+    </linearGradient>
+    <filter id="shadow" x="-25%" y="-30%" width="150%" height="170%">
+      <feDropShadow dx="1.5" dy="4" stdDeviation="2.8" flood-color="#503824" flood-opacity=".26"/>
+    </filter>
+
+    <g id="body">
+      <path d="M0-18C-5-17-5-7-3 2L-2 22Q0 28 2 22L3 2C5-7 5-17 0-18Z"
+            fill="#312921"/>
+      <path d="M-2 7H2M-1.8 12H1.8M-1.5 17H1.5" stroke="#947c62" stroke-width=".7"/>
+      <ellipse cy="-17" rx="3.8" ry="4.4" fill="#28221d"/>
+      <path d="M-1.5-19Q-5-32-13-34M1.5-19Q5-32 13-34"
+            fill="none" stroke="#352a21" stroke-width="1.15" stroke-linecap="round"/>
+      <circle cx="-13" cy="-34" r="1.3" fill="#352a21"/>
+      <circle cx="13" cy="-34" r="1.3" fill="#352a21"/>
+      <circle cy="-9" r="1.65" fill="#ded7c7" stroke="#635d52" stroke-width=".55"/>
+    </g>
+
+    <g id="morpho">
+      <path d="M-2-4C-25-7-53-7-78 8C-98 21-84 46-67 56C-45 68-16 49-7 32Q0 16-2-4Z"
+            fill="url(#blue)" stroke="#18243e" stroke-width="5"/>
+      <path d="M-2-8C-25-33-62-60-97-58C-107-58-105-48-99-37C-91-21-90 1-77 13C-57 32-24 22-2 3Z"
+            fill="url(#blue)" stroke="#172339" stroke-width="5"/>
+      <path d="M-9-7Q-52-44-96-52M-7-3Q-55-30-95-34M-7 1Q-60-13-87-10M-9 5Q-49 14-75 13M-7 14Q-37 34-80 32M-8 19Q-29 46-62 54"
+            class="vein" stroke="#b2efff" stroke-opacity=".35" stroke-width="1"/>
+      <path d="M-92-44l-4-6m7 17-4-2m12 16-4-2m10 30-3-2m2 35 4 5m10 5 5 1"
+            class="vein" stroke="#c0d3e9" stroke-width="1.65" opacity=".82"/>
+    </g>
+
+    <g id="monarch">
+      <path d="M-2-4C-25-12-62-6-76 11C-94 34-73 58-57 59C-38 62-12 47-5 28Z"
+            fill="url(#orange)" stroke="#27221d" stroke-width="7"/>
+      <path d="M-2-7C-19-27-55-58-91-63Q-106-67-103-53C-99-35-96-4-83 14C-65 36-26 17-2 3Z"
+            fill="url(#orange)" stroke="#27221d" stroke-width="7"/>
+      <path d="M-6-4Q-42-31-81-55M-8-2Q-51-22-99-45M-9 1Q-48-9-94-22M-11 4Q-59 9-89 2M-24 12Q-51 22-75 21M-48-21Q-72-20-82-9M-10 13Q-46 32-80 26M-8 18Q-33 45-72 49M-8 22Q-22 45-48 56"
+            class="vein" stroke="#32271f" stroke-width="2.5"/>
+      <g fill="#fff0ca">
+        <ellipse cx="-95" cy="-57" rx="3" ry="1.8" transform="rotate(19 -95 -57)"/>
+        <circle cx="-85" cy="-56" r="1.7"/><circle cx="-74" cy="-52" r="1.6"/>
+        <ellipse cx="-99" cy="-47" rx="1.6" ry="2.8"/><circle cx="-97" cy="-36" r="1.65"/>
+        <circle cx="-95" cy="-26" r="1.65"/><circle cx="-92" cy="-15" r="1.8"/>
+        <circle cx="-88" cy="-4" r="1.7"/><circle cx="-83" cy="7" r="1.8"/>
+        <circle cx="-76" cy="17" r="1.7"/><circle cx="-81" cy="29" r="1.7"/>
+        <circle cx="-78" cy="40" r="1.8"/><circle cx="-71" cy="49" r="1.8"/>
+        <circle cx="-61" cy="55" r="2"/><circle cx="-49" cy="55" r="1.7"/>
+        <circle cx="-37" cy="51" r="1.6"/><circle cx="-26" cy="45" r="1.5"/>
+      </g>
+    </g>
+
+    <g id="swallowtail">
+      <path d="M-3-5C-24-16-49-7-65 6Q-79 17-78 28L-72 34L-75 40L-68 45L-74 65Q-76 72-71 70L-58 52L-49 54L-43 50L-35 51L-29 45Q-9 45-4 26Z"
+            fill="url(#gold)" stroke="#332c22" stroke-width="4.5" stroke-linejoin="round"/>
+      <path d="M-3-7Q-21-37-92-65Q-102-69-100-61C-89-40-92-14-80 6C-69 25-35 25-4 4Z"
+            fill="url(#gold)" stroke="#332c22" stroke-width="4.5"/>
+      <path d="M-97-62Q-81-50-85-32Q-82-12-71-4Q-47 13-6-4L-3 4Q-50 31-78 10Q-91-1-93-29Z"
+            fill="#332c22"/>
+      <path d="M-91-53Q-68-47-66-33Q-72-36-82-37ZM-81-29Q-62-25-60-14Q-67-17-78-17Z"
+            fill="#332c22"/>
+      <path d="M-72 29Q-54 48-19 30L-24 40Q-49 57-68 44Z" fill="#332c22"/>
+      <path d="M-67 36q5 6 10 7m6 1q5 1 10-2m6-2 9-4"
+            class="vein" stroke="#7eabcc" stroke-width="3.3"/>
+      <path d="M-7-4Q-42-35-86-56M-9 1Q-41-15-80-24M-9 11Q-39 23-66 33M-9 17Q-26 35-47 46"
+            class="vein" stroke="#6d522c" stroke-width="1.15"/>
+      <ellipse cx="-26" cy="40" rx="5.8" ry="3.9" transform="rotate(-29 -26 40)" fill="#cb5631"/>
+    </g>
+
+    <g id="glasswing">
+      <path d="M-2-3C-27-12-57-8-76 9C-87 21-74 41-61 47C-40 56-13 37-5 23Z"
+            fill="url(#glass)" stroke="#634537" stroke-width="4.4"/>
+      <path d="M-2-7C-23-28-62-55-97-47C-106-45-103-37-98-29C-91-17-91-3-79 9C-65 25-28 16-3 3Z"
+            fill="url(#glass)" stroke="#634537" stroke-width="4.4"/>
+      <path d="M-99-44Q-103-40-97-30Q-92-22-90-13M-75 13Q-48 24-10 6"
+            fill="none" stroke="#3b302a" stroke-width="4.6" stroke-linecap="round"/>
+      <path d="M-93-32Q-81-32-72-28L-67-21Q-80-23-89-23Z" fill="#fff7df"/>
+      <path d="M-7-4Q-49-34-95-44M-8-1Q-52-16-88-17M-10 3Q-52 6-82 2M-10 11Q-46 20-78 17M-10 16Q-33 34-65 42"
+            class="vein" stroke="#776c58" stroke-width="1" opacity=".76"/>
+      <path d="M-78-40Q-53-34-35-22M-74 26Q-69 37-56 41"
+            class="vein" stroke="#fffdf3" stroke-width="2" opacity=".85"/>
+    </g>
+
+    <g id="leafwing">
+      <path d="M-32 23Q-50 29-50 36Q-46 40-33 34L-23 27Z" fill="#65442c"/>
+      <path d="M-47 30Q-54 22-51 13Q-63 3-54-11Q-50-28-25-42Q-7-52 13-50Q36-53 66-62Q56-49 55-33Q56-19 45-8Q42 10 23 22Q10 35-14 35Q-30 42-47 30Z"
+            fill="url(#leaf)" stroke="#543922" stroke-width="2.3" stroke-linejoin="round"/>
+      <path d="M-48 29Q-17 22 11-3Q39-28 64-60" class="vein" stroke="#543b26" stroke-width="1.9"/>
+      <path d="M-46 31Q-15 24 13-2Q40-27 64-59" class="vein" stroke="#e1b878" stroke-width="1" opacity=".8"/>
+      <path d="M-31 23Q-37 9-54-8M-16 15Q-23-11-41-28M0 4Q-5-21-20-44M16-9Q14-31 7-49M31-24Q31-36 28-49M-24 20Q-5 24 7 30M-7 10Q12 15 29 17M9-2Q27 2 42 0M24-16Q40-14 49-14M39-31Q48-30 55-35"
+            class="vein" stroke="#69472d" stroke-width="1" opacity=".79"/>
+      <path d="M-38-15l7-5 4 2-4 5zM-18-34l7-4 4 5-7 3zM14 15l8-5 4 3-8 4zM36-33l5-7 3 1-2 6zM-34 28l9-1 2 3-8 3z"
+            fill="#62432d" opacity=".54"/>
+      <g fill="#efcc91" opacity=".59">
+        <circle cx="-43" cy="1" r="1.4"/><circle cx="-29" cy="-26" r="1"/>
+        <circle cx="-19" cy="-16" r="1.4"/><circle cx="1" cy="-25" r="1"/>
+        <circle cx="18" cy="-39" r="1.35"/><circle cx="32" cy="-6" r="1.1"/>
+        <circle cx="-2" cy="24" r="1.4"/>
+      </g>
+      <path d="M-41 28Q-55 37-63 26M-48 30Q-66 27-71 14M-49 31Q-68 34-76 24"
+            class="vein" stroke="#4c3525" stroke-width="1.2"/>
+      <ellipse cx="-48" cy="30" rx="6" ry="3.1" transform="rotate(-13 -48 30)" fill="#503a2a"/>
+      <circle cx="-39" cy="26" r="1.65" fill="#ded7c7" stroke="#635d52" stroke-width=".55"/>
+    </g>
+
+    <g id="peacock">
+      <path d="M-3-4Q-40-20-73 3Q-86 12-85 25L-81 29L-82 37L-76 41L-74 48L-66 50L-63 56L-54 56L-48 60L-40 57L-34 58L-28 53Q-11 51-5 31Z"
+            fill="url(#rust)" stroke="#493229" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M-2-6Q-24-38-64-51Q-83-60-97-55L-102-49L-98-43L-99-37L-94-31L-95-25L-90-19L-90-12L-85-7L-84 0L-77 6Q-72 22-49 24Q-24 25-3 4Z"
+            fill="url(#rust)" stroke="#493229" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M-96-50l5 13m-1 6 6 13m-2 6 7 11m3 29 6 10m2 5 9 7m10 4 9 1"
+            class="vein" stroke="#ddaa75" stroke-width="1.6" opacity=".7"/>
+      <path d="M-5-3Q-39-22-67-32M-7 1Q-39-5-69-9M-8 10Q-34 20-62 24M-8 18Q-29 35-56 43"
+            class="vein" stroke="#6b3326" stroke-width="1.15"/>
+      <g transform="translate(-75 -33) rotate(-33)">
+        <ellipse rx="14" ry="18" fill="#6a3428"/>
+        <ellipse rx="11.5" ry="15" fill="#edb668"/>
+        <ellipse cx="1.8" cy="1.6" rx="8.8" ry="11.9" fill="#373043"/>
+        <path d="M-5 4Q1 11 8 3Q7 12 1 12Q-4 11-5 4Z" fill="#809aca"/>
+        <ellipse cx="-1.4" cy="-3.7" rx="3.4" ry="4.4" fill="#27242d"/>
+        <circle cx="-2.6" cy="-4.9" r="1.45" fill="#eee0be"/>
+      </g>
+      <g transform="translate(-59 35) rotate(29)">
+        <ellipse rx="15.5" ry="17" fill="#613b2c"/>
+        <ellipse rx="13" ry="14.6" fill="#a28a6c"/>
+        <ellipse rx="10" ry="11.7" fill="#373444"/>
+        <path d="M-8 1Q-4 10 3 7Q7 5 8 0Q9 8 4 11Q-4 14-8 7Z" fill="#7493cd"/>
+        <path d="M-5-5Q-2-10 4-7" class="vein" stroke="#d1c6df" stroke-width="1.9"/>
+      </g>
+    </g>
+  </defs>
+
+  <!-- 木框、斜接角与浅色布纹底板 -->
+  <rect x="3" y="3" width="954" height="534" rx="12" fill="url(#wood)" stroke="#382419" stroke-width="5"/>
+  <rect x="6" y="6" width="948" height="528" rx="9" fill="url(#grain)"/>
+  <path d="M7 8L37 35M953 8L923 35M7 532L37 505M953 532L923 505"
+        stroke="#3c271c" stroke-opacity=".65" stroke-width="1.4"/>
+  <rect x="11" y="11" width="938" height="518" rx="6" fill="none" stroke="#e6b782" stroke-opacity=".47"/>
+  <rect x="23" y="23" width="914" height="494" rx="4" fill="url(#bevel)" stroke="#4b2f20" stroke-width="2"/>
+  <rect x="36" y="35" width="888" height="470" rx="2" fill="url(#paper)"/>
+  <rect x="36" y="35" width="888" height="470" rx="2" fill="url(#linen)" stroke="#775b40" stroke-width="1.4"/>
+  <rect x="47" y="46" width="866" height="448" rx="1" fill="none" stroke="#a2855f" stroke-opacity=".55"/>
+  <g fill="none" stroke="#ad9878" stroke-opacity=".4" stroke-width=".8">
+    <path d="M67 270H893M331 64V252M629 64V252M331 288V476M629 288V476"/>
+    <path d="M54 65V53H66M894 53H906V65M54 475V487H66M894 487H906V475"/>
+  </g>
+
+  <!-- 第一排 -->
+  <g transform="translate(182 141)">
+    <g filter="url(#shadow)">
+      <use href="#morpho"/><use href="#morpho" transform="scale(-1 1)"/><use href="#body"/>
+    </g>
+    <text class="name" y="89">蓝闪蝶</text>
+  </g>
+  <g transform="translate(480 141)">
+    <g filter="url(#shadow)">
+      <use href="#monarch"/><use href="#monarch" transform="scale(-1 1)"/><use href="#body"/>
+    </g>
+    <text class="name" y="89">君主斑蝶</text>
+  </g>
+  <g transform="translate(778 141)">
+    <g filter="url(#shadow)">
+      <use href="#swallowtail"/><use href="#swallowtail" transform="scale(-1 1)"/><use href="#body"/>
+    </g>
+    <text class="name" y="89">金凤蝶</text>
+  </g>
+
+  <!-- 第二排；玻璃翼的透明翅膜直接叠在可透见的布纹上 -->
+  <g transform="translate(182 365)">
+    <use href="#glasswing"/><use href="#glasswing" transform="scale(-1 1)"/><use href="#body"/>
+    <text class="name" y="89">玻璃翼蝶</text>
+  </g>
+  <g transform="translate(480 365)">
+    <use href="#leafwing" transform="translate(4 7) rotate(-7) scale(1.12)" filter="url(#shadow)"/>
+    <text class="name" y="89">枯叶蛱蝶</text>
+  </g>
+  <g transform="translate(778 365)">
+    <g filter="url(#shadow)">
+      <use href="#peacock"/><use href="#peacock" transform="scale(-1 1)"/><use href="#body"/>
+    </g>
+    <text class="name" y="89">孔雀蛱蝶</text>
+  </g>
+</svg>

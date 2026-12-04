@@ -2,8 +2,8 @@ import { useId, useState } from "react";
 import type { LocalizedMessage } from "../../api/client";
 import { useI18n } from "../../i18n";
 import { localizedMessageText } from "../../i18n/errors";
-import { formatCompactTokenCount } from "../../lib/token-format";
-import { catalogModel, providerPreset } from "../../lib/provider-catalog";
+import { formatCompactTokenCount, formatTokenCount } from "../../lib/token-format";
+import { catalogModel, type CatalogModel } from "../../lib/provider-catalog";
 import { Button } from "../Button";
 import { Input } from "../Input";
 import { Select } from "../Select";
@@ -11,6 +11,7 @@ import { SettingsGroup, SettingsRow } from "../SettingsLayout";
 import { ToggleChip } from "../ToggleChip";
 import { ModelCatalogCard } from "../provider-editor/ModelCatalogCard";
 import { ModelPickerDialog, type PickerCandidate } from "../provider-editor/ModelPickerDialog";
+import { ProviderModelPricing } from "../provider-editor/ProviderModelPricing";
 import { addCatalogModel, applyCatalogModels, modelSource, removeCatalogModel, withCatalog } from "./catalog";
 import { REASONING_LEVELS, REASONING_LEVEL_LABELS, type EditableCodexCatalogEntry } from "./draft";
 import type { CodexEditorState } from "./useCodexProviderEditor";
@@ -21,17 +22,16 @@ const capabilityFlags = [
   ["images", "codex.model.imageInput"], ["compact", "codex.model.compact"],
 ] as const;
 
-/** Preset chips align exactly with catalog snapshot values, so auto-filled
- * limits light a chip up; other values stay freely typable. */
-const contextPresets = [
-  [128_000, "128K"], [200_000, "200K"], [256_000, "256K"], [400_000, "400K"], [1_000_000, "1M"],
-] as const;
-const outputPresets = [
-  [8_192, "8K"], [16_384, "16K"], [32_768, "32K"], [65_536, "64K"], [128_000, "128K"],
-] as const;
+function modelLimitPresets(limit: number | null): number[] {
+  const options: number[] = [];
+  for (let tokens = limit ?? 0; tokens > 0 && options.length < 5; tokens = Math.floor(tokens / 2)) {
+    options.push(tokens);
+  }
+  return options.reverse();
+}
 
-function ModelCard({ entry, primary, busy, onChange, onPrimary, onRemove, sourceLabel }: {
-  entry: EditableCodexCatalogEntry; primary: boolean; busy: boolean;
+function ModelCard({ entry, knownModel, primary, busy, onChange, onPrimary, onRemove, sourceLabel }: {
+  entry: EditableCodexCatalogEntry; knownModel: CatalogModel | undefined; primary: boolean; busy: boolean;
   onChange: (patch: Partial<EditableCodexCatalogEntry>) => void;
   onPrimary: () => void; onRemove: () => void; sourceLabel: string;
 }) {
@@ -48,26 +48,29 @@ function ModelCard({ entry, primary, busy, onChange, onPrimary, onRemove, source
         : supported.includes("medium") ? "medium" : supported[0],
     });
   };
-  const limitField = (key: "contextWindow" | "maxOutputTokens", labelKey: "codex.model.contextWindow" | "codex.model.maxOutput",
-      presets: typeof contextPresets | typeof outputPresets) => {
+  const limitField = (key: "contextWindow" | "maxOutputTokens", labelKey: "codex.model.contextWindow" | "codex.model.maxOutput") => {
     const value = entry[key];
+    const options = modelLimitPresets(knownModel?.[key] ?? null);
     return <label className="asb-field"><span>{t(labelKey)}</span>
       <Input type="number" min={1} step={1} required code disabled={busy} value={value ?? ""}
         placeholder={t("providerSetup.unconfirmed")}
         aria-label={t(key === "contextWindow" ? "codex.model.contextWindowAria" : "codex.model.maxOutputAria", { model: entry.id })}
         onChange={(event) => onChange({ [key]: event.target.value ? Number(event.target.value) : null })} />
-      <div className="asb-chip-row">
-        {presets.map(([tokens, label]) => <ToggleChip key={label} pressed={value === tokens} label={label}
-          ariaLabel={`${entry.id} ${t(labelKey)} ${label}`} disabled={busy}
-          onClick={() => onChange({ [key]: tokens })} />)}
-      </div>
+      {options.length > 0 && <div className="asb-chip-row">
+        {options.map((tokens) => {
+          const label = formatTokenCount(tokens);
+          return <ToggleChip key={tokens} pressed={value === tokens} label={label}
+            ariaLabel={`${entry.id} ${t(labelKey)} ${label}`} disabled={busy}
+            onClick={() => onChange({ [key]: tokens })} />;
+        })}
+      </div>}
     </label>;
   };
   return <ModelCatalogCard app="codex" model={entry.id} primary={primary} busy={busy} sourceLabel={sourceLabel}
     onPrimary={onPrimary} onRemove={onRemove}>
     <div className="asb-provider-model-limits">
-      {limitField("contextWindow", "codex.model.contextWindow", contextPresets)}
-      {limitField("maxOutputTokens", "codex.model.maxOutput", outputPresets)}
+      {limitField("contextWindow", "codex.model.contextWindow")}
+      {limitField("maxOutputTokens", "codex.model.maxOutput")}
     </div>
     <div className="asb-provider-model-meta">
       <div className="asb-chip-row" role="group" aria-label={t("providerSetup.capabilities")}>
@@ -93,18 +96,15 @@ function ModelCard({ entry, primary, busy, onChange, onPrimary, onRemove, source
   </ModelCatalogCard>;
 }
 
-export function CodexModelSection({ editor, busy, userConfigModel, userConfigWarnings }: {
-  editor: CodexEditorState; busy: boolean; userConfigModel: string | null; userConfigWarnings: LocalizedMessage[];
+export function CodexModelSection({ editor, busy, active, userConfigModel, userConfigWarnings }: {
+  editor: CodexEditorState; busy: boolean; active: boolean; userConfigModel: string | null; userConfigWarnings: LocalizedMessage[];
 }) {
   const { t } = useI18n();
-  const { draft, setDraft, connection, fetchModels } = editor;
+  const { draft, setDraft, connection, upstreamModels, fetchModels } = editor;
   const [pending, setPending] = useState("");
   const [picking, setPicking] = useState(false);
   const listId = useId();
-  const known = providerPreset(draft.endpoint, draft.upstream);
-  const suggestions = connection.models?.map(({ id }) => [id, catalogModel(draft.endpoint, draft.upstream, id)?.name ?? id] as const)
-    ?? known?.models.map(({ id, name }) => [id, name] as const) ?? [];
-  const candidateIds = new Set([...suggestions.map(([id]) => id), ...draft.catalog.map(({ id }) => id)]);
+  const candidateIds = new Set([...upstreamModels.map(({ id }) => id), ...draft.catalog.map(({ id }) => id)]);
   const candidates: PickerCandidate[] = [...candidateIds].map((id) => {
     const model = catalogModel(draft.endpoint, draft.upstream, id);
     if (!model) return { id };
@@ -121,23 +121,27 @@ export function CodexModelSection({ editor, busy, userConfigModel, userConfigWar
     setDraft((current) => addCatalogModel(current, id));
     setPending("");
   };
-  return <SettingsGroup title={t("providerSetup.catalog")} actions={
+  return <SettingsGroup title={t("providerSetup.catalog")} actions={<>
     <Button variant="secondary" disabled={busy || connection.modelsBusy || !connection.baseUrl || !!connection.modelsEndpointError}
       onClick={() => void fetchModels().then((models) => {
         if (models !== null) setPicking(true);
       })}>{t("providerEditor.fetchModels")}</Button>
-  }>
+    <ProviderModelPricing endpoint={draft.endpoint} protocol={draft.upstream} connection={draft.connection}
+      models={draft.catalog.map(({ id }) => id)} primary={draft.defaultModel} modelRoutes={draft.modelRoutes}
+      disabled={busy || !active} />
+  </>}>
     <SettingsRow label={t("providerSetup.addModel")} field={<>
           <Input data-provider-model-entry="" aria-label={t("providerSetup.addModel")} code value={pending} list={listId} disabled={busy}
             onChange={(event) => setPending(event.target.value)}
             onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); add(); } }} />
-          <datalist id={listId}>{suggestions.map(([id, name]) => <option key={id} value={id} label={name} />)}</datalist>
+          <datalist id={listId}>{upstreamModels.map(({ id, name }) => <option key={id} value={id} label={name} />)}</datalist>
     </>}>
       <Button variant="secondary" disabled={busy || !pending.trim()} onClick={add}>{t("providerSetup.add")}</Button>
     </SettingsRow>
       {connection.modelsError && <p className="asb-field-error" role="alert">{connection.modelsError}</p>}
       {connection.modelsEndpointError && <p className="asb-field-help">{connection.modelsEndpointError}</p>}
       {draft.catalog.length ? draft.catalog.map((entry) => <ModelCard key={entry.id} entry={entry} busy={busy}
+          knownModel={catalogModel(draft.endpoint, draft.upstream, entry.id)}
           primary={entry.id === draft.defaultModel} sourceLabel={t(`providerSetup.${modelSource(draft, entry)}`)}
           onChange={(patch) => update(entry.id, patch)}
           onPrimary={() => setDraft((current) => ({ ...current, defaultModel: entry.id }))}

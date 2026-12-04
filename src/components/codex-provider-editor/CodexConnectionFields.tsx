@@ -13,6 +13,7 @@ import { providerPreset } from "../../lib/provider-catalog";
 import { Textarea } from "../Textarea";
 import { ProviderCredentialField } from "../provider-editor/ProviderCredentialField";
 import { ProviderEndpointField } from "../provider-editor/ProviderEndpointField";
+import { ResponsesRequestModeField } from "../provider-editor/ResponsesRequestModeField";
 import { applyCodexPreset, reconcileCodexUpstream } from "./draft";
 import type { CodexEditorState } from "./useCodexProviderEditor";
 
@@ -134,9 +135,10 @@ export function CodexConnectionFields({ editor, busy, autoFill }: Props) {
       {draft.upstream !== "responses" && <span className="asb-warn-text">{t("codex.connection.chatRouteWarning")}</span>}
     </>}>
         <ProtocolField editor={editor} busy={busy} />
+        {draft.upstream === "responses" && <ResponsesRequestModeField value={draft.requestMode} busy={busy}
+          onChange={(requestMode) => setDraft((current) => ({ ...current, requestMode }))} />}
         <ProviderEndpointField busy={busy} baseUrl={draft.endpoint} protocol={draft.upstream}
-          endpoints={connection.endpoints} endpointError={connection.endpointError}
-          resolvingEndpoint={connection.resolvingEndpoint}
+          endpointError={connection.endpointError}
           onChange={(value) => setDraft((current) => {
             const preset = autoFill && !current.catalog.length ? providerPreset(value) : undefined;
             if (!preset || preset.protocol === "geminiGenerateContent") return { ...current, endpoint: value };

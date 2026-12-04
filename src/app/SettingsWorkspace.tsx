@@ -31,7 +31,7 @@ export function SettingsWorkspace({ model, active }: { model: SwitchboardModel; 
         onOpenDir={model.openBackupFolder} onCleaned={() => { void snapshot.refresh(); }} />}
       clientManagement={<ClientManagementPage active={active && model.settingsSection === "client-management"} onChanged={() => void snapshot.refresh()} />}
       diagnostics={<DiagnosticsPage active={active && model.settingsSection === "diagnostics"}
-        leaving={transition.leaving === "diagnostics"}
+        leaving={transition.isLeaving("diagnostics")}
         section={model.diagnosticSection} onSectionChange={model.setDiagnosticSection}
         statuses={snapshot.statuses} profiles={snapshot.profiles} locks={snapshot.locks} busy={busy}
         onRefresh={() => void snapshot.refresh()} onRecoverLock={operations.setRecoverLockPending}

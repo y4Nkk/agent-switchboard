@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePanelSlideTransition } from "../app/usePanelSlideTransition";
 import type {
   AppKind,
   CcSwitchImportOutcome,
@@ -18,6 +19,7 @@ import { useI18n } from "../i18n";
 import "../styles/base/provider-workspace.css";
 
 interface ProviderImportPageProps {
+  active: boolean;
   appFilter: AppKind;
   discovery: DiscoveryReport | null;
   ccScan: CcSwitchScan | null;
@@ -41,10 +43,13 @@ interface ProviderImportPageProps {
   onError: (error: CommandError) => void;
 }
 
+const IMPORT_SOURCES = ["local", "ccswitch", "sql", "export"] as const;
+
 /** Local discovery uses the selected client; batch import stays cross-client. */
 export function ProviderImportPage(props: ProviderImportPageProps) {
   const { t } = useI18n();
-  const [source, setSource] = useState<"local" | "ccswitch" | "sql" | "export">("local");
+  const [source, setSource] = useState<typeof IMPORT_SOURCES[number]>("local");
+  const transition = usePanelSlideTransition({ value: source, order: IMPORT_SOURCES, active: props.active, onChange: setSource });
   const importLocal = async () => {
     if (await props.onImportLocal()) props.onBack();
   };
@@ -62,7 +67,7 @@ export function ProviderImportPage(props: ProviderImportPageProps) {
       busy={props.busy}
       onBack={props.onBack}
       primary={
-        <Tabs value={source} onChange={setSource} scope="provider-import" label={t("importDiscovery.page.tabsAria")}
+        <Tabs value={source} onChange={transition.select} scope="provider-import" label={t("importDiscovery.page.tabsAria")}
           tabs={[
             { value: "local", label: t("importDiscovery.tab.local"), controls: "provider-import-local-panel", disabled: props.busy },
             { value: "ccswitch", label: t("importDiscovery.tab.database"), controls: "provider-import-ccswitch-panel", disabled: props.busy },
@@ -71,26 +76,26 @@ export function ProviderImportPage(props: ProviderImportPageProps) {
           ]} />
       }
     >
-      <div className="asb-provider-import">
+      <div className="asb-slide-stage asb-provider-import" ref={transition.stageRef}>
         <div id="provider-import-local-panel" role="tabpanel" aria-labelledby="provider-import-local-tab"
-          hidden={source !== "local"}>
+          {...transition.panelProps("local")}>
           <LocalConfigImport app={props.appFilter} discovery={props.discovery} busy={props.busy}
             onScan={props.onScanLocal} onImport={() => void importLocal()} />
         </div>
         <div id="provider-import-ccswitch-panel" role="tabpanel" aria-labelledby="provider-import-ccswitch-tab"
-          hidden={source !== "ccswitch"}>
+          {...transition.panelProps("ccswitch")}>
           <CcSwitchImport scan={props.ccScan} selected={props.ccSelected} result={props.ccResult}
             busy={props.busy} directory={props.ccDirectory} onScan={props.onScanCc} onSelect={props.onSelectCc}
             onDirectoryChange={props.onCcDirectory} onImport={() => void importCc()} />
         </div>
         <div id="provider-import-sql-panel" role="tabpanel" aria-labelledby="provider-import-sql-tab"
-          hidden={source !== "sql"}>
+          {...transition.panelProps("sql")}>
           <SqlFileImport scan={props.sqlScan} selected={props.sqlSelected} result={props.sqlResult}
             busy={props.busy} onApply={props.onApplySql} onSelect={props.onSelectSql}
             onImport={() => void importSql()} />
         </div>
         <div id="provider-import-export-panel" role="tabpanel" aria-labelledby="provider-import-export-tab"
-          hidden={source !== "export"}>
+          {...transition.panelProps("export")}>
           <SqlExport busy={props.busy} onError={props.onError} />
         </div>
       </div>

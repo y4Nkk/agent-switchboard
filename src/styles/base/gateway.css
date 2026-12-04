@@ -5,40 +5,61 @@
   container: gateway / inline-size;
   display: flex;
   flex-direction: column;
-  gap: var(--asb-space-4);
 }
 
-.asb-gateway-runtime > .asb-module-header,
+.asb-panel.asb-gateway-runtime {
+  --asb-gateway-gutter: var(--asb-space-4);
+  padding: 0;
+  overflow: clip;
+  color: var(--asb-text);
+  color-scheme: dark;
+}
+
+.asb-gateway-runtime > .asb-module-header {
+  min-block-size: 4rem;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--asb-space-2);
+  margin: 0;
+  padding: var(--asb-space-2) var(--asb-gateway-gutter);
+  border-block-end: 1px solid var(--asb-hairline);
+  background: var(--asb-gateway-header-surface);
+}
+
+.asb-gateway-runtime .asb-client-filter .asb-seg-opt.is-active {
+  background: var(--asb-row-selected);
+  border-color: var(--asb-hairline-strong);
+}
+
+.asb-gateway-monitoring { gap: var(--asb-space-4); }
 .asb-gateway-monitoring > .asb-module-header { margin-block-end: 0; }
 
-.asb-gateway-guidance {
-  display: flex;
-  flex-direction: column;
-  gap: var(--asb-space-2);
+.asb-gateway-guidance,
+.asb-gateway-read-error {
+  padding: var(--asb-space-3) var(--asb-gateway-gutter);
+  border-block-start: 1px solid var(--asb-hairline);
 }
 
+.asb-gateway-read-error {
+  margin: 0;
+  color: var(--asb-danger);
+  font: var(--asb-text-body);
+  overflow-wrap: anywhere;
+}
+
+.asb-gateway-guidance,
 .asb-gateway-guidance-item {
   display: flex;
   flex-direction: column;
   gap: var(--asb-space-2);
 }
 
-/* Repair instructions are prose: capped at the reading measure (S4). */
 .asb-gateway-guidance-item > p {
   margin: 0;
   max-width: var(--asb-measure-prose);
   font: var(--asb-text-body);
 }
+
 .asb-gateway-guidance-item > .asb-gateway-guidance-title { color: var(--asb-danger); font-weight: 600; }
 .asb-gateway-guidance-copy { color: var(--asb-text-muted); }
-
-.asb-gateway-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--asb-space-2);
-  color: var(--asb-text-muted);
-  font: var(--asb-text-body);
-}
-
-.asb-gateway-row > .asb-gateway-guidance-copy { flex: 1 1 20rem; }

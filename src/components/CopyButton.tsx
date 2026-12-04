@@ -4,9 +4,7 @@ import { Button } from "./Button";
 import { Tooltip } from "./Tooltip";
 import { CheckIcon, RestoreIcon } from "./icons";
 
-/** One visible clipboard result for code, device codes and generated answers.
- * `iconOnly` renders a fixed-footprint icon action; the accessible name then
- * comes from `label` / `copiedLabel` instead of visible text. */
+/** Shared clipboard feedback with optional context in the accessible name. */
 export function CopyButton({ content, iconOnly = false, label, copiedLabel }: {
   content: string;
   iconOnly?: boolean;
@@ -35,7 +33,7 @@ export function CopyButton({ content, iconOnly = false, label, copiedLabel }: {
   const text = t(copied ? "common.copied" : "common.copy");
   const actionLabel = (copied ? copiedLabel : label) ?? text;
   const button = <Button variant={iconOnly ? "icon" : "secondary"} disabled={status === "copying"}
-    onClick={() => void copy()} aria-label={iconOnly ? actionLabel : undefined}>
+    onClick={() => void copy()} aria-label={iconOnly || label || copiedLabel ? actionLabel : undefined}>
     {copied ? <CheckIcon /> : <RestoreIcon />}
     {!iconOnly && text}
   </Button>;

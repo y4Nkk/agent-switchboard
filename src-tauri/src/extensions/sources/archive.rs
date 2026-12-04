@@ -4,7 +4,7 @@ use std::io::Read;
 use asb_core::extensions::skill::ContentEntry;
 use asb_core::extensions::validate::{ContentEntryKind, MAX_CONTENT_FILE_BYTES};
 
-use super::github::{relative_to, validate_subpath};
+use super::github::{outside_selected_path, relative_to, validate_subpath};
 use super::transport::MAX_ARCHIVE_DOWNLOAD;
 use super::{SourceError, MAX_SOURCE_BYTES, MAX_SOURCE_ENTRIES};
 
@@ -23,6 +23,7 @@ impl ArchiveScan {
     fn inspect<R: Read>(
         &mut self,
         entry: &tar::Entry<'_, R>,
+        subpath: &str,
     ) -> Result<Option<String>, SourceError> {
         self.entries += 1;
         if self.entries > MAX_SOURCE_ENTRIES {
@@ -31,9 +32,6 @@ impl ArchiveScan {
             )));
         }
         let kind = entry.header().entry_type();
-        if !kind.is_file() && !kind.is_dir() {
-            return Err(SourceError::Rejected("压缩包包含链接或特殊条目".into()));
-        }
         let path_bytes = entry.path_bytes();
         let path = std::str::from_utf8(&path_bytes)
             .map_err(|_| SourceError::Rejected("压缩包路径不是有效 UTF-8".into()))?;
@@ -78,6 +76,12 @@ impl ArchiveScan {
         if kind.is_dir() && entry.size() != 0 {
             return Err(SourceError::Rejected(format!("{relative} 的目录内容无效")));
         }
+        if kind.is_symlink() && outside_selected_path(relative, subpath) {
+            return Ok(None);
+        }
+        if !kind.is_file() && !kind.is_dir() {
+            return Err(SourceError::Rejected("压缩包包含链接或特殊条目".into()));
+        }
         Ok(Some(relative.into()))
     }
 }
@@ -102,7 +106,7 @@ pub(super) fn extract_tar_gz_rooted(
             scan.entries += 1;
             continue;
         }
-        let Some(path) = scan.inspect(&entry)? else {
+        let Some(path) = scan.inspect(&entry, subpath)? else {
             continue;
         };
         let Some(relative) = relative_to(&path, subpath) else {
@@ -206,5 +210,36 @@ mod tests {
         assert_eq!(entries.len(), 1);
         assert_eq!(entries[0].relative_path, "SKILL.md");
         assert!(extract_tar_gz_rooted(&bytes, "", &"f".repeat(40)).is_err());
+    }
+
+    #[test]
+    fn scoped_archive_skips_only_symlinks_outside_the_selected_tree() {
+        let commit = "0123456789abcdef0123456789abcdef01234567";
+        for (link, allowed) in [
+            ("repo/CLAUDE.md", true),
+            ("repo/skills", false),
+            ("repo/skills/demo", false),
+            ("repo/skills/demo/REFERENCE.md", false),
+        ] {
+            let encoder = GzEncoder::new(Vec::new(), Compression::fast());
+            let mut archive = tar::Builder::new(encoder);
+            let mut header = tar::Header::new_ustar();
+            header.set_entry_type(tar::EntryType::Symlink);
+            header.set_size(0);
+            header.set_mode(0o777);
+            archive.append_link(&mut header, link, "AGENTS.md").unwrap();
+            let contents = b"Skill";
+            let mut header = tar::Header::new_ustar();
+            header.set_mode(0o644);
+            header.set_size(contents.len() as u64);
+            archive.append_data(&mut header, "repo/skills/demo/SKILL.md", &contents[..]).unwrap();
+            let bytes = archive.into_inner().unwrap().finish().unwrap();
+            assert!(extract_tar_gz_rooted(&bytes, "", commit).is_err());
+            match (allowed, extract_tar_gz_rooted(&bytes, "skills/demo", commit)) {
+                (true, Ok(entries)) => assert_eq!(entries[0].relative_path, "SKILL.md"),
+                (false, Err(_)) => {},
+                _ => panic!("unexpected acceptance for {link}"),
+            }
+        }
     }
 }

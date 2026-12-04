@@ -1,6 +1,7 @@
 # Agent Note: 供应商高级设置完整显示
 
 Status: implemented
+Archived: 2026-12-03
 
 ## Problem
 

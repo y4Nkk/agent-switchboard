@@ -1,23 +1,63 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type FunctionComponent, type ReactNode } from "react";
+import { AppDialogSuspension } from "../components/AppDialog";
 import { ScrollArea } from "../components/ScrollArea";
 import { PageErrorBoundary } from "../components/PageErrorBoundary";
 import { useI18n } from "../i18n";
-import { pageLabelKey, type Page } from "./navigation";
+import { PAGES, pageLabelKey, type Page } from "./navigation";
 import { PageRoot } from "./PageRoot";
 import type { SwitchboardModel } from "./useSwitchboardModel";
+import type { usePanelSlideTransition } from "./usePanelSlideTransition";
 
-const ProvidersWorkspace = lazy(() => import("./ProvidersWorkspace").then(({ ProvidersWorkspace }) => ({ default: ProvidersWorkspace })));
-const GatewayWorkspace = lazy(() => import("./GatewayWorkspace").then(({ GatewayWorkspace }) => ({ default: GatewayWorkspace })));
-const ClientConfigurationWorkspace = lazy(() => import("./ClientConfigurationWorkspace").then(({ ClientConfigurationWorkspace }) => ({ default: ClientConfigurationWorkspace })));
-const ExtensionsWorkspace = lazy(() => import("./ExtensionsWorkspace").then(({ ExtensionsWorkspace }) => ({ default: ExtensionsWorkspace })));
-const SessionManager = lazy(() => import("../components/SessionManager").then(({ SessionManager }) => ({ default: SessionManager })));
-const UsageWorkspace = lazy(() => import("./UsageWorkspace").then(({ UsageWorkspace }) => ({ default: UsageWorkspace })));
-const SettingsWorkspace = lazy(() => import("./SettingsWorkspace").then(({ SettingsWorkspace }) => ({ default: SettingsWorkspace })));
+function workspaceModule<Props extends object>(importModule: () => Promise<FunctionComponent<Props>>) {
+  let ready: FunctionComponent<Props> | null = null;
+  let pending: Promise<{ default: FunctionComponent<Props> }> | undefined;
+  const load = () => pending ??= importModule().then((component) => {
+    ready = component;
+    return { default: component };
+  });
+  const Lazy = lazy(load);
+  function Workspace(props: Props) {
+    // Keep the type used for the first mount stable when the lazy import resolves.
+    const [Loaded] = useState(() => ready);
+    return Loaded ? <Loaded {...props} /> : <Lazy {...props} />;
+  }
+  return { Workspace, preload: load, loaded: () => ready !== null };
+}
 
-export function AppWorkspace({ model }: { model: SwitchboardModel }) {
+const workspaceModules = {
+  providers: workspaceModule(() => import("./ProvidersWorkspace").then((module) => module.ProvidersWorkspace)),
+  gateway: workspaceModule(() => import("./GatewayWorkspace").then((module) => module.GatewayWorkspace)),
+  clientConfiguration: workspaceModule(() => import("./ClientConfigurationWorkspace").then((module) => module.ClientConfigurationWorkspace)),
+  extensions: workspaceModule(() => import("./ExtensionsWorkspace").then((module) => module.ExtensionsWorkspace)),
+  sessions: workspaceModule(() => import("../components/SessionManager").then((module) => module.SessionManager)),
+  usage: workspaceModule(() => import("./UsageWorkspace").then((module) => module.UsageWorkspace)),
+  settings: workspaceModule(() => import("./SettingsWorkspace").then((module) => module.SettingsWorkspace)),
+};
+
+export function prepareWorkspace(page: Page) {
+  const module = workspaceModules[page];
+  return module.loaded() ? null : module.preload();
+}
+
+function WorkspaceContent({ page, model, active }: { page: Page; model: SwitchboardModel; active: boolean }) {
+  switch (page) {
+    case "usage": return <workspaceModules.usage.Workspace active={active} section={model.usageSection}
+      onSectionChange={model.setUsageSection} probe={model.probe} />;
+    case "sessions": return <workspaceModules.sessions.Workspace active={active} />;
+    case "extensions": return <workspaceModules.extensions.Workspace model={model} active={active} />;
+    case "settings": return <workspaceModules.settings.Workspace model={model} active={active} />;
+    default: {
+      const { Workspace } = workspaceModules[page];
+      return <ConfigurationSurface ready={model.preparation.configurationReady}><Workspace model={model} active={active} /></ConfigurationSurface>;
+    }
+  }
+}
+
+export function AppWorkspace({ model, transition }: {
+  model: SwitchboardModel; transition: ReturnType<typeof usePanelSlideTransition<Page>>;
+}) {
   const { page } = model;
   const { t } = useI18n();
-  const pageName = t(pageLabelKey(page));
   const [opened, setOpened] = useState<ReadonlySet<Page>>(() => new Set());
   const { navigationReady } = model;
   useEffect(() => {
@@ -31,44 +71,25 @@ export function AppWorkspace({ model }: { model: SwitchboardModel }) {
     </ScrollArea>
   );
   return (
-    <ScrollArea as="main" className="asb-main" aria-label={pageName}>
-      <PageRoot page="providers" request={model.pageRoot}>{visited("providers") && <div hidden={page !== "providers"} className="asb-page-stack">
-        <WorkspaceBoundary active={page === "providers"}>
-          <ConfigurationSurface ready={model.preparation.configurationReady}><ProvidersWorkspace model={model} active={page === "providers"} /></ConfigurationSurface>
-        </WorkspaceBoundary>
-      </div>}</PageRoot>
-      <PageRoot page="gateway" request={model.pageRoot}>{visited("gateway") && <div hidden={page !== "gateway"} className="asb-page-stack">
-        <WorkspaceBoundary active={page === "gateway"}>
-          <ConfigurationSurface ready={model.preparation.configurationReady}><GatewayWorkspace model={model} active={page === "gateway"} /></ConfigurationSurface>
-        </WorkspaceBoundary>
-      </div>}</PageRoot>
-      <PageRoot page="clientConfiguration" request={model.pageRoot}>{visited("clientConfiguration") && <div hidden={page !== "clientConfiguration"} className="asb-page-stack">
-        <WorkspaceBoundary active={page === "clientConfiguration"}>
-          <ConfigurationSurface ready={model.preparation.configurationReady}><ClientConfigurationWorkspace model={model} active={page === "clientConfiguration"} /></ConfigurationSurface>
-        </WorkspaceBoundary>
-      </div>}</PageRoot>
-      <PageRoot page="extensions" request={model.pageRoot}>{visited("extensions") && <div hidden={page !== "extensions"} className="asb-page-stack">
-        <WorkspaceBoundary active={page === "extensions"}>
-          <ExtensionsWorkspace model={model} active={page === "extensions"} />
-        </WorkspaceBoundary>
-      </div>}</PageRoot>
-      <PageRoot page="sessions" request={model.pageRoot}>{visited("sessions") && <section className="asb-page-stack" hidden={page !== "sessions"} aria-label={t("shell.sessions.aria")}>
-        <WorkspaceBoundary active={page === "sessions"}>
-          <SessionManager active={page === "sessions"} />
-        </WorkspaceBoundary>
-      </section>}</PageRoot>
-      <PageRoot page="usage" request={model.pageRoot}>{visited("usage") && <div hidden={page !== "usage"} className="asb-page-stack">
-        <WorkspaceBoundary active={page === "usage"}>
-          <UsageWorkspace active={page === "usage"} section={model.usageSection} onSectionChange={model.setUsageSection}
-            probe={model.probe} />
-        </WorkspaceBoundary>
-      </div>}</PageRoot>
-      <PageRoot page="settings" request={model.pageRoot}>{visited("settings") && <div hidden={page !== "settings"} className="asb-page-stack">
-        <WorkspaceBoundary active={page === "settings"}>
-          <SettingsWorkspace model={model} active={page === "settings"} />
-        </WorkspaceBoundary>
-      </div>}</PageRoot>
-    </ScrollArea>
+    <div className="asb-slide-stage asb-workspace-slides" ref={transition.stageRef}>
+      {PAGES.map((target) => {
+        const leaving = transition.isLeaving(target);
+        const Stack = target === "sessions" ? "section" : "div";
+        return <PageRoot key={target} page={target} request={model.pageRoot}>
+          {(visited(target) || leaving) && <div className="asb-workspace-pane" {...transition.panelProps(target)}>
+            <ScrollArea as="main" className="asb-main" aria-label={t(pageLabelKey(target))}>
+              <Stack className="asb-page-stack" aria-label={target === "sessions" ? t("shell.sessions.aria") : undefined}>
+                <AppDialogSuspension suspended={leaving}>
+                  <WorkspaceBoundary active={page === target}>
+                    <WorkspaceContent page={target} model={model} active={page === target || leaving} />
+                  </WorkspaceBoundary>
+                </AppDialogSuspension>
+              </Stack>
+            </ScrollArea>
+          </div>}
+        </PageRoot>;
+      })}
+    </div>
   );
 }
 

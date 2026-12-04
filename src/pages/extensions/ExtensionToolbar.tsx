@@ -1,16 +1,19 @@
 import type { ReactNode } from "react";
+import { Wrench } from "lucide-react";
 import { EXTENSION_SECTIONS, type ExtensionSection } from "../../app/navigation";
 import { clientDeployState } from "../../app/extensions/deployment-state";
 import { useI18n, type TFunction } from "../../i18n";
 import { clientName } from "../../lib/client-name";
 import { Button } from "../../components/Button";
 import { ActionMenu, type ActionMenuItem } from "../../components/ActionMenu";
+import { ClientLogo } from "../../components/ClientLogo";
 import { SearchInput } from "../../components/SearchInput";
 import { Tabs } from "../../components/Tabs";
 import { WorkspaceHeader } from "../../components/WorkspaceHeader";
 import { McpKindIcon, PlusIcon, SkillKindIcon, UpdateIcon } from "../../components/icons";
 import { MANAGEMENT_CLIENTS } from "../../components/extensions/client-presentation";
 import type { ExtensionWorkspace } from "./useExtensionWorkspace";
+import { extensionPanelId } from "./useExtensionView";
 
 const KIND_ICONS = { skill: SkillKindIcon, mcp: McpKindIcon } as const;
 
@@ -28,7 +31,7 @@ function extensionTabs(workspace: ExtensionWorkspace, t: TFunction) {
           </span>
         </>
       ),
-      controls: `ext-workspace-${tab.value}-panel`,
+      controls: extensionPanelId(tab.value, workspace.nav.view),
     };
   });
 }
@@ -64,6 +67,7 @@ function ExtensionMoreMenu({ workspace }: { workspace: ExtensionWorkspace }) {
     return {
       id: `bulk-${client}`,
       label: t(nav.search.trim() ? "extensions.toolbar.bulkFiltered" : "extensions.toolbar.bulkAction", { action, count: state.enabled }),
+      icon: <ClientLogo app={client} />,
       disabled: writeBlocked || state.applicable === 0,
       onAction: () => void workspace.toggleAll(client),
     };
@@ -114,6 +118,11 @@ function ExtensionLibraryActions({ workspace }: { workspace: ExtensionWorkspace 
   const allCurrent = onlineIds.length > 0 && onlineIds.every((id) => reports.get(id)?.status === "current");
   return (
     <>
+      <Button variant="secondary" disabled={workspace.busy || !workspace.ext.workspace}
+        onClick={() => nav.setDialog({ type: "maintenance" })}>
+        <Wrench size={16} />
+        {t("extensions.maintenance.button")}
+      </Button>
       {onlineIds.length > 0 && (
         <Button variant="secondary" disabled={writeBlocked}
           onClick={() => void (skills ? updates.check(onlineIds) : registryUpdates.check(onlineIds))}>

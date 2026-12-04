@@ -1,3 +1,5 @@
+import type { Ref } from "react";
+
 interface Props {
   checked: boolean;
   /** Emits the next state; consumers own what it means for their data. */
@@ -5,6 +7,7 @@ interface Props {
   /** Accessible name of the control; the row owns the visible label text. */
   label: string;
   disabled?: boolean;
+  inputRef?: Ref<HTMLInputElement>;
 }
 
 /**
@@ -16,10 +19,11 @@ interface Props {
  * ported Frosted Relay primary-button gradient; all visual values come from
  * styles/tokens.css and the .asb-switch-* rules in base.css.
  */
-export function Switch({ checked, disabled = false, label, onChange }: Props) {
+export function Switch({ checked, disabled = false, label, onChange, inputRef }: Props) {
   return (
     <label className="asb-switch" data-disabled={disabled ? "true" : undefined}>
       <input
+        ref={inputRef}
         className="asb-switch-input"
         type="checkbox"
         role="switch"

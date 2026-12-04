@@ -1,7 +1,6 @@
 import { useId, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type { AppKind } from "../../api/shared";
-import { useWorkspaceVisibility } from "../../hooks/use-workspace-visibility";
 import { useI18n } from "../../i18n";
 import { useMessageState } from "../../i18n/use-message-state";
 import { Button } from "../Button";
@@ -11,7 +10,7 @@ import { SoftwareArt } from "./SoftwareArt";
 import { SoftwareCard } from "./SoftwareCard";
 import { UpdateReview } from "./UpdateReview";
 import { UpdateTask } from "./UpdateTask";
-import { useClientSoftware } from "./useClientSoftware";
+import type { useClientSoftware } from "./useClientSoftware";
 
 /** Reserves the featured card's footprint until the scan returns. */
 function SoftwareSkeleton() {
@@ -28,11 +27,11 @@ function SoftwareSkeleton() {
   </div>;
 }
 
-export function ClientSoftwarePanel({ client, active }: { client: AppKind; active: boolean }) {
+export function ClientSoftwarePanel({ client, active, software }: {
+  client: AppKind; active: boolean; software: ReturnType<typeof useClientSoftware>;
+}) {
   const { t } = useI18n();
   const othersId = useId();
-  const { visible } = useWorkspaceVisibility(active);
-  const software = useClientSoftware(visible);
   const [issues, setIssues] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [linkError, setLinkError] = useMessageState();

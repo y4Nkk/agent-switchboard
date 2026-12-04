@@ -17,6 +17,7 @@ import { CodexResetHubPanel } from "./CodexResetHubPanel";
 import { type CodexResetSource, useCodexResetSignal } from "./quota-reads";
 import { Table } from "./Table";
 import { Tabs } from "./Tabs";
+import { usePanelSlideTransition } from "../app/usePanelSlideTransition";
 import { Tooltip } from "./Tooltip";
 
 const DAY_MS = 86_400_000;
@@ -226,24 +227,29 @@ function RunwayResetBody({ read }: { read: RunwayRead }) {
   </>;
 }
 
-export function CodexResetPanel({ read }: { read: ReturnType<typeof useCodexResetSignal> }) {
+const RESET_SOURCES = ["runway", "hub"] as const;
+
+export function CodexResetPanel({ read, active }: { read: ReturnType<typeof useCodexResetSignal>; active: boolean }) {
   const { t } = useI18n();
   const id = useId();
   const [source, setSource] = useState<CodexResetSource>("runway");
+  const transition = usePanelSlideTransition({ value: source, order: RESET_SOURCES, active, onChange: setSource, resize: true });
   return <section className="asb-usage-surface asb-codex-reset" aria-labelledby={`${id}-heading`}>
     <ModuleHeader id={`${id}-heading`} title={t("codex.reset.title")} primary={
-      <Tabs value={source} onChange={setSource} scope={id} label={t("codex.reset.sourcesAria")}
+      <Tabs value={source} onChange={transition.select} scope={id} label={t("codex.reset.sourcesAria")}
         tabs={[
           { value: "runway", label: t("codex.reset.sourceRunway"), controls: `${id}-runway-panel` },
           { value: "hub", label: t("codex.reset.sourceHub"), controls: `${id}-hub-panel` },
         ]} />
     } primaryActions={<Button variant="secondary" size="compact" aria-busy={read.loading}
       disabled={read.loading} onClick={read.readStatus}>{t(read.loading ? "usage.quota.reading" : "usage.quota.refreshReset")}</Button>} />
-    <div role="tabpanel" id={`${id}-runway-panel`} aria-labelledby={`${id}-runway-tab`} hidden={source !== "runway"}>
-      {source === "runway" && <RunwayResetBody read={read.runway} />}
-    </div>
-    <div role="tabpanel" id={`${id}-hub-panel`} aria-labelledby={`${id}-hub-tab`} hidden={source !== "hub"}>
-      {source === "hub" && <CodexResetHubPanel read={read.hub} />}
+    <div className="asb-slide-stage asb-slide-stage-bounded" ref={transition.stageRef}>
+      <div role="tabpanel" id={`${id}-runway-panel`} aria-labelledby={`${id}-runway-tab`} {...transition.panelProps("runway")}>
+        {(source === "runway" || transition.isLeaving("runway")) && <RunwayResetBody read={read.runway} />}
+      </div>
+      <div role="tabpanel" id={`${id}-hub-panel`} aria-labelledby={`${id}-hub-tab`} {...transition.panelProps("hub")}>
+        {(source === "hub" || transition.isLeaving("hub")) && <CodexResetHubPanel read={read.hub} />}
+      </div>
     </div>
   </section>;
 }

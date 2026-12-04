@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { ExtensionListItem, SkillDependency, SkillEditorView, SkillVersion } from "../../api/client";
+import { usePanelSlideTransition } from "../../app/usePanelSlideTransition";
 import { useI18n } from "../../i18n";
 import { Button } from "../Button";
 import { SettingsGroup, SettingsLayout } from "../SettingsLayout";
@@ -27,12 +28,13 @@ export interface SkillWorkbenchProps extends SkillWorkbenchHandlers {
   busy: boolean;
 }
 
-type Section = "files" | "versions" | "dependencies";
+const WORKBENCH_SECTIONS = ["files", "versions", "dependencies"] as const;
 
 /** Files and dependencies keep separate drafts; saving one never replaces the other. */
 export function SkillWorkbench(props: SkillWorkbenchProps) {
   const { t } = useI18n();
-  const [section, setSection] = useState<Section>("files");
+  const [section, setSection] = useState<typeof WORKBENCH_SECTIONS[number]>("files");
+  const transition = usePanelSlideTransition({ value: section, order: WORKBENCH_SECTIONS, active: true, onChange: setSection });
   const [working, setWorking] = useState(false);
   const running = useRef(false);
   const files = useSkillFiles(props);
@@ -58,9 +60,9 @@ export function SkillWorkbench(props: SkillWorkbenchProps) {
   }));
   return <WorkspaceSubpage layout="fixed-actions" title={t("extensions.workbench.title", { name: props.item.name })}
     backLabel={t("extensions.backToLibrary")} busy={busy} onBack={() => leave.request(props.onClose)}
-    primary={<Tabs value={section} onChange={setSection} scope="skill-workbench"
+    primary={<Tabs value={section} onChange={transition.select} scope="skill-workbench"
       label={t("extensions.workbench.aria", { name: props.item.name })}
-      tabs={(["files", "versions", "dependencies"] as const).map((value) => ({ value,
+      tabs={WORKBENCH_SECTIONS.map((value) => ({ value,
         label: t(`extensions.workbench.${value}`), controls: `skill-workbench-${value}-panel` }))} />}
     footer={<><Button variant="secondary" disabled={busy} onClick={() => leave.request(props.onClose)}>{t("confirm.cancel")}</Button>
       {section === "files" && files.document?.view.editable && <Button variant="primary"
@@ -70,20 +72,24 @@ export function SkillWorkbench(props: SkillWorkbenchProps) {
     <SettingsLayout>
       {files.document?.stale && <div className="asb-banner" role="alert">{t("extensions.workbench.sourceChanged")}
         <Button variant="secondary" disabled={busy} onClick={() => leave.request(() => void perform(files.reload))}>{t("extensions.library.reload")}</Button></div>}
-      <div role="tabpanel" id="skill-workbench-files-panel" aria-labelledby="skill-workbench-files-tab" hidden={section !== "files"}>
-        {!files.document ? files.loading ? <ExtensionLoading /> : <div className="asb-banner" role="alert">
-          {t("extensions.workbench.loadFailed")}<Button variant="secondary" disabled={busy}
-            onClick={() => void perform(files.reload)}>{t("extensions.library.reload")}</Button></div> : !files.document.view.editable ? (
-          <SettingsGroup title={t("extensions.workbench.files")} description={t("extensions.workbench.forkNote")} actions={
-            <Button variant="primary" disabled={busy}
-              onClick={() => leave.request(() => props.onFork(props.item.id))}>{t("extensions.workbench.fork")}</Button>
-          } />
-        ) : <SkillFiles files={files} busy={busy || files.document.stale} />}
+      <div className="asb-slide-stage" ref={transition.stageRef}>
+        <div role="tabpanel" id="skill-workbench-files-panel" aria-labelledby="skill-workbench-files-tab" {...transition.panelProps("files")}>
+          {!files.document ? files.loading ? <ExtensionLoading /> : <div className="asb-banner" role="alert">
+            {t("extensions.workbench.loadFailed")}<Button variant="secondary" disabled={busy}
+              onClick={() => void perform(files.reload)}>{t("extensions.library.reload")}</Button></div> : !files.document.view.editable ? (
+            <SettingsGroup title={t("extensions.workbench.files")} description={t("extensions.workbench.forkNote")} actions={
+              <Button variant="primary" disabled={busy}
+                onClick={() => leave.request(() => props.onFork(props.item.id))}>{t("extensions.workbench.fork")}</Button>
+            } />
+          ) : <SkillFiles files={files} busy={busy || files.document.stale} />}
+        </div>
+        <div role="tabpanel" id="skill-workbench-versions-panel" aria-labelledby="skill-workbench-versions-tab" {...transition.panelProps("versions")}>
+          <SkillVersions id={props.item.id} revision={props.item.revision} busy={busy} onLoad={props.onLoadVersions} onRestore={restore} />
+        </div>
+        <div role="tabpanel" id="skill-workbench-dependencies-panel" aria-labelledby="skill-workbench-dependencies-tab" {...transition.panelProps("dependencies")}>
+          <SkillDependencies deps={deps} options={props.mcpOptions} busy={busy} onReload={() => leave.request(() => deps.reset())} />
+        </div>
       </div>
-      <div role="tabpanel" id="skill-workbench-versions-panel" aria-labelledby="skill-workbench-versions-tab" hidden={section !== "versions"}>
-        <SkillVersions id={props.item.id} revision={props.item.revision} busy={busy} onLoad={props.onLoadVersions} onRestore={restore} /></div>
-      <div role="tabpanel" id="skill-workbench-dependencies-panel" aria-labelledby="skill-workbench-dependencies-tab" hidden={section !== "dependencies"}>
-        <SkillDependencies deps={deps} options={props.mcpOptions} busy={busy} onReload={() => leave.request(() => deps.reset())} /></div>
     </SettingsLayout>
     {leave.confirmation}
   </WorkspaceSubpage>;

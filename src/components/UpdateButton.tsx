@@ -1,12 +1,30 @@
+import type { ReactElement } from "react";
 import { useI18n, type TFunction } from "../i18n";
 import { errorDiagnosticText, errorText } from "../i18n/errors";
 import { formatUpdateBytes, UPDATE_DOWNLOAD_LABELS } from "../app/update-download-state";
 import { applicationUpdateView, UPDATE_PHASE_LABELS, type ApplicationUpdateControl, type ApplicationUpdateSnapshot } from "../app/update-state";
-import { CheckIcon, CloseIcon, ReloadIcon, SettingsIcon, UpdateFailureIcon, UpdateIcon, UpdateSpinnerIcon } from "./icons";
+import {
+  CheckIcon, CloseIcon, ReloadIcon, SettingsIcon, UpdateAvailableIcon, UpdateCurrentIcon,
+  UpdateFailureIcon, UpdateIcon, UpdateSpinnerIcon,
+} from "./icons";
 import { Button } from "./Button";
 import { Tooltip } from "./Tooltip";
 
 type View = ReturnType<typeof applicationUpdateView>;
+
+const PHASE_MARKS: Partial<Record<View["phase"], ReactElement>> = {
+  current: <UpdateCurrentIcon size={24} weight="regular" />,
+  available: <UpdateAvailableIcon size={24} weight="regular" />,
+  verifying: <CheckIcon />,
+  installed: <CheckIcon />,
+  installing: <SettingsIcon />,
+  restarting: <ReloadIcon />,
+  cancelled: <CloseIcon />,
+  cancelling: <CloseIcon />,
+  failed: <UpdateFailureIcon />,
+  checkFailed: <UpdateFailureIcon />,
+  channelFailed: <UpdateFailureIcon />,
+};
 
 function sidebarText(state: ApplicationUpdateSnapshot, view: View, t: TFunction, language: string) {
   const { download, phase } = view;
@@ -39,10 +57,7 @@ function UpdateGlyph({ view, taskId }: { view: View; taskId: string | undefined 
   const { phase, busy, download } = view;
   const checking = phase === "checking" || phase === "initializing";
   const ring = (busy && !checking) || phase === "installed";
-  const mark = phase === "verifying" || phase === "installed" || phase === "current" ? <CheckIcon />
-    : phase === "installing" ? <SettingsIcon /> : phase === "restarting" ? <ReloadIcon />
-      : phase === "cancelled" || phase === "cancelling" ? <CloseIcon />
-        : phase === "failed" || phase === "checkFailed" || phase === "channelFailed" || download.stale ? <UpdateFailureIcon /> : <UpdateIcon />;
+  const mark = PHASE_MARKS[phase] ?? (download.stale ? <UpdateFailureIcon /> : <UpdateIcon />);
   const progress = phase === "installed" ? 100 : download.percent;
   return <span className="asb-updatebtn-glyph" aria-hidden="true">
     {ring ? <>

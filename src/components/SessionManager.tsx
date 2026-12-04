@@ -15,7 +15,11 @@ import { SessionRangeDialog } from "./session/SessionRangeDialog";
 import { SessionSourcesDialog } from "./session/SessionSourcesDialog";
 import { CodexSessionProviderTransfer } from "./session/CodexSessionProviderTransfer";
 import { useOnReturnToRoot } from "../app/PageRoot";
+import { usePanelSlideTransition } from "../app/usePanelSlideTransition";
 import { useSessionWorkspace } from "./session/use-session-workspace";
+
+const SESSION_VIEWS = ["history", "archived", "bookmarks"] as const;
+const SESSION_LABELS = { history: "sessions.list.heading", archived: "sessions.archive.title", bookmarks: "sessions.bookmarks.title" } as const;
 
 export function SessionManager({ active }: { active: boolean }) {
   const { t } = useI18n();
@@ -23,13 +27,15 @@ export function SessionManager({ active }: { active: boolean }) {
     bookmarkQuery, setBookmarkQuery, bookmarkFilter, setBookmarkFilter,
     search, detail, bookmarks, selection, deletion, organization, busy, open, refresh, changeHistoryFilter, rangeChanged } = useSessionWorkspace(active);
   useOnReturnToRoot(active && (detail.selected !== null || batchOpen), clearSelection, busy);
+  const bookmarkPane = <SessionBookmarksPane bookmarks={bookmarks} onOpen={open} />;
+  const body = history
+    ? <SessionHistory search={search} detail={detail} bookmarks={bookmarks} organization={organization} deletion={deletion} onOpen={open} />
+    : bookmarkPane;
+  const transition = usePanelSlideTransition({ value: view, order: SESSION_VIEWS, active, onChange: changeView, capture: () => body });
   return <OverlayMotionContext.Provider value><div className="asb-sessions">
     <WorkspaceHeader title={t("nav.page.sessions")} primary={
-      <Tabs value={view} onChange={changeView} scope="sessions" label={t("sessions.views")} tabs={[
-        { value: "history", label: t("sessions.list.heading"), controls: "sessions-history-panel", disabled: busy },
-        { value: "archived", label: t("sessions.archive.title"), controls: "sessions-history-panel", disabled: busy },
-        { value: "bookmarks", label: t("sessions.bookmarks.title"), controls: "sessions-bookmarks-panel", disabled: busy },
-      ]} />
+      <Tabs value={view} onChange={transition.select} scope="sessions" label={t("sessions.views")}
+        tabs={SESSION_VIEWS.map((value) => ({ value, label: t(SESSION_LABELS[value]), controls: `sessions-${value}-panel`, disabled: busy }))} />
     } primaryActions={<SessionPageActions filter={history ? search.filter : bookmarkFilter}
       history={history} onAction={openAction}
       onFilterChange={history ? changeHistoryFilter : setBookmarkFilter}
@@ -59,13 +65,11 @@ export function SessionManager({ active }: { active: boolean }) {
     {batchOpen && <SessionBatchDialog search={search} selection={selection} deletion={deletion} organization={organization}
       onClose={closeAction} />}
     {history && !batchOpen && (active || deletion.busy) && <SessionDeletionConfirm state={deletion} disabled={organization.busy} />}
-    <div className="asb-session-panel" id="sessions-history-panel" role="tabpanel" data-view={view}
-      aria-labelledby={view === "archived" ? "sessions-archived-tab" : "sessions-history-tab"} hidden={!history}>
-      <SessionHistory search={search} detail={detail} bookmarks={bookmarks} organization={organization}
-        deletion={deletion} onOpen={open} />
-    </div>
-    <div className="asb-session-panel" id="sessions-bookmarks-panel" role="tabpanel" aria-labelledby="sessions-bookmarks-tab" hidden={view !== "bookmarks"}>
-      <SessionBookmarksPane bookmarks={bookmarks} onOpen={open} />
+    <div className="asb-slide-stage asb-slide-stage-bounded asb-session-panels" ref={transition.stageRef}>
+      {SESSION_VIEWS.map((panel) => <div key={panel} className="asb-session-panel" id={`sessions-${panel}-panel`}
+        role="tabpanel" aria-labelledby={`sessions-${panel}-tab`} {...transition.panelProps(panel)}>
+        {view === panel ? body : transition.snapshotFor(panel) ?? (panel === "bookmarks" ? bookmarkPane : null)}
+      </div>)}
     </div>
   </div></OverlayMotionContext.Provider>;
 }

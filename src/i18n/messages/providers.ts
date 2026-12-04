@@ -20,8 +20,8 @@ export const messages = {
   // Workspace frame and list.
   "providers.workspace.aria": ["供应商工作区", "Providers workspace"],
   "providers.workspace.clientPicker": ["供应商客户端", "Provider client"],
-  "providers.workspace.importExport": ["导入 / 导出", "Import / Export"],
-  "providers.workspace.newProvider": ["新建供应商", "New provider"],
+  "providers.workspace.importExport": ["导入导出", "Import & export"],
+  "providers.workspace.newProvider": ["新建{client}供应商", "New {client} provider"],
   "providers.list.aria": ["供应商列表", "Provider list"],
   "providers.list.empty": ["尚无供应商", "No providers yet"],
 
@@ -53,6 +53,7 @@ export const messages = {
   "providers.route.notes.unlinked": ["当前使用本机配置，尚未关联已保存档案", "Using local configuration without an associated saved profile"],
   "providers.route.notes.recoveryBlocked": ["配置写入等待恢复：{detail}", "Configuration writes await recovery: {detail}"],
   "providers.route.notes.settingsError": ["客户端设置无效：{detail}", "Invalid client settings: {detail}"],
+  "providers.route.markRead": ["已读", "Mark as read"],
   "providers.route.lock.stale": ["发现遗留写入锁，可在诊断中清理", "A stale write lock was found; clear it in Diagnostics"],
   "providers.route.lock.held": ["写入锁由{name}持有", "The write lock is held by {name}"],
   "providers.route.lock.process": ["进程 {pid}", "process {pid}"],
@@ -202,8 +203,8 @@ export const messages = {
   "providers.editor.section.identity": ["基本资料", "Profile"],
   "providers.editor.section.connection": ["连接配置", "Connection"],
   "providers.editor.section.connectionTest": ["连接测试", "Connection test"],
-  "providers.editor.section.advanced": ["高级设置", "Advanced"],
   "providers.editor.section.model": ["模型", "Model"],
+  "providers.editor.title.new": ["新建供应商", "New provider"],
   "providers.editor.title.edit": ["编辑供应商", "Edit provider"],
   "providers.editor.backToEditor": ["返回编辑", "Back to editor"],
   "providers.editor.backToProviders": ["返回供应商", "Back to providers"],
@@ -228,7 +229,6 @@ export const messages = {
   "providers.editor.modelsUrl": ["模型列表 URL", "Model list URL"],
   "providers.editor.modelsUrlRequired": ["完整请求 URL 必填", "Required with a full request URL"],
   "providers.editor.modelsUrlNote": ["仅用于“获取模型”。完整请求 URL 必须填写；不会改变实际请求地址。", "Used only by \"Fetch models\". The full request URL must be filled in; it does not change the actual request address."],
-  "providers.editor.resolvingEndpoint": ["正在解析请求地址…", "Resolving the request URL…"],
   "providers.editor.apiKey": ["API 密钥", "API key"],
   "providers.editor.hideKey": ["隐藏密钥", "Hide key"],
   "providers.editor.showKey": ["查看密钥", "Show key"],
@@ -236,9 +236,6 @@ export const messages = {
   "providers.editor.route.direct": ["与 {client} 原生协议一致，切换后客户端直连所填服务地址。", "Matches {client}'s native protocol; after switching, the client connects directly to the entered service address."],
 
   // Editor: connection test section.
-  "providers.editor.test.collapse": ["收起测试", "Collapse tests"],
-  "providers.editor.test.open": ["测试供应商", "Test provider"],
-  "providers.editor.test.needFields": ["请先完成连接字段", "Complete the connection fields first"],
 
   // Editor: main model and model catalog.
   "providers.editor.mainModel": ["主模型", "Main model"],
@@ -248,14 +245,12 @@ export const messages = {
   "providers.editor.userConfigModel": ["当前用户级配置模型：{model}", "Current user-level configuration model: {model}"],
 
   // Editor: Responses capabilities.
-  "providers.editor.responses.title": ["Responses 能力", "Responses capabilities"],
-  "providers.editor.responses.missingNote": ["此 Responses 档案缺少能力配置，请重新选择 API 格式后保存。", "This Responses profile is missing its capabilities configuration; pick the API format again and save."],
+  "providers.editor.responses.missingNote": ["此 Responses 档案缺少请求模式。请重新选择 API 格式后保存。", "This Responses profile is missing a request mode. Pick the API format again and save."],
   "providers.editor.responses.requestMode": ["请求模式", "Request mode"],
   "providers.editor.responses.standard": ["标准请求", "Standard requests"],
   "providers.editor.responses.minimal": ["最小请求", "Minimal requests"],
-  "providers.editor.responses.minimalNote": ["经本机网关移除可选扩展字段并还原 previous_response_id 上下文，不发送 store；引用失效时明确报错。", "The local gateway strips optional extension fields and restores previous_response_id context, sending no store field; stale references fail with a clear error."],
+  "providers.editor.responses.minimalNote": ["通过本机网关发送精简请求。", "Sends a reduced request through the local gateway."],
   "providers.editor.responses.standardNote": ["保留客户端发送的全部 Responses 字段。", "Keeps every Responses field the client sends."],
-  "providers.editor.responses.transportNote": ["第三方统一使用 HTTP/SSE；Codex 与本机网关之间可使用 WebSocket，无需供应商开关。", "Third parties always use HTTP/SSE; WebSocket may be used between Codex and the local gateway without any provider-side switch."],
 
   // Editor: runtime parameters page.
   "providers.parameters.aria": ["供应商运行参数", "Provider runtime parameters"],

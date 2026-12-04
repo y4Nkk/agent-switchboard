@@ -5,7 +5,9 @@ import { ProviderEditor } from "../src/components/ProviderEditor";
 import { CodexProviderEditor } from "../src/components/codex-provider-editor/CodexProviderEditor";
 import { ProviderList } from "../src/components/ProviderList";
 import { CodexProviderRow } from "../src/components/CodexProviderRows";
+import { DualRelay } from "../src/components/DualRelay";
 import { ProviderWorkspaceShell, SortableProviderRows } from "../src/components/ProviderWorkspaceShell";
+import { useRouteCardNotices } from "../src/components/useRouteCardNotices";
 import { ProviderConversionPicker } from "../src/components/provider-editor/ProviderConversionPicker";
 import { ProviderConversionBatchView } from "../src/components/provider-editor/ProviderConversionBatchView";
 import { applyLanguagePreference } from "../src/i18n";
@@ -159,8 +161,9 @@ function ConversionEditor({ providers, busy }: { providers: ReturnType<typeof us
 
 function SourceRows({ providers, busy, app }: { providers: ReturnType<typeof useProviders>; busy: boolean; app: AppKind }) {
   const noop = () => {};
+  const { cards, markRead } = useRouteCardNotices(null, {});
   return <ProviderWorkspaceShell ariaLabel="Saved sources" app={app} leaving={false} routeContentRef={noop}
-    busy={busy} statuses={null} profiles={[]} locks={{}} onSelectApp={providers.selectApp}
+    busy={busy} overview={<DualRelay cards={cards} profiles={[]} markRead={markRead} />} onSelectApp={providers.selectApp}
     onImport={noop} onNew={providers.newEditor} onConvert={providers.openConversion}>
     {app === "codex" ? <SortableProviderRows ids={[codex.profile.id, codexSecond.profile.id]}>
       {[codex, codexSecond].map((record) => <CodexProviderRow key={record.profile.id} record={record} active={false} confirmationOpen={false}

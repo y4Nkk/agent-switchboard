@@ -7,6 +7,7 @@ import { ExportIcon, TrashIcon, UpdateIcon } from "../icons";
 import { SettingsGroup, SettingsLayout, SettingsRow } from "../SettingsLayout";
 import { Table } from "../Table";
 import { Tabs } from "../Tabs";
+import { usePanelSlideTransition } from "../../app/usePanelSlideTransition";
 import { Time } from "../Time";
 import { CapabilityPanel } from "./CapabilityPanel";
 import { ExtensionDeployment } from "./ExtensionBindings";
@@ -142,11 +143,17 @@ function ExtensionMaintenance(props: ExtensionManagementProps) {
   </>;
 }
 
+const MANAGEMENT_SECTIONS = ["deployment", "diagnostics", "management"] as const;
+
 export function ExtensionManagement(props: ExtensionManagementProps & { operationBusy: boolean; onClose: () => void }) {
   const { t } = useI18n();
   const scope = useId();
   const viewport = useRef<HTMLDivElement>(null);
-  const [section, setSection] = useState<"deployment" | "diagnostics" | "management">("deployment");
+  const [section, setSection] = useState<typeof MANAGEMENT_SECTIONS[number]>("deployment");
+  const transition = usePanelSlideTransition({ value: section, order: MANAGEMENT_SECTIONS, active: true, onChange: (next) => {
+    setSection(next);
+    viewport.current?.scrollTo({ top: 0, behavior: "instant" });
+  } });
   const sections = [
     { value: "deployment", label: t("extensions.management.deployTab"), content: <ExtensionDeployment {...props} /> },
     { value: "diagnostics", label: t("extensions.management.diagnosticsTab"), content: <ExtensionDiagnostics {...props} /> },
@@ -157,18 +164,16 @@ export function ExtensionManagement(props: ExtensionManagementProps & { operatio
       onClose={props.onClose} wide bodyViewportRef={viewport} navigation={
         <Tabs value={section} scope={scope} label={t("extensions.management.aria", { name: props.item.name })}
           tabs={sections.map(({ value, label }) => ({ value, label, controls: `${scope}-${value}-panel` }))}
-          onChange={(next) => {
-            if (next === section) return;
-            setSection(next);
-            if (viewport.current) viewport.current.scrollTop = 0;
-          }} />
+          onChange={transition.select} />
       }>
-      {sections.map(({ value, content }) => (
-        <div key={value} id={`${scope}-${value}-panel`} role="tabpanel" aria-labelledby={`${scope}-${value}-tab`}
-          hidden={section !== value} tabIndex={section === value ? 0 : undefined}>
-          <SettingsLayout className="asb-ext-management">{content}</SettingsLayout>
-        </div>
-      ))}
+      <div className="asb-slide-stage" ref={transition.stageRef}>
+        {sections.map(({ value, content }) => (
+          <div key={value} id={`${scope}-${value}-panel`} role="tabpanel" aria-labelledby={`${scope}-${value}-tab`}
+            {...transition.panelProps(value)} tabIndex={section === value ? 0 : undefined}>
+            <SettingsLayout className="asb-ext-management">{content}</SettingsLayout>
+          </div>
+        ))}
+      </div>
     </AppDialog>
   );
 }

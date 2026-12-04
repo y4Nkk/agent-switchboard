@@ -265,7 +265,7 @@
 
 /* Warn lines live inside the source tabpanels since the reset panel gained
    its source switcher. */
-.asb-codex-reset > [role="tabpanel"] { display: grid; gap: var(--asb-space-3); min-width: 0; }
+.asb-codex-reset > .asb-slide-stage > [role="tabpanel"] { display: grid; gap: var(--asb-space-3); min-width: 0; }
 
 .asb-codex-reset [role="tabpanel"] > .asb-warn-text {
   margin: 0;

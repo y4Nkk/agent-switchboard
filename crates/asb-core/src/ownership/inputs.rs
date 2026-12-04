@@ -1,4 +1,4 @@
-use super::spec::{SettingControl, SettingOwner};
+use super::spec::{IntegerBounds, IntegerMaximum, SettingControl, SettingOwner};
 use crate::contracts::{AppKind, MAX_EXACT_CONFIG_INTEGER};
 use crate::claude_common::model_preferences::{COMPACT_WINDOW_MIN, COMPACT_WINDOW_MAX};
 
@@ -25,7 +25,9 @@ pub(super) const INPUTS: &[InputSpec] = &[
     InputSpec {
         app: AppKind::Codex, key: "model_post_turn_compact_threshold_percent", owner: SettingOwner::Provider,
         label: "ownership.label.postTurnCompact", group: "ownership.group.modelBehavior",
-        control: SettingControl::Integer { min: 0, max: 100 },
+        control: SettingControl::Integer(IntegerBounds {
+            min: 0, max: IntegerMaximum::Percentage(100),
+        }),
     },
     InputSpec {
         app: AppKind::Claude, key: "permissions.allow", owner: SettingOwner::Client,
@@ -85,7 +87,9 @@ pub(super) const INPUTS: &[InputSpec] = &[
     InputSpec {
         app: AppKind::Claude, key: "cleanupPeriodDays", owner: SettingOwner::Client,
         label: "ownership.label.cleanupPeriodDays", group: "ownership.group.filesAndGit",
-        control: SettingControl::Integer { min: 1, max: MAX_EXACT_CONFIG_INTEGER as u64 },
+        control: SettingControl::Integer(IntegerBounds {
+            min: 1, max: IntegerMaximum::Technical(MAX_EXACT_CONFIG_INTEGER as u64),
+        }),
     },
     InputSpec {
         app: AppKind::Claude, key: "plansDirectory", owner: SettingOwner::Client,
@@ -124,7 +128,9 @@ pub(super) const INPUTS: &[InputSpec] = &[
         owner: SettingOwner::Provider,
         label: "ownership.label.autoCompactTokenLimit",
         group: "ownership.group.modelBehavior",
-        control: SettingControl::Integer { min: 1, max: MAX_EXACT_CONFIG_INTEGER as u64 },
+        control: SettingControl::Integer(IntegerBounds {
+            min: 1, max: IntegerMaximum::Technical(MAX_EXACT_CONFIG_INTEGER as u64),
+        }),
     },
     InputSpec {
         app: AppKind::Claude,
@@ -148,7 +154,9 @@ pub(super) const INPUTS: &[InputSpec] = &[
         owner: SettingOwner::Provider,
         label: "ownership.label.autoCompactWindow",
         group: "ownership.group.modelBehavior",
-        control: SettingControl::Integer { min: COMPACT_WINDOW_MIN, max: COMPACT_WINDOW_MAX },
+        control: SettingControl::Integer(IntegerBounds {
+            min: COMPACT_WINDOW_MIN, max: IntegerMaximum::Tokens(COMPACT_WINDOW_MAX),
+        }),
     },
     InputSpec {
         app: AppKind::Claude,
@@ -156,7 +164,9 @@ pub(super) const INPUTS: &[InputSpec] = &[
         owner: SettingOwner::Provider,
         label: "ownership.label.apiTimeoutMs",
         group: "ownership.group.modelBehavior",
-        control: SettingControl::StringInteger { min: 1, max: 2_147_483_647 },
+        control: SettingControl::StringInteger(IntegerBounds {
+            min: 1, max: IntegerMaximum::Technical(2_147_483_647),
+        }),
     },
     InputSpec {
         app: AppKind::Claude,
@@ -164,6 +174,8 @@ pub(super) const INPUTS: &[InputSpec] = &[
         owner: SettingOwner::Provider,
         label: "ownership.label.maxOutputTokens",
         group: "ownership.group.modelBehavior",
-        control: SettingControl::StringInteger { min: 1, max: MAX_EXACT_CONFIG_INTEGER as u64 },
+        control: SettingControl::StringInteger(IntegerBounds {
+            min: 1, max: IntegerMaximum::Technical(MAX_EXACT_CONFIG_INTEGER as u64),
+        }),
     },
 ];

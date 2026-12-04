@@ -46,8 +46,7 @@ pub(crate) struct ProbeQuestion {
     pub(crate) prompt: &'static str,
     pub(super) expected_answer: &'static str,
     pub(crate) grading: ProbeGrading,
-    /// A hand-made reference rendering shown in the UI; never used for
-    /// grading — visual answers stay human-observed.
+    /// Display-only illustration or example bundled with the catalog.
     pub(crate) reference_visual: Option<&'static str>,
     /// Upper bound of runs per batch for this question, owned by the
     /// catalog: one human-observed animation is enough for the pelican.
@@ -55,7 +54,7 @@ pub(crate) struct ProbeQuestion {
     pub(crate) timeout_seconds: u64,
 }
 
-pub(crate) const QUESTIONS: [ProbeQuestion; 4] = [
+pub(crate) const QUESTIONS: [ProbeQuestion; 7] = [
     ProbeQuestion {
         id: "pelican-riding-bicycle",
         label: "鹈鹕骑自行车",
@@ -72,7 +71,7 @@ pub(crate) const QUESTIONS: [ProbeQuestion; 4] = [
         prompt: "从 1 到 100（含两端）的整数中，有多少个数能被 3 整除，或者十进制写法中至少含有一个数字 3？只输出最终数字。",
         expected_answer: "45",
         grading: ProbeGrading::Integer,
-        reference_visual: None,
+        reference_visual: Some(include_str!("reference-visuals/count.svg")),
         max_runs: super::MAX_RUN_COUNT,
         timeout_seconds: 3 * 60,
     },
@@ -82,7 +81,7 @@ pub(crate) const QUESTIONS: [ProbeQuestion; 4] = [
         prompt: "某人沿同一条山路上山后原路下山：上山速度 5 km/h，下山速度 7 km/h，往返一共用了 4 小时 48 分钟。山路单程长多少公里？只输出最终数字。",
         expected_answer: "14",
         grading: ProbeGrading::Integer,
-        reference_visual: None,
+        reference_visual: Some(include_str!("reference-visuals/mountain-trip.svg")),
         max_runs: super::MAX_RUN_COUNT,
         timeout_seconds: 3 * 60,
     },
@@ -92,9 +91,39 @@ pub(crate) const QUESTIONS: [ProbeQuestion; 4] = [
         prompt: "5 个人围一张圆桌就坐（旋转后相同的坐法视为同一种），其中甲、乙两人必须相邻。共有多少种不同的坐法？只输出最终数字。",
         expected_answer: "12",
         grading: ProbeGrading::Integer,
-        reference_visual: None,
+        reference_visual: Some(include_str!("reference-visuals/round-table.svg")),
         max_runs: super::MAX_RUN_COUNT,
         timeout_seconds: 3 * 60,
+    },
+    ProbeQuestion {
+        id: "restricted-calculator",
+        label: "受限计算器",
+        prompt: "计算器初始显示 7。每次按键只执行以下一个操作：当前值加 5、减 4、乘 2，或者当当前值能被 3 整除时除以 3。每次按键后结果必须是 1 到 99（含两端）的整数。至少按多少次可使屏幕显示 87？",
+        expected_answer: "7",
+        grading: ProbeGrading::Integer,
+        reference_visual: Some(include_str!("reference-visuals/calculator.svg")),
+        max_runs: super::MAX_RUN_COUNT,
+        timeout_seconds: 3 * 60,
+    },
+    ProbeQuestion {
+        id: "fixed-shape-candy-draw",
+        label: "摸糖变体",
+        prompt: "一个不透明的袋子里，圆形糖有红色 5 颗、蓝色 8 颗、白色 4 颗，方形糖有红色 6 颗、蓝色 3 颗、白色 5 颗。可以凭手感选择糖的形状，抽出前无法辨认颜色，抽出后不放回。开始抽取前必须固定圆形和方形分别取多少颗，取样过程中不能更改。至少一共取多少颗，才能保证无论抽到哪些糖，其中都能挑出一颗红糖和一颗蓝糖，且两颗形状不同？",
+        expected_answer: "17",
+        grading: ProbeGrading::Integer,
+        reference_visual: Some(include_str!("reference-visuals/candy-draw.svg")),
+        max_runs: super::MAX_RUN_COUNT,
+        timeout_seconds: 3 * 60,
+    },
+    ProbeQuestion {
+        id: "butterfly-specimen-box",
+        label: "蝴蝶标本盒",
+        prompt: "用 SVG 在单文件 HTML 中绘制一盒蝴蝶标本。固定 960×540 设计画布，2 行 3 列摆放六只蝴蝶，并在每只下方标中文名称。六种依次是蓝闪蝶、君主斑蝶、金凤蝶、玻璃翼蝶、枯叶蛱蝶、孔雀蛱蝶。用不同的翅形和斑纹区分它们，玻璃翼蝶画出透明的翅膜，枯叶蛱蝶用合翅侧面展示叶形，孔雀蛱蝶画出眼斑。用木框和浅色底板衬托，画面静止，打开即可完整看见。所有资源内联，离线可用。直接在最终回答中输出完整 HTML 源码，不要只返回文件路径或完成说明。",
+        expected_answer: "",
+        grading: ProbeGrading::HtmlVisual,
+        reference_visual: Some(include_str!("reference-visuals/butterfly.svg")),
+        max_runs: 1,
+        timeout_seconds: 15 * 60,
     },
 ];
 
@@ -143,7 +172,7 @@ pub(crate) fn resolve_question(
             label: match grading {
                 ProbeGrading::Integer => "自定义题",
                 ProbeGrading::SvgVisual => "自定义 SVG 题",
-                ProbeGrading::HtmlVisual => "自定义 HTML 动画题",
+                ProbeGrading::HtmlVisual => "自定义 HTML 题",
             }.to_string(),
             prompt,
             expected_answer: answer,

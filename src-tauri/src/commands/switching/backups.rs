@@ -4,7 +4,7 @@ use asb_switch::io::{FsIo, SwitchIo};
 use asb_switch::{list_backups as scan_backups, restore_projected, RestoreOutcome};
 use std::path::PathBuf;
 
-/// Newly created reset backups must satisfy the same route, catalog and auth
+/// Backups for resets and permission migrations must satisfy the same route, catalog and auth
 /// requirements as a restore, both before preview and under the commit gate.
 pub(in crate::commands) fn validate_client_configuration_backup(
     state: &crate::local_state::LocalState,
@@ -26,8 +26,8 @@ pub(in crate::commands) fn validate_client_configuration_backup(
     };
     validate().map_err(|message| CommandError::localized(
         "client-configuration-not-restorable",
-        "errors.sw.resetPrecheckFailed",
-        format!("当前配置无法通过备份恢复校验，尚未重置：{message}"),
+        "errors.sw.configBackupPrecheckFailed",
+        format!("当前配置无法通过备份恢复校验，操作已停止。{message}"),
         serde_json::json!({ "message": message }),
     ))
 }

@@ -22,24 +22,36 @@
   animation: asb-route-color-flow 90s linear infinite;
 }
 
+.asb-route-card-engraving {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  inline-size: min(208px, 50%);
+  block-size: auto;
+  opacity: .58;
+  pointer-events: none;
+}
+
+.asb-route-card.is-on .asb-route-card-engraving { opacity: 1; }
+
+@media (forced-colors: active) {
+  .asb-route-card-engraving { display: none; }
+}
+
 .asb-route-card.is-on {
-  --asb-text: #10263b;
-  --asb-text-muted: #3b5369;
-  --asb-link: #075d99;
-  --asb-warning: #854600;
-  --asb-hairline: rgb(16 38 59 / 0.16);
-  --asb-hairline-strong: rgb(16 38 59 / 0.3);
-  --asb-route-inner-bg: rgb(255 255 255 / 0.48);
-  border-color: rgb(255 255 255 / 0.78);
+  border-color: var(--asb-route-active-border);
+  background-color: var(--asb-route-active-bg);
   background-image: var(--asb-route-active-gradient);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.56),
-    var(--asb-route-shadow);
+  box-shadow: var(--asb-route-active-shadow);
 }
 
 .asb-route-card[data-app="claude"] {
   /* Half a cycle, so the twin cards flow in opposite phase. */
   animation-delay: -45s;
+}
+
+.asb-route-card.is-on[data-app="claude"] {
+  background-position: 100% 50%;
 }
 
 @keyframes asb-route-color-flow {
@@ -64,22 +76,19 @@
   padding: var(--asb-space-4);
 }
 
-.asb-route-ident {
-  display: flex;
-  align-items: center;
-  gap: var(--asb-space-unit);
-}
-
 .asb-route-client {
+  display: block;
   font: var(--asb-text-label);
   color: var(--asb-text-muted);
 }
 
+.asb-route-card.is-on .asb-route-client,
+.asb-route-card.is-on .asb-provider-link:hover {
+  color: var(--asb-text);
+}
+
 .asb-route-provider {
   margin: var(--asb-space-hairline) 0 0;
-  /* Aligned with the client name text, not the logo tile beside it. */
-  padding-inline-start: calc(var(--asb-space-4) + var(--asb-space-unit));
-  max-width: 100%;
   overflow-wrap: anywhere;
   font: var(--asb-text-title);
   color: var(--asb-text);
@@ -117,21 +126,38 @@
   color: var(--asb-text);
 }
 
-.asb-route-notes,
-.asb-route-info {
-  list-style: none;
+.asb-route-notice {
   display: grid;
-  gap: var(--asb-space-1);
-  margin: 0;
-  padding: var(--asb-space-2);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--asb-space-2);
+  padding: var(--asb-space-unit) var(--asb-space-2);
   border-radius: var(--asb-radius);
   background: var(--asb-route-inner-bg);
   font: var(--asb-text-label);
   overflow-wrap: anywhere;
 }
 
-.asb-route-notes { color: var(--asb-warning); }
-.asb-route-info { color: var(--asb-text-muted); }
+.asb-route-notice .asb-btn {
+  --asb-row-hover: color-mix(in srgb, currentColor 8%, transparent);
+  font: var(--asb-text-label);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.asb-route-notes {
+  display: grid;
+  gap: var(--asb-space-1);
+  margin: var(--asb-space-unit) 0;
+  padding: 0;
+  list-style: none;
+  color: var(--asb-warning);
+}
+
+.asb-route-info {
+  margin: var(--asb-space-unit) 0;
+  color: var(--asb-text-muted);
+}
 
 @media (max-width: 480px) {
   .asb-route-values > .asb-fact-row.is-inline {

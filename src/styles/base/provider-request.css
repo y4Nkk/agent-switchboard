@@ -17,20 +17,9 @@
   gap: var(--asb-space-2);
 }
 
-.asb-provider-test-stage {
-  position: relative;
-  min-width: 0;
-}
-
-.asb-provider-test-stage:has(> [data-provider-test-leaving]) {
+.asb-provider-test-stage:has(> [data-slide-leaving]) {
   overflow: clip;
   overflow-clip-margin: var(--asb-space-1);
-}
-
-.asb-provider-test-stage > [data-provider-test-leaving] {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 1;
 }
 
 .asb-request-panel, .asb-connectivity-test { display: grid; gap: var(--asb-space-3); min-width: 0; }

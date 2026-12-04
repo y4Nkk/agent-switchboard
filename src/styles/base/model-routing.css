@@ -68,8 +68,10 @@
 }
 .asb-purpose-card-source > span { flex: none; }
 .asb-purpose-card-source .asb-select-trigger { flex: 1; min-width: 0; }
-.asb-purpose-card-option { justify-self: end; align-self: end; }
-.asb-purpose-card > .asb-purpose-card-option { margin-inline-start: auto; }
+.asb-purpose-card-option {
+  align-self: flex-end;
+  margin-block-start: auto;
+}
 .asb-purpose-card .asb-chip { max-width: 100%; white-space: normal; overflow-wrap: anywhere; padding-block: var(--asb-space-1); }
 .asb-purpose-card .asb-field-help { margin: 0; overflow-wrap: anywhere; }
 

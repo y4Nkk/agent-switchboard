@@ -8,6 +8,7 @@ import { Tooltip } from "./Tooltip";
 export interface ActionMenuItem {
   id: string;
   label: string;
+  icon?: ReactNode;
   onAction: () => void;
   disabled?: boolean;
   danger?: boolean;
@@ -37,9 +38,9 @@ export function ActionMenu({ label, ariaLabel, items, disabled }: Props) {
       <Popover placement="bottom end" className="asb-action-menu" data-overlay-motion={animate || undefined}>
         <Menu aria-label={ariaLabel}>
           {items.map((item) => (
-            <MenuItem key={item.id} id={item.id} isDisabled={disabled || item.disabled}
+            <MenuItem key={item.id} id={item.id} textValue={item.label} isDisabled={disabled || item.disabled}
               className={item.danger ? "asb-action-menu-item is-danger" : "asb-action-menu-item"}
-              onAction={item.onAction}>{item.label}</MenuItem>
+              onAction={item.onAction}>{item.icon}{item.label}</MenuItem>
           ))}
         </Menu>
       </Popover>

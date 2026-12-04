@@ -38,6 +38,10 @@ export interface ConversionSaveLifecycle {
   finish: (profileId: string) => void;
 }
 
+export function conversionTargetApp(sourceApp: AppKind): AppKind {
+  return sourceApp === "codex" ? "claude" : "codex";
+}
+
 export function conversionSources(deps: Pick<ProvidersDeps, "codexRecords" | "codexOfficialRecords" | "records">, app: AppKind): ConversionSource[] {
   const generic = [...deps.records, ...deps.codexOfficialRecords].filter(({ profile }) => profile.app === app)
     .map(({ profile, fileHash, position }) => ({ id: profile.id, name: profile.name, fileHash, position,

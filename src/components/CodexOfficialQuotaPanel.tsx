@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { CodexOfficialQuota } from "../api/client";
 import { useI18n } from "../i18n";
 import { Input } from "./Input";
 import { QuotaWindowsTable } from "./QuotaWindowsTable";
+import { SettingsRow } from "./SettingsLayout";
 import type { CachedQuery } from "./use-cached-query";
 
 interface Props {
@@ -20,6 +21,9 @@ function QuotaRefreshInterval({
   onSaveInterval,
 }: Pick<Props, "refreshIntervalMinutes" | "onSaveInterval">) {
   const { t } = useI18n();
+  const id = useId();
+  const noteId = `${id}-note`;
+  const unitId = `${id}-unit`;
   const [intervalText, setIntervalText] = useState(() => String(refreshIntervalMinutes));
   const [savingInterval, setSavingInterval] = useState(false);
   useEffect(() => {
@@ -30,6 +34,7 @@ function QuotaRefreshInterval({
    * 0–1440, or a rejected save, reverts to the persisted value. Zero saves as
    * the profile's absent interval, the single manual-only representation. */
   const commitInterval = async () => {
+    if (savingInterval) return;
     const text = intervalText.trim();
     if (!/^\d+$/.test(text) || Number(text) > 1440) {
       setIntervalText(String(refreshIntervalMinutes));
@@ -48,23 +53,21 @@ function QuotaRefreshInterval({
   };
 
   return (
-    <label className="asb-field asb-usage-interval">
-      <span>{t("codex.quota.intervalLabel")}</span>
-      <Input
-        type="number"
-        min={0}
-        max={1440}
-        step={1}
-        aria-label={t("codex.quota.intervalLabel")}
-        value={intervalText}
-        disabled={savingInterval}
-        onChange={(event) => setIntervalText(event.target.value)}
-        onBlur={() => void commitInterval()}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") void commitInterval();
-        }}
-      />
-    </label>
+    <SettingsRow label={<label htmlFor={id}>{t("codex.quota.intervalLabel")}</label>}
+      description={t("codex.quota.intervalNote")} descriptionId={noteId}>
+      <div className="asb-field is-narrow">
+        <Input id={id} type="number" min={0} max={1440} step={1}
+          aria-describedby={`${unitId} ${noteId}`}
+          value={intervalText}
+          disabled={savingInterval}
+          onChange={(event) => setIntervalText(event.target.value)}
+          onBlur={() => void commitInterval()}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") void commitInterval();
+          }} />
+      </div>
+      <span id={unitId} className="asb-scope-note">{t("codex.quota.intervalUnit")}</span>
+    </SettingsRow>
   );
 }
 

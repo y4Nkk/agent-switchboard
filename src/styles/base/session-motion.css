@@ -1,21 +1,3 @@
-/* History and archive share a live panel. The changed animation name
-   restarts its entry without replacing its scroll or focus owners. */
-.asb-session-panel:not([hidden]) {
-  animation: asb-session-panel-in var(--asb-motion-fast) var(--asb-easing);
-}
-
-.asb-session-panel[data-view="history"]:not([hidden]) {
-  animation-name: asb-session-history-in;
-}
-
-@keyframes asb-session-panel-in {
-  from { opacity: 0.76; translate: var(--asb-space-1) 0; }
-}
-
-@keyframes asb-session-history-in {
-  from { opacity: 0.76; translate: calc(-1 * var(--asb-space-1)) 0; }
-}
-
 /* A populated viewport animates as a unit. Progress updates, row selection,
    and metadata changes leave the animation name and pagination intact. */
 .asb-session-items > .asb-scroll-viewport:has(> .asb-session-item, > .asb-session-result-row),
@@ -29,12 +11,6 @@
 
 @keyframes asb-session-content-in {
   from { opacity: 0.62; }
-}
-
-.asb-sessions .asb-tab {
-  transition:
-    background-color var(--asb-motion-press) var(--asb-easing),
-    color var(--asb-motion-press) var(--asb-easing);
 }
 
 .asb-session-item,

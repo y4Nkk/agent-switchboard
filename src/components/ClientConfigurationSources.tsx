@@ -3,14 +3,15 @@ import { inspectClientConfigurationSources, pickDirectory, type AppKind, type Co
   type ConfigurationObservation, type ConfigurationSources } from "../api/client";
 import { useI18n, type TFunction } from "../i18n";
 import { catalogText, commandErrorText } from "../i18n/errors";
-import { clientName } from "../lib/client-name";
 import { ActionMenu } from "./ActionMenu";
 import { AppDialog } from "./AppDialog";
 import { Button } from "./Button";
+import { ClientLabel } from "./ClientLogo";
 import { CollapsibleSection } from "./Collapsible";
 import { FactList } from "./FactList";
 import { SettingsGroup } from "./SettingsLayout";
 import { Tabs } from "./Tabs";
+import { usePanelSlideTransition } from "../app/usePanelSlideTransition";
 
 export function useClientConfigurationSources(app: AppKind) {
   const [report, setReport] = useState<ConfigurationSources | null>(null);
@@ -91,13 +92,19 @@ function SourceValues({ app, report }: { app: AppKind; report: ConfigurationSour
   </SettingsGroup>;
 }
 
+const SOURCE_VIEWS = ["sources", "values"] as const;
+
 export function ClientConfigurationSourcesDialog({ app, sources, onClose }: {
   app: AppKind; sources: SourceState; onClose: () => void;
 }) {
   const { t } = useI18n();
   const scope = useId();
   const viewport = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState<"sources" | "values">("sources");
+  const [view, setView] = useState<typeof SOURCE_VIEWS[number]>("sources");
+  const transition = usePanelSlideTransition({ value: view, order: SOURCE_VIEWS, active: true, onChange: (next) => {
+    setView(next);
+    viewport.current?.scrollTo({ top: 0, behavior: "instant" });
+  } });
   const { report, busy, directory, error } = sources;
   const title = t("clientConfig.sources.title");
   return <AppDialog title={title} busy={false} wide tall onClose={onClose} bodyViewportRef={viewport}
@@ -105,11 +112,7 @@ export function ClientConfigurationSourcesDialog({ app, sources, onClose }: {
       <Tabs value={view} scope={scope} label={title} tabs={[
         { value: "sources", label: t("clientConfig.sources.layers"), controls: `${scope}-sources` },
         { value: "values", label: t("clientConfig.sources.valuesTab"), controls: `${scope}-values` },
-      ]} onChange={(next) => {
-        if (next === view) return;
-        setView(next);
-        if (viewport.current) viewport.current.scrollTop = 0;
-      }} />
+      ]} onChange={transition.select} />
       <div className="asb-client-source-actions">
         <ActionMenu label={t("clientConfig.sources.scopeActions")} ariaLabel={t("clientConfig.sources.scopeActions")}
           disabled={busy} items={[
@@ -121,19 +124,21 @@ export function ClientConfigurationSourcesDialog({ app, sources, onClose }: {
     </div>}>
     <div className="asb-client-configuration-sources" aria-busy={busy || undefined}>
       <p className="asb-client-source-context">
-        <strong>{clientName(app)}</strong>
+        <strong><ClientLabel app={app} /></strong>
         {directory ? <code>{directory}</code> : <span>{t("clientConfig.sources.userScope")}</span>}
       </p>
       {busy && <p role="status">{t("clientConfig.sources.checking")}</p>}
       {error && <p role="alert" className="asb-field-error">{commandErrorText(error, t)}</p>}
       {report?.issue && <p role="status" className="asb-field-error">{report.issue}</p>}
-      <div id={`${scope}-sources`} role="tabpanel" aria-labelledby={`${scope}-sources-tab`}
-        hidden={view !== "sources"} tabIndex={view === "sources" ? 0 : undefined}>
-        {report && <SourceLayers app={app} report={report} />}
-      </div>
-      <div id={`${scope}-values`} role="tabpanel" aria-labelledby={`${scope}-values-tab`}
-        hidden={view !== "values"} tabIndex={view === "values" ? 0 : undefined}>
-        {report && <SourceValues app={app} report={report} />}
+      <div className="asb-slide-stage" ref={transition.stageRef}>
+        <div id={`${scope}-sources`} role="tabpanel" aria-labelledby={`${scope}-sources-tab`}
+          {...transition.panelProps("sources")} tabIndex={view === "sources" ? 0 : undefined}>
+          {report && <SourceLayers app={app} report={report} />}
+        </div>
+        <div id={`${scope}-values`} role="tabpanel" aria-labelledby={`${scope}-values-tab`}
+          {...transition.panelProps("values")} tabIndex={view === "values" ? 0 : undefined}>
+          {report && <SourceValues app={app} report={report} />}
+        </div>
       </div>
     </div>
   </AppDialog>;

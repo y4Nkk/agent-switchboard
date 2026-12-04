@@ -2,7 +2,7 @@ import { useId } from "react";
 import type { AppKind, SettingSpec, SettingValue } from "../api/client";
 import { useI18n, type TFunction } from "../i18n";
 import { catalogText } from "../i18n/errors";
-import { sameSettingValue } from "../lib/setting-values";
+import { integerSettingIssue, sameSettingValue } from "../lib/setting-values";
 import { ApprovalPolicyRow } from "./ApprovalPolicyInput";
 import { Button } from "./Button";
 import { ClientSettingsCodeButton } from "./ClientSettingsCodeDialog";
@@ -43,7 +43,7 @@ interface SettingControlProps extends SettingInputProps {
   clientApp?: AppKind;
 }
 
-function SettingControl({ spec, value, busy, onChange, clientApp }: SettingControlProps) {
+function SettingControl({ spec, value, busy, descriptionId, onChange, clientApp }: SettingControlProps) {
   const { t } = useI18n();
   const name = useId();
   const label = catalogText(spec.label, t);
@@ -57,7 +57,7 @@ function SettingControl({ spec, value, busy, onChange, clientApp }: SettingContr
     </div>;
   }
   if (spec.control !== "toggle" && spec.control !== "segment") {
-    return <SettingInput spec={spec} value={value} busy={busy} onChange={onChange} />;
+    return <SettingInput spec={spec} value={value} busy={busy} descriptionId={descriptionId} onChange={onChange} />;
   }
   const options = spec.control === "toggle"
     ? [{ value: true, label: t("clientConfig.settings.on") }, { value: false, label: t("clientConfig.settings.off") }]
@@ -88,11 +88,11 @@ function providerParameterDetail(spec: SettingSpec, t: TFunction): string | unde
   if (spec.key === "alwaysThinkingEnabled") return t("clientConfig.settings.thinkingHelp");
   if (spec.key === "service_tier") return t("clientConfig.settings.serviceTierHelp");
   if (spec.key === "fastMode") return t("clientConfig.settings.fastModeHelp");
-  if (spec.key === "env.CLAUDE_CODE_MAX_OUTPUT_TOKENS") return t("clientConfig.settings.outputLimitHelp");
   return undefined;
 }
 
 function SettingValueRow({ clientApp, ...props }: SettingEditorRowProps & { clientApp?: AppKind }) {
+  const descriptionId = useId();
   switch (props.spec.control) {
     case "stringList":
     case "notifications":
@@ -104,8 +104,9 @@ function SettingValueRow({ clientApp, ...props }: SettingEditorRowProps & { clie
       return <ApprovalPolicyRow {...props} />;
   }
   const { spec, value, busy, onChange, children, ...row } = props;
-  return <SettingsRow {...row}>
-    <SettingControl spec={spec} value={value} busy={busy} onChange={onChange} clientApp={clientApp} />
+  const describedBy = row.description ? descriptionId : undefined;
+  return <SettingsRow {...row} descriptionId={describedBy}>
+    <SettingControl spec={spec} value={value} busy={busy} descriptionId={describedBy} onChange={onChange} clientApp={clientApp} />
     {children}
   </SettingsRow>;
 }
@@ -155,7 +156,7 @@ function ProviderParameterRow({ spec, value, baselineValue = automatic, busy, on
   return (
     <SettingValueRow label={catalogText(spec.label, t)} spec={spec} value={value} busy={busy} onChange={onChange}
       description={providerParameterDetail(spec, t)}
-      details={changed && <p className="asb-setting-pending" role="status">
+      details={changed && !integerSettingIssue(spec, value) && <p className="asb-setting-pending" role="status">
         {t("clientConfig.settings.pendingParameterChange", {
           before: settingValueLabel(spec, baselineValue, t), after: settingValueLabel(spec, value, t),
         })}

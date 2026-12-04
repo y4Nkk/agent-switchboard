@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { DevicePaints, devicePaint } from "../GatewayDeviceArt";
+import { DevicePaints, devicePaint } from "../DeviceArt";
 
 export type MarkerState = "written" | "absent" | "pending";
 

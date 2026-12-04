@@ -21,6 +21,7 @@ interface Props {
   placeholder?: string;
   /** Accessible name of the combobox trigger. */
   ariaLabel: string;
+  ariaDescribedBy?: string;
   disabled?: boolean;
   contentClassName?: string;
   triggerTooltip?: string;
@@ -32,7 +33,7 @@ interface Props {
  * the chosen item marked by a right-aligned check. Rendering contract and
  * visuals are owned here; all values come from styles/tokens.css.
  */
-export function Select({ value, options, onChange, placeholder, ariaLabel, disabled = false,
+export function Select({ value, options, onChange, placeholder, ariaLabel, ariaDescribedBy, disabled = false,
   contentClassName, triggerTooltip }: Props) {
   const animate = useContext(OverlayMotionContext);
   // Radix handles an outside press before React Aria completes the gesture.
@@ -42,7 +43,7 @@ export function Select({ value, options, onChange, placeholder, ariaLabel, disab
     event.stopPropagation();
     popup.onOpenChange(false);
   };
-  const trigger = <SelectPrimitive.Trigger className="asb-select-trigger" aria-label={ariaLabel}>
+  const trigger = <SelectPrimitive.Trigger className="asb-select-trigger" aria-label={ariaLabel} aria-describedby={ariaDescribedBy}>
     {/* Radix Value discards className, so its wrapper owns truncation. */}
     <span className="asb-select-value"><SelectPrimitive.Value placeholder={placeholder} /></span>
     <SelectPrimitive.Icon className="asb-select-chevron">

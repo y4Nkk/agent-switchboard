@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useCallback, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { CodexProviderDraft, SettingsValues } from "../../api/client";
 import type { CodexEditorSource } from "../../app/useProviders";
 import { codexDraftFromConversion, conversionInputsComplete, conversionLimitsComplete } from "../../lib/provider-conversion";
@@ -6,6 +6,7 @@ import { sameConfigValue } from "../../lib/setting-values";
 import { useI18n } from "../../i18n";
 import { useProviderConnection } from "../provider-editor/useProviderConnection";
 import { useProviderParameters } from "../provider-editor/useProviderParameters";
+import { upstreamModelSuggestions } from "./catalog";
 import { codexDraftFrom, prepareCodexDraft, validateCodexDraft, type CodexEditorDraft } from "./draft";
 import { applyCodexDiscovery, isProbedOperation, reconcileCodexOperationDefaults, sameCodexDiscoveryConnection } from "./operations";
 
@@ -46,6 +47,8 @@ export function useCodexProviderEditor(source: CodexEditorSource | null, busy: b
     upstreamProtocol: draft.upstream,
     responsesOptions: draft.upstream === "responses" ? { requestMode: draft.requestMode } : null,
   });
+  const upstreamModels = useMemo(() => upstreamModelSuggestions(draft.endpoint, draft.upstream, connection.models),
+    [draft.endpoint, draft.upstream, connection.models]);
   const fetchModels = () => connection.fetchModels(draft.capabilities.automaticOperations.filter(isProbedOperation),
     (result) => setDraft((current) => sameCodexDiscoveryConnection(current, draft)
       ? applyCodexDiscovery(current, result) : current));
@@ -68,7 +71,7 @@ export function useCodexProviderEditor(source: CodexEditorSource | null, busy: b
     if (value) onSave(value);
   };
   return { draft, setDraft, dirty: !sameConfigValue(draft, baseline.current),
-    headingRef, viewportRef, connection, fetchModels, parameters, problems, canSave, save,
+    headingRef, viewportRef, connection, upstreamModels, fetchModels, parameters, problems, canSave, save,
     conversion, capabilitiesReviewed, setCapabilitiesReviewed, limitsComplete,
     parameterBaseline: { parameters: baseline.current.parameters } };
 }

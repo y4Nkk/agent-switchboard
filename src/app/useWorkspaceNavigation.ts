@@ -1,18 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getStartupPage, onExitRecovery, rememberWorkspacePage, type AppKind, type CommandError } from "../api/client";
+import { getStartupPage, onExitRecovery, rememberWorkspacePage, type CommandError } from "../api/client";
 import type { DiagnosticSection, ExtensionSection, Page, ProviderView, SettingsSection, UsageSection } from "./navigation";
 import type { PageRootRequest } from "./page-root";
 import { markUsageOpen } from "./usage-open-timing";
 
-interface ProviderConfigurationOrigin {
-  app: AppKind;
-  editorInstanceId: string;
-  trigger: HTMLButtonElement;
-}
-
 export function useWorkspaceNavigation(settingsReady: boolean, settingsError: string | null, onError: (error: CommandError) => void) {
   const [page, setPageState] = useState<Page>("providers");
-  const [providerConfigurationOrigin, setProviderConfigurationOrigin] = useState<ProviderConfigurationOrigin | null>(null);
   const currentPage = useRef<Page>("providers");
   const [usageSection, setUsageSectionState] = useState<UsageSection>("consumption");
   const currentUsage = useRef<UsageSection>("consumption");
@@ -20,7 +13,6 @@ export function useWorkspaceNavigation(settingsReady: boolean, settingsError: st
   const changePage = useCallback((next: Page) => {
     if (currentPage.current !== next) {
       if (next === "usage") markUsageOpen(currentUsage.current);
-      setProviderConfigurationOrigin(null);
       currentPage.current = next; pageRevision.current += 1;
     }
     setPageState(next);
@@ -58,10 +50,6 @@ export function useWorkspaceNavigation(settingsReady: boolean, settingsError: st
     changePage("settings");
   }, [changePage, page, userNavigated]);
   const returnToProviders = useCallback(() => setPage("providers"), [setPage]);
-  const openProviderConfiguration = useCallback((origin: ProviderConfigurationOrigin) => {
-    setPage("clientConfiguration");
-    setProviderConfigurationOrigin(origin);
-  }, [setPage]);
   const openQuota = useCallback(() => {
     setUsageSection("quota");
     setPage("usage");
@@ -69,7 +57,7 @@ export function useWorkspaceNavigation(settingsReady: boolean, settingsError: st
   useRecoveryNavigation({ setUsageSection, setSettingsSection, setPage, setBackupRecoveryRequest, onError });
   return { page, pageVersion, setPage, selectPage, pageRoot, navigationReady, providerView, setProviderView, settingsSection, setSettingsSection, diagnosticSection, setDiagnosticSection,
     extensionSection, setExtensionSection, usageSection, setUsageSection, settingsReturnToProviders,
-    openSettings, returnToProviders, openQuota, backupRecoveryRequest, providerConfigurationOrigin, openProviderConfiguration };
+    openSettings, returnToProviders, openQuota, backupRecoveryRequest };
 }
 
 function useRememberedWorkspacePage(page: Page, changePage: (page: Page) => void, settingsReady: boolean,

@@ -2,48 +2,39 @@ use crate::contracts::{
     AppKind, CodexSubagentKey, CodexSubagentSettings, ConfigValue, SettingValue, SettingsValues,
     MAX_EXACT_CONFIG_INTEGER,
 };
-use crate::ownership::{setting_spec, setting_specs, ChoiceControl, SettingControl, SettingOwner, SettingSpec};
+use crate::ownership::{
+    setting_spec, setting_specs, ChoiceControl, IntegerBounds, IntegerMaximum, SettingControl,
+    SettingOwner, SettingSpec,
+};
 use crate::validate::error::ValidationError;
-
-/// Labels used by the sub-agent validation messages.
-const SUBAGENT_FIELD_LABELS: [(CodexSubagentKey, &str); 3] = [
-    (CodexSubagentKey::Enabled, "多 agent 工具"),
-    (CodexSubagentKey::MaxConcurrentThreadsPerSession, "最大并发"),
-    (CodexSubagentKey::InterruptMessage, "中断时记录消息"),
-];
 
 impl CodexSubagentSettings {
     /// Validates the three global sub-agent runtime intents. Automatic is always
     /// valid: it means the key is not written at all.
     pub fn validate(&self) -> Result<(), ValidationError> {
-        for (key, label) in SUBAGENT_FIELD_LABELS {
+        for key in CodexSubagentKey::ALL {
             let SettingValue::Explicit { value } = self.get(key) else {
                 continue;
             };
-            let allowed = match key {
-                CodexSubagentKey::Enabled | CodexSubagentKey::InterruptMessage => {
-                    if matches!(value, ConfigValue::Bool(_)) {
-                        continue;
-                    }
-                    "true 或 false".to_string()
-                }
+            let field = match key {
+                CodexSubagentKey::Enabled => "多 agent 工具",
+                CodexSubagentKey::InterruptMessage => "中断时记录消息",
                 CodexSubagentKey::MaxConcurrentThreadsPerSession => {
-                    if matches!(value, ConfigValue::Number(number)
-                        if number.is_finite()
-                            && number.fract() == 0.0
-                            && *number >= 1.0
-                            && *number <= MAX_EXACT_CONFIG_INTEGER as f64)
-                    {
-                        continue;
-                    }
-                    format!("不小于 1 且不大于 {MAX_EXACT_CONFIG_INTEGER} 的整数")
+                    validate_integer(
+                        key.as_str(),
+                        IntegerBounds { min: 1, max: IntegerMaximum::Technical(MAX_EXACT_CONFIG_INTEGER as u64) },
+                        number_value(value),
+                    )?;
+                    continue;
                 }
             };
-            return Err(ValidationError::SubagentBadValue {
-                field: label,
-                allowed,
-                value: value.display(),
-            });
+            if !matches!(value, ConfigValue::Bool(_)) {
+                return Err(ValidationError::SubagentBadValue {
+                    field,
+                    allowed: "true 或 false".into(),
+                    value: value.display(),
+                });
+            }
         }
         Ok(())
     }
@@ -139,17 +130,18 @@ pub fn validate_setting_value(spec: &SettingSpec, value: &ConfigValue) -> Result
             }
             text_requirement(spec).into()
         }
-        SettingControl::Integer { min, max } => {
-            if matches!(value, ConfigValue::Number(number) if number.fract() == 0.0 && *number >= min as f64 && *number <= max as f64) {
-                return Ok(());
-            }
-            format!("{min} 到 {max} 的整数")
+        SettingControl::Integer(bounds) => {
+            return validate_integer(spec.key, bounds, number_value(value));
         }
-        SettingControl::StringInteger { min, max } => {
-            if matches!(value, ConfigValue::Str(text) if !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit()) && text.parse::<u64>().is_ok_and(|number| (min..=max).contains(&number))) {
-                return Ok(());
+        SettingControl::StringInteger(bounds) => {
+            let ConfigValue::Str(text) = value else {
+                return Err(ValidationError::SettingStringIntegerFormat { key: spec.key });
+            };
+            if text.is_empty() || !text.bytes().all(|byte| byte.is_ascii_digit()) {
+                return Err(ValidationError::SettingStringIntegerFormat { key: spec.key });
             }
-            format!("{min} 到 {max} 的整数字符串")
+            let number = text.parse::<u64>().map_or(f64::INFINITY, |number| number as f64);
+            return validate_integer(spec.key, bounds, Some(number));
         }
         SettingControl::Notifications | SettingControl::StringList => {
             if (spec.control == SettingControl::Notifications && matches!(value, ConfigValue::Bool(_)))
@@ -173,6 +165,35 @@ pub fn validate_setting_value(spec: &SettingSpec, value: &ConfigValue) -> Result
         key: spec.key.to_string(),
         value: value.display(),
         allowed,
+    })
+}
+
+fn number_value(value: &ConfigValue) -> Option<f64> {
+    match value {
+        ConfigValue::Number(number) => Some(*number),
+        _ => None,
+    }
+}
+
+fn validate_integer(
+    key: &'static str,
+    bounds: IntegerBounds,
+    number: Option<f64>,
+) -> Result<(), ValidationError> {
+    let IntegerBounds { min, max } = bounds;
+    if number.is_some_and(|number| {
+        number.fract() == 0.0 && number >= min as f64 && number <= max.value() as f64
+    }) {
+        return Ok(());
+    }
+    Err(match max {
+        IntegerMaximum::Technical(limit) if number.is_some_and(|number| number > limit as f64) => {
+            ValidationError::SettingIntegerTooLarge { key }
+        }
+        IntegerMaximum::Technical(_) => ValidationError::SettingIntegerMinimum { key, min },
+        IntegerMaximum::Percentage(max) | IntegerMaximum::Tokens(max) => {
+            ValidationError::SettingIntegerRange { key, min, max }
+        }
     })
 }
 

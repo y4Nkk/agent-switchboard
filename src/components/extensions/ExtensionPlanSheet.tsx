@@ -76,8 +76,7 @@ function TargetPreview({ target, label, expandable }: { target: PlannedTargetVie
   </div>;
 }
 
-/** The only resident confirmation for extension writes: shown when a
- * prepared plan writes sensitive connection data or adopts a native entry. */
+/** Confirms prepared writes that need review, including maintenance plans. */
 export function ExtensionPlanSheet({ view, busy, projectNames, resourceNames, onConfirm, onCancel }: Props) {
   const { t } = useI18n();
   const operation =

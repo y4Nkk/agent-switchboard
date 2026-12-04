@@ -7,9 +7,9 @@ use crate::extensions::store::LibraryCommit;
 use asb_core::contracts::AppKind;
 use asb_core::extensions::contracts::{
     ClientCapabilityReport, DependencyState, ExtensionKind, ExtensionOperationRecord,
-    ExtensionPayload, ObservedExtension, ObservedOrigin, ProjectRegistration,
+    ExtensionPayload, ObservedExtension, ObservedOrigin, PlanOperation, ProjectRegistration,
 };
-use asb_core::extensions::diagnostics::ExtensionDiagnostic;
+use asb_core::extensions::diagnostics::{DiagnosticRemediation, ExtensionDiagnostic};
 use asb_core::extensions::CapabilityEnvironment;
 use serde::Serialize;
 use tauri::AppHandle;
@@ -285,6 +285,8 @@ pub async fn discover_extensions(app: AppHandle) -> Result<ExtensionDiscoveryDto
         let projects = store.list_projects().map_err(store_error)?;
         let paths = DiscoveredPaths::from_env()
             .map_err(|error| CommandError::new("app-state-unavailable", error))?;
+        let absent_secrets = |_: &str| None;
+        let planner = super::planner::Planner { store: &store, paths: &paths, secrets: &absent_secrets };
         let mut result = discovery::discover(&paths, &projects);
         let bindings = store.list_bindings().map_err(store_error)?;
         // Managed-binding consistency joins the same diagnostic collection:
@@ -297,12 +299,19 @@ pub async fn discover_extensions(app: AppHandle) -> Result<ExtensionDiscoveryDto
                 continue;
             };
             let baseline = store.get_baseline_file(&binding.id).map_err(store_error)?;
-            if let Some(seed) = discovery::managed_binding_diagnostic(
+            if let Some(mut seed) = discovery::managed_binding_diagnostic(
                 binding,
                 &definition,
                 baseline.as_ref(),
                 &projects,
             ) {
+                if matches!(&seed.remediation, DiagnosticRemediation::Auto { .. })
+                    && planner.require_write_capabilities(&definition, binding, PlanOperation::Repair).is_err()
+                {
+                    seed.remediation = DiagnosticRemediation::Manual {
+                        reason: "extensions.maintenance.targetReadOnly".into(),
+                    };
+                }
                 result.diagnostics.push(seed);
             }
         }

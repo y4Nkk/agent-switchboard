@@ -1,6 +1,7 @@
 import { FileText, Link2, LockKeyhole, Plug, Server, ShieldCheck, TriangleAlert } from "lucide-react";
 import { openConfigFileLocation, type AppKind, type ClaudeImportProposal, type CodexImportProposal, type DiscoveredFile, type DiscoveryReport } from "../../api/client";
 import { Button } from "../../components/Button";
+import { ClientLabel, ClientLogo } from "../../components/ClientLogo";
 import { FactList, type FactListRow } from "../../components/FactList";
 import { FactPath } from "../../components/FactPath";
 import { StatusDot } from "../../components/StatusDot";
@@ -58,7 +59,7 @@ function LocalConfigCard({ file, proposal, busy, onImport }: {
   return (
     <article className="asb-client-status" aria-label={t("importDiscovery.local.cardAria", { client: clientName(file.app) })}>
       <header className="asb-client-status-head">
-        <span className="asb-client-status-name">{clientName(file.app)}</span>
+        <span className="asb-client-status-name"><ClientLogo app={file.app} className="asb-status-logo" />{clientName(file.app)}</span>
         <StatusDot label={label} tone={file.state.kind === "ok" ? "success" : file.state.kind === "missing" ? "warning" : "danger"} />
       </header>
       <FactList rows={[
@@ -100,7 +101,9 @@ export function LocalConfigImport({ app, discovery, busy, onScan, onImport }: Lo
             <span className="asb-empty-state-icon" aria-hidden="true">
               <SearchIcon />
             </span>
-            <h3 className="asb-section-title">{t("importDiscovery.local.notScanned", { client: clientName(app) })}</h3>
+            <h3 className="asb-section-title">
+              <ClientLabel app={app} label={t("importDiscovery.local.notScanned", { client: clientName(app) })} />
+            </h3>
           </div>
         )}
     </>

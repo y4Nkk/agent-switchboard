@@ -5,6 +5,7 @@ import { commandErrorText } from "../../i18n/errors";
 import { ActionMenu, type ActionMenuItem } from "../ActionMenu";
 import { Button } from "../Button";
 import { Checkbox } from "../Checkbox";
+import { ClientLabel } from "../ClientLogo";
 import { Collapsible, CollapsibleTrigger } from "../Collapsible";
 import { PreviewIcon } from "../icons";
 import { Table, type TableColumn } from "../Table";
@@ -37,11 +38,12 @@ function BindingActions({ binding, props }: { binding: BindingStatus; props: Ext
 function ExtensionBindings({ addTargets, ...props }: ExtensionManagementProps & { addTargets?: ReactNode }) {
   const { t } = useI18n();
   const columns: TableColumn<BindingStatus>[] = [
-    { key: "target", header: t("extensions.table.target"), render: (binding) => (
-      <Checkbox checked={binding.desired === "enabled"} label={targetLabel(binding.target, props.projectNames)}
-        ariaLabel={`${t(binding.desired === "enabled" ? "extensions.bindings.disableAction" : "extensions.bindings.enableAction")} ${targetLabel(binding.target, props.projectNames)}`}
-        disabled={props.busy} ariaBusy={props.pendingBindings.has(binding.id)} onChange={(checked) => props.onChangeBinding(binding, checked)} />
-    ) },
+    { key: "target", header: t("extensions.table.target"), render: (binding) => {
+      const target = targetLabel(binding.target, props.projectNames);
+      return <Checkbox checked={binding.desired === "enabled"} label={<ClientLabel app={binding.target.client} label={target} />}
+        ariaLabel={`${t(binding.desired === "enabled" ? "extensions.bindings.disableAction" : "extensions.bindings.enableAction")} ${target}`}
+        disabled={props.busy} ariaBusy={props.pendingBindings.has(binding.id)} onChange={(checked) => props.onChangeBinding(binding, checked)} />;
+    } },
     { key: "status", header: t("extensions.table.status"), render: (binding) => {
       const pending = props.pendingBindings.has(binding.id);
       const feedback = props.bindingFeedback.get(binding.id);
@@ -90,7 +92,8 @@ function ExtensionInstallTargets({
   }>
     <ul className="asb-ext-install-targets" role="list" aria-label={t("extensions.install.listAria")}>
       {options.map((option) => <li key={option.value}>
-        <Checkbox checked={selected.includes(option.value)} label={option.label} disabled={busy}
+        <Checkbox checked={selected.includes(option.value)} disabled={busy}
+          label={<ClientLabel app={option.target.client} label={option.label} />}
           onChange={(checked) => onInstallTargetsChange(checked
             ? [...selected, option.value] : selected.filter((value) => value !== option.value))} />
       </li>)}

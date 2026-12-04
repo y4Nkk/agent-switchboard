@@ -16,6 +16,7 @@ import type {
   ProjectRegistration,
   SkillCandidateDto,
   SkillDependency,
+  SkillFileChange,
   SkillManifest,
   SkillUpdateReport,
 } from "./types";
@@ -124,9 +125,15 @@ export function setBindingLock(bindingId: string, locked: boolean): Promise<void
 export function setSkillVersion(
   definitionId: string,
   expectedRevision: number,
-  change: { kind: "upstream"; candidateId: string } | { kind: "restore"; digest: string },
+  change: { kind: "upstream" | "linkSource"; candidateId: string } | { kind: "restore"; digest: string },
 ): Promise<ExtensionMutation> {
   return invoke<ExtensionMutation>("set_skill_version", { definitionId, expectedRevision, change });
+}
+
+export function previewSkillSourceLink(
+  definitionId: string, expectedRevision: number, candidateId: string,
+): Promise<SkillFileChange[]> {
+  return invoke("preview_skill_source_link", { definitionId, expectedRevision, candidateId });
 }
 
 /** One file of a local skill's content version as loaded for the editor.

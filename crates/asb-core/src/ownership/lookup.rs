@@ -143,7 +143,7 @@ pub fn setting_specs(app: AppKind) -> Vec<SettingSpec> {
         key: spec.key,
         owner: spec.owner,
         value_type: match spec.control {
-            SettingControl::Integer { .. } => SettingValueType::Integer,
+            SettingControl::Integer(_) => SettingValueType::Integer,
             SettingControl::Notifications => SettingValueType::BoolOrStringArray,
             SettingControl::StringList => SettingValueType::StringArray,
             SettingControl::ApprovalPolicy => SettingValueType::StringOrObject,

@@ -6,6 +6,7 @@ import type { McpRegistrySource } from "../../../api/extensions/mcp";
 import { clientName } from "../../../lib/client-name";
 import { Button } from "../../Button";
 import { Checkbox } from "../../Checkbox";
+import { ClientLabel } from "../../ClientLogo";
 import { Input } from "../../Input";
 import { Select } from "../../Select";
 import { SettingsGroup, SettingsRow } from "../../SettingsLayout";
@@ -61,7 +62,7 @@ export function McpClientFields({ clients, busy, onToggle }: ClientProps) {
           return (
             <Tooltip key={client} label={t("mcp.client.tooltip", { client: clientName(client),
               state: selected ? t("mcp.client.stateOn") : t("mcp.client.stateOff") })}>
-              <Checkbox label={clientName(client)} checked={selected} disabled={busy}
+              <Checkbox label={<ClientLabel app={client} />} checked={selected} disabled={busy}
                 ariaLabel={t("mcp.client.enableAria", { client: clientName(client) })}
                 onChange={() => onToggle(client)} />
             </Tooltip>

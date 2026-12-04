@@ -6,6 +6,7 @@ import {
   SkillDisableScopeSheet,
 } from "../../components/extensions/ExtensionPlanSheet";
 import { useI18n } from "../../i18n";
+import { ExtensionMaintenanceDialog } from "./ExtensionMaintenanceDialog";
 import { ExtensionManagementDialog } from "./ExtensionManagementDialog";
 import { McpEditorDialog, SkillEditorDialog } from "./ExtensionEditorDialogs";
 import { McpRegistryUpdateSheet } from "./McpRegistryUpdateSheet";
@@ -25,6 +26,8 @@ function WorkspaceDialog({ workspace: w, suspended }: { workspace: ExtensionWork
   if (!dialog) return null;
   const content = (() => {
     switch (dialog.type) {
+    case "maintenance":
+      return <ExtensionMaintenanceDialog workspace={w} />;
     case "newMcp":
       return <NewMcpDialog workspace={w} />;
     case "mcpRegistryUpdate":
@@ -77,11 +80,15 @@ function WorkspaceDialog({ workspace: w, suspended }: { workspace: ExtensionWork
   );
 }
 
-export function ExtensionWorkspaceDialogs({ workspace: w }: { workspace: ExtensionWorkspace }) {
+export function ExtensionWorkspaceDialogs({ workspace: w, editing }: {
+  workspace: ExtensionWorkspace;
+  editing: boolean;
+}) {
   const hasApplyPrompt = Boolean(w.applies.pendingWrite || w.applies.pendingDisable);
+  const dialog = <WorkspaceDialog workspace={w} suspended={hasApplyPrompt} />;
   return (
     <>
-      <WorkspaceDialog workspace={w} suspended={hasApplyPrompt} />
+      {editing ? <div className="asb-subpage-route">{dialog}</div> : dialog}
       {w.applies.pendingWrite && (
         <ExtensionPlanSheet
           view={w.applies.pendingWrite.plan}

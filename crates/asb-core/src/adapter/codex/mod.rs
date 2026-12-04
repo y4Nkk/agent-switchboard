@@ -7,10 +7,11 @@
 mod common;
 mod permissions;
 pub use permissions::{
-    permission_profile_status, validate_permission_configuration, PermissionProfileIssue, PermissionProfileSelection,
-    PermissionProfileStatus, BUILTIN_PERMISSION_PROFILES, DEFAULT_PERMISSIONS_KEY,
+    is_legacy_sandbox_path, is_valid_permission_profile_name, permission_profile_status, validate_permission_configuration, PermissionProfileIssue,
+    PermissionProfileSelection, PermissionProfileStatus, BUILTIN_PERMISSION_PROFILES, DEFAULT_PERMISSIONS_KEY,
+    LEGACY_SANDBOX_KEYS,
 };
-pub(super) use permissions::validate_permission_selection;
+pub(super) use permissions::{render_legacy_sandbox_migration, validate_permission_selection};
 mod common_fragment;
 mod document;
 pub use common::extract_client_settings;

@@ -1,5 +1,5 @@
 use super::{AdapterError, OverlayEntry, claude, codex, scrub_message};
-use crate::contracts::{AppKind, CodexSubagentKey, CodexSubagentSettings, SettingValue, SettingsValues};
+use crate::contracts::{AppKind, CodexSubagentKey, CodexSubagentSettings, ConfigValue, SettingValue, SettingsValues};
 use serde::Deserialize;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -15,6 +15,20 @@ pub struct ClientConfigurationChanges {
     #[serde(default)]
     pub subagents: BTreeMap<CodexSubagentKey, SettingValue>,
     pub permission_profile: Option<SettingValue>,
+    pub migrate_legacy_sandbox_to: Option<String>,
+}
+
+impl ClientConfigurationChanges {
+    pub fn changes_permission_profile(&self) -> bool {
+        self.permission_profile.is_some() || self.migrate_legacy_sandbox_to.is_some()
+    }
+
+    pub fn explicit_permission_profile(&self) -> Option<&str> {
+        self.migrate_legacy_sandbox_to.as_deref().or(match &self.permission_profile {
+            Some(SettingValue::Explicit { value: ConfigValue::Str(name) }) => Some(name.as_str()),
+            _ => None,
+        })
+    }
 }
 
 pub(super) fn setting_entry(value: &SettingValue) -> OverlayEntry {
@@ -33,6 +47,14 @@ pub fn render_client_changes(
     current: &str,
     changes: &ClientConfigurationChanges,
 ) -> Result<String, AdapterError> {
+    if let Some(name) = changes.migrate_legacy_sandbox_to.as_deref() {
+        if app != AppKind::Codex || !changes.settings.is_empty() || !changes.keep_file_values.is_empty()
+            || changes.claude_extra.is_some() || !changes.subagents.is_empty() || changes.permission_profile.is_some()
+        {
+            return Err(rejected("旧沙箱迁移仅适用于 Codex，须单独提交"));
+        }
+        return codex::render_legacy_sandbox_migration(current, name);
+    }
     if (app == AppKind::Codex && changes.claude_extra.is_some())
         || (app == AppKind::Claude && (!changes.subagents.is_empty() || changes.permission_profile.is_some()))
     {
@@ -93,7 +115,6 @@ fn render_codex(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::contracts::ConfigValue;
 
     #[test]
     fn one_claude_edit_preserves_external_rules_and_other_preferences() {
@@ -145,5 +166,25 @@ mod tests {
         assert!(rendered.contains("default_permissions"));
         assert!(rendered.contains("animations = true"));
         assert!(!rendered.contains("sandbox_mode"));
+    }
+
+    #[test]
+    fn codex_legacy_sandbox_migration_removes_the_whole_table_and_keeps_profile_definitions() {
+        let current = "sandbox_mode = 'workspace-write'\n# Keep this comment\napproval_policy = 'on-request'\n\n[sandbox_workspace_write]\nnetwork_access = true\nwritable_roots = ['/work']\n\n[permissions.custom]\nfilesystem = { ':root' = 'read' }\n";
+        let patch: ClientConfigurationChanges = serde_json::from_value(serde_json::json!({
+            "settings": {}, "migrateLegacySandboxTo": ":read-only"
+        })).unwrap();
+        let rendered = render_client_changes(AppKind::Codex, current, &patch).unwrap();
+        let diff = super::super::full_diff(AppKind::Codex, &rendered, current).unwrap();
+        assert_eq!(diff.iter().map(|change| change.key.as_str()).collect::<Vec<_>>(), [
+            "default_permissions", "sandbox_mode", "sandbox_workspace_write.network_access",
+            "sandbox_workspace_write.writable_roots", "sandbox_workspace_write.writable_roots[0]",
+        ]);
+        assert!(rendered.contains("# Keep this comment\napproval_policy = 'on-request'"));
+        assert!(render_client_changes(AppKind::Codex, &rendered, &patch).is_err());
+        assert!(render_client_changes(AppKind::Claude, "{}", &patch).is_err());
+        let mut mixed = patch;
+        mixed.keep_file_values.insert("approval_policy".into());
+        assert!(render_client_changes(AppKind::Codex, current, &mixed).is_err());
     }
 }

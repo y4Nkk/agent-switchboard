@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { CapabilityEntry, ClientCapabilityReport } from "../../api/client";
 import { useI18n } from "../../i18n";
 import { catalogText } from "../../i18n/errors";
-import { clientName } from "../../lib/client-name";
+import { ClientLabel } from "../ClientLogo";
 import { CollapsibleSection } from "../Collapsible";
 import { Table } from "../Table";
 
@@ -23,7 +23,7 @@ export function CapabilityPanel({ reports }: Props) {
       {rows.length === 0 ? <p className="asb-empty">{t("extensions.capabilities.empty")}</p> : (
         <Table rows={rows} rowKey={(row) => `${row.client}:${row.entry?.code ?? "empty"}`}
           ariaLabel={t("extensions.capabilities.title")} className="asb-ext-management-table" columns={[
-            { key: "client", header: t("extensions.table.client"), render: (row) => clientName(row.client) },
+            { key: "client", header: t("extensions.table.client"), render: (row) => <ClientLabel app={row.client} /> },
             { key: "resource", header: t("extensions.table.resource"), render: ({ entry }) => entry
               ? catalogText(entry.resource, t) : t("extensions.capabilities.empty") },
             { key: "status", header: t("extensions.table.status"), render: ({ entry }) => !entry ? "—" : (

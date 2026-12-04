@@ -180,6 +180,7 @@ fn tree_files(
         match (entry.kind.as_str(), entry.mode.as_str()) {
             ("tree", "040000") => continue,
             ("blob", "100644" | "100755") => (),
+            ("blob", "120000") if outside_selected_path(&entry.path, subpath) => (),
             _ => {
                 return Err(SourceError::Rejected(format!(
                     "{} 是链接、子模块或特殊条目",
@@ -210,6 +211,13 @@ pub(super) fn relative_to<'a>(path: &'a str, subpath: &str) -> Option<&'a str> {
     path.strip_prefix(subpath)?
         .strip_prefix('/')
         .filter(|rest| !rest.is_empty())
+}
+
+pub(super) fn outside_selected_path(path: &str, subpath: &str) -> bool {
+    !subpath.is_empty()
+        && path != subpath
+        && relative_to(path, subpath).is_none()
+        && relative_to(subpath, path).is_none()
 }
 
 fn download_entries(

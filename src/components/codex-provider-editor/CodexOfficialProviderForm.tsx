@@ -1,12 +1,12 @@
+import type { ReactNode } from "react";
 import { Input } from "../Input";
 import { SettingsGroup } from "../SettingsLayout";
 import { OfficialLoginPanel } from "../OfficialLoginPanel";
 import { useI18n } from "../../i18n";
-import { ProviderAdvancedSettings } from "../provider-editor/ProviderAdvancedSettings";
 import { ProviderNotesField } from "../provider-editor/ProviderIdentityFields";
 import { ParametersLoadStatus, ProviderParametersPage } from "../provider-editor/ProviderParametersPage";
 import { Button } from "../Button";
-import type { ProviderEditorSection } from "../provider-editor/useProviderEditorSections";
+import type { useProviderEditorSections } from "../provider-editor/useProviderEditorSections";
 import type { useCodexOfficialEditor } from "./useCodexOfficialEditor";
 
 interface Props {
@@ -14,7 +14,8 @@ interface Props {
   parameterChangeCount: number;
   busy: boolean;
   editing: boolean;
-  section: ProviderEditorSection;
+  navigation: Pick<ReturnType<typeof useProviderEditorSections>, "section" | "transition">;
+  diagnostics: ReactNode;
   editor: ReturnType<typeof useCodexOfficialEditor>;
   onSubmit: (form: HTMLFormElement) => void;
   onSwitchAccessMode: () => void;
@@ -23,12 +24,14 @@ interface Props {
 function BasicDetails({ busy, editing, editor, onSwitchAccessMode }: Pick<Props, "busy" | "editing" | "editor" | "onSwitchAccessMode">) {
   const { t } = useI18n();
   const { draft, setDraft } = editor;
-  return <SettingsGroup title={t("codex.identity.title")}>
+  return <SettingsGroup title={t("codex.identity.title")}
+    actions={!editing && <Button variant="secondary" disabled={busy} onClick={onSwitchAccessMode}>
+      {t("providerSetup.thirdParty")}
+    </Button>}>
     <div className="asb-editor-section-fields">
       <div className="asb-provider-field-grid">
         <div className="asb-field"><span>{t("codex.identity.accessMode")}</span>
           <p className="asb-provider-identity-value">{t("codex.identity.official")}</p>
-          {!editing && <Button variant="ghost" disabled={busy} onClick={onSwitchAccessMode}>{t("providerSetup.thirdParty")}</Button>}
         </div>
         <label className="asb-field"><span>{t("codex.identity.name")}</span>
           <Input value={draft.name} required disabled={busy} onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} />
@@ -38,44 +41,28 @@ function BasicDetails({ busy, editing, editor, onSwitchAccessMode }: Pick<Props,
         <Input type="url" value={draft.websiteUrl ?? ""} disabled={busy} placeholder={t("codex.optional")}
           onChange={(event) => setDraft((current) => ({ ...current, websiteUrl: event.target.value }))} />
       </label>
+      <ProviderNotesField busy={busy} value={draft.notes ?? null}
+        onChange={(notes) => setDraft((current) => ({ ...current, notes }))} />
     </div>
   </SettingsGroup>;
 }
 
-function SubscriptionSettings({ busy, editor }: Pick<Props, "busy" | "editor">) {
-  const { t } = useI18n();
-  return <div className="asb-provider-advanced-group">
-    <div className="asb-field"><span>{t("codex.official.quotaInterval")}</span>
-      <Input type="number" min={0} step={1} disabled={busy} value={editor.draft.officialQuotaRefreshIntervalMinutes ?? 0}
-        aria-label={t("codex.official.quotaInterval")}
-        onChange={(event) => {
-          const parsed = Number(event.target.value.trim());
-          editor.setDraft((current) => ({ ...current, officialQuotaRefreshIntervalMinutes: Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null }));
-        }} />
-    </div>
-    <p className="asb-scope-note">{t("codex.official.quotaIntervalNote")}</p>
-  </div>;
-}
-
 export function CodexOfficialProviderForm(props: Props) {
   const { t } = useI18n();
-  const { formId, busy, editor, section } = props;
+  const { formId, busy, editor, navigation: { section, transition } } = props;
   const { draft, setDraft, parameters } = editor;
-  return <form id={formId} noValidate className="asb-provider-form"
+  return <form id={formId} noValidate className="asb-slide-stage asb-provider-form" ref={transition.stageRef}
     onSubmit={(event) => { event.preventDefault(); props.onSubmit(event.currentTarget); }}>
     <div className="asb-provider-form asb-provider-editor-section" role="tabpanel" id={`${formId}-connection-panel`}
-      aria-labelledby={`${formId}-connection-tab`} data-editor-section="connection" hidden={section !== "connection"}>
+      aria-labelledby={`${formId}-connection-tab`} data-editor-section="connection" {...transition.panelProps("connection")}>
       <BasicDetails {...props} />
       <SettingsGroup title={t("codex.official.title")}>
         <OfficialLoginPanel app="codex" />
       </SettingsGroup>
-      <ProviderAdvancedSettings>
-        <SubscriptionSettings busy={busy} editor={editor} />
-        <ProviderNotesField busy={busy} value={draft.notes ?? ""} onChange={(notes) => setDraft((current) => ({ ...current, notes }))} />
-      </ProviderAdvancedSettings>
+      {props.diagnostics}
     </div>
     <div className="asb-provider-editor-section" role="tabpanel" id={`${formId}-parameters-panel`}
-      aria-labelledby={`${formId}-parameters-tab`} data-editor-section="parameters" hidden={section !== "parameters"}>
+      aria-labelledby={`${formId}-parameters-tab`} data-editor-section="parameters" {...transition.panelProps("parameters")}>
       <ProviderParametersPage value={draft.parameters} parameters={parameters} busy={busy}
         baseline={editor.parameterBaseline} changeCount={props.parameterChangeCount}
         onChange={(value) => setDraft((current) => ({ ...current, parameters: value }))} />

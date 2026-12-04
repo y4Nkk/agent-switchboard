@@ -8,6 +8,7 @@
 @import "./base/shell.css";
 @import "./base/sidebar-update.css";
 @import "./base/workspace-main.css";
+@import "./base/panel-slide.css";
 @import "./base/scroll-area.css";
 @import "./base/workspace-subpage.css";
 @import "./base/buttons.css";
@@ -44,6 +45,7 @@
 @import "./base/resource-usage.css";
 @import "./base/tables-backups.css";
 @import "./base/logs-and-usage.css";
+@import "./base/probe.css";
 @import "./base/model-usage-progress.css";
 @import "./base/request-usage.css";
 @import "./base/sessions.css";
@@ -144,27 +146,6 @@
   clip-path: inset(50%);
   overflow: hidden;
   white-space: nowrap;
-}
-
-/* Client mark inside a segment or picker; sized to the icon set, unlike the
-   larger mark a tab carried. */
-.asb-seg-logo {
-  display: block;
-  width: var(--asb-icon-size-sm);
-  height: var(--asb-icon-size-sm);
-  object-fit: contain;
-}
-
-.asb-client-management-tab-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--asb-space-unit);
-}
-
-.asb-client-management-tab-logo {
-  width: var(--asb-icon-size-sm);
-  height: var(--asb-icon-size-sm);
-  object-fit: contain;
 }
 
 @media (prefers-reduced-motion: reduce) {

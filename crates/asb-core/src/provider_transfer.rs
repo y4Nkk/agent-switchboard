@@ -158,7 +158,7 @@ pub fn write_transfer_sql(
 
     let mut sql = String::new();
     sql.push_str("-- Agent Switchboard 供应商导出文件（完整配置）。\n");
-    sql.push_str("-- 在其他设备打开「供应商 → 导入 / 导出 → 导入 SQL」选择本文件即可导入。\n");
+    sql.push_str("-- 在其他设备打开「供应商 → 导入导出 → 导入 SQL」选择本文件即可导入。\n");
     sql.push_str("-- 文件包含 API 密钥，请妥善保管。\n");
     sql.push_str("BEGIN TRANSACTION;\n");
     sql.push_str(TRANSFER_SCHEMA);

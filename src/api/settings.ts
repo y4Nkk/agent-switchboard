@@ -35,6 +35,11 @@ export interface SettingChoiceOption {
   required?: boolean;
 }
 
+export interface IntegerBounds {
+  min: number;
+  max: { kind: "technical" | "percentage" | "tokens"; value: number };
+}
+
 /** One backend-owned parameter or client preference. */
 export type SettingSpec = { minimumVersion?: string } & (
   | {
@@ -63,8 +68,7 @@ export type SettingSpec = { minimumVersion?: string } & (
       label: string;
       group: string;
       control: "integer" | "stringInteger";
-      min: number;
-      max: number;
+      bounds: IntegerBounds;
       options: [];
     });
 
@@ -112,6 +116,7 @@ export interface ClientConfigurationChanges {
   claudeExtra?: Record<string, unknown>;
   subagents?: Partial<CodexSubagentSettings>;
   permissionProfile?: SettingValue;
+  migrateLegacySandboxTo?: string;
 }
 
 /** One hash-bound client-configuration file candidate. */

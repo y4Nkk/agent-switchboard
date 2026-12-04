@@ -70,11 +70,11 @@ export function useSkillUpdates(ext: Extensions, applies: ExtensionApplies) {
   const reportMap = new Map(reports.filter((report) => items.some((item) => item.id === report.definitionId &&
     item.revision === report.revision)).map((report) => [report.definitionId, report]));
   const updatable = reports.filter((report): report is SkillUpdate => report.status === "available" && canUpdate(report, items));
-  const check = async (ids: string[]) => {
-    if (ids.length === 0) return;
+  const check = async (ids: string[], quiet = false) => {
+    if (ids.length === 0) return true;
     const result = await ext.checkUpdates(ids);
-    if (!result) return;
-    setReports((previous) => [...result, ...previous.filter((report) => !ids.includes(report.definitionId))]);
+    if (result || quiet) setReports((previous) => [...(result ?? []), ...previous.filter((report) => !ids.includes(report.definitionId))]);
+    if (!result || quiet) return result?.every((report) => report.status !== "failed") ?? false;
     const failures = result.filter((report) => report.status === "failed");
     if (failures.length > 0) toast({
       kind: "warning", title: toastMessage("extensions.updates.checkFailedCount", { count: failures.length }),
@@ -87,6 +87,7 @@ export function useSkillUpdates(ext: Extensions, applies: ExtensionApplies) {
     else if (result.length > 0 && result.every((report) => report.status === "current")) {
       toast({ kind: "success", title: toastMessage("extensions.updates.allUpToDate") });
     }
+    return true;
   };
   const update = (selected: SkillUpdate[]) => updateSkills(ext, applies, updatable, selected,
     (ids) => setReports((previous) => previous.filter((report) => !ids.includes(report.definitionId))));

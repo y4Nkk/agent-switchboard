@@ -83,7 +83,10 @@ pub async fn resolve_skill_source(
     blocking(move || {
         let fetch: sources::HttpFetch = &sources::http_fetch;
         let scanned = sources::resolve_github_source(&repo, &subpath, ref_name.as_deref(), fetch)
-            .map_err(source_error)?;
+            .map_err(|error| match error {
+                sources::SourceError::GithubRateLimited(_) => source_error(error),
+                _ => detailed_source_error(error),
+            })?;
         let dtos: Vec<SkillCandidateDto> = scanned.iter().map(candidate_dto).collect();
         cache_candidates(scanned);
         Ok(dtos)

@@ -1,5 +1,4 @@
 @import "./provider-editor-sections.css";
-@import "./provider-editor-disclosures.css";
 
 .asb-provider-form {
   display: grid;
@@ -22,31 +21,71 @@
 .asb-provider-field-grid > .asb-field:has(textarea) { grid-column: 1 / -1; }
 @media (max-width: 580px) {
   .asb-provider-field-grid { grid-template-columns: minmax(0, 1fr); }
-  .asb-provider-advanced-action { align-items: stretch; flex-direction: column; }
-  .asb-provider-advanced-action > .asb-btn { width: 100%; }
 }
 
 @container settings-layout (max-width: 36rem) {
   .asb-provider-field-grid { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* Apple-like typography here is deliberately local: the user-selected app font
-   remains authoritative, while hierarchy comes from tighter tracking and a
-   restrained 600/400 weight contrast. Shared editor prose (field labels,
-   controls, notes) lives in forms.css; these rules are provider-specific. */
-.asb-provider-editor .asb-provider-advanced-action strong {
+.asb-action-menu.asb-provider-preset-popover {
+  display: flex;
+  flex-direction: column;
+  inline-size: var(--trigger-width);
+  min-inline-size: 0;
+  overflow: hidden;
+}
+
+.asb-provider-preset-search {
+  flex: none;
+  margin-block-end: var(--asb-space-1);
+}
+
+.asb-provider-preset-options {
+  min-block-size: 0;
+  max-block-size: 18rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.asb-action-menu-item.asb-provider-preset-option {
+  display: grid;
+  gap: var(--asb-space-hairline);
+}
+
+.asb-provider-preset-endpoint {
+  overflow: hidden;
+  color: var(--asb-text-muted);
+  font: var(--asb-text-caption);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.asb-provider-preset-empty {
+  padding: var(--asb-space-2);
   color: var(--asb-text-muted);
   font: var(--asb-text-label);
-  font-weight: 600;
+}
+
+.asb-provider-preset-date {
+  flex: none;
+  padding: var(--asb-space-1) var(--asb-space-2) 0;
+  border-block-start: 1px solid var(--asb-hairline);
+  color: var(--asb-text-muted);
+  font: var(--asb-text-caption);
+}
+
+.asb-provider-identity-value {
+  display: flex;
+  align-items: center;
+  gap: var(--asb-space-2);
+  min-height: var(--asb-control-height);
+  margin: 0;
+  color: var(--asb-text);
+  font: var(--asb-text-body);
   letter-spacing: -0.01em;
 }
 
-.asb-provider-editor .asb-provider-identity-value {
-  letter-spacing: -0.01em;
-}
-
-.asb-provider-editor .asb-collapsible-trigger-value,
-.asb-provider-editor .asb-provider-advanced-action span {
+.asb-provider-editor .asb-collapsible-trigger-value {
   font: var(--asb-text-caption);
   letter-spacing: -0.005em;
 }

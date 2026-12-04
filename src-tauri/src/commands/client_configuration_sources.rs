@@ -80,10 +80,10 @@ pub async fn inspect_client_configuration_sources(
 pub(super) fn validate_client_changes(
     state: &LocalState, target: AppKind, changes: &ClientConfigurationChanges, directory: Option<&str>,
 ) -> Result<(), CommandError> {
-    if changes.permission_profile.is_some() && codex::fragment_selects_profile(state).map_err(source_error)? {
-        return Err(source_error("The saved Codex common fragment owns default_permissions".into()));
+    if changes.changes_permission_profile() {
+        codex::validate_profile_fragment(state, changes.migrate_legacy_sandbox_to.is_some()).map_err(source_error)?;
     }
-    if let Some(SettingValue::Explicit { value: asb_core::contracts::ConfigValue::Str(name) }) = &changes.permission_profile {
+    if let Some(name) = changes.explicit_permission_profile() {
         let cwd = directory.map(project_directory).transpose().map_err(source_error)?;
         let installation = resolve_installation(AppKind::Codex).map_err(source_error)?;
         return codex::validate_profile(state, &installation, cwd.as_deref(), name).map_err(source_error);

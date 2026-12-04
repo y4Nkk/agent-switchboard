@@ -2,8 +2,10 @@ import { useEffect } from "react";
 import { useI18n } from "../i18n";
 import { CodexProvidersPage } from "../pages/CodexProvidersPage";
 import { ProviderImportPage } from "../pages/ProviderImportPage";
+import { DualRelay } from "../components/DualRelay";
 import { ProviderConversionPicker } from "../components/provider-editor/ProviderConversionPicker";
 import { ProviderConversionBatchView } from "../components/provider-editor/ProviderConversionBatchView";
+import { useRouteCardNotices } from "../components/useRouteCardNotices";
 import { ProvidersPage } from "../pages/ProvidersPage";
 import { useClientRouteTransition } from "./useClientRouteTransition";
 import { useOnReturnToRoot } from "./PageRoot";
@@ -15,12 +17,14 @@ export function ProvidersWorkspace({ model, active }: { model: SwitchboardModel;
   const { snapshot, appFilter, activeProfileId, providers, providerSwitch, appSettingsState, busy, operations } = model;
   const { discoveryState, ccImport, sqlImport } = model;
   const { route, userConfigRoute, codexEditorSession, claudeEditorSession, editorNavigation } = useProvidersWorkspaceRoute(model, active);
+  const { cards, markRead } = useRouteCardNotices(snapshot.statuses, snapshot.locks);
+  const overview = <DualRelay cards={cards} profiles={snapshot.relayProfiles} markRead={markRead} />;
   return (
     <div ref={route.workspaceRef} className="asb-client-route-workspace">
       <ProviderConversionFlow model={model} active={active && !importing} />
       {providers.pendingReleaseError != null && <p className="asb-field-help" role="status">{t("operations.save.retryRelease")}</p>}
       {importing && <div className="asb-subpage-route" hidden={!active}>
-        <ProviderImportPage appFilter={appFilter} discovery={discoveryState.discovery} busy={busy}
+        <ProviderImportPage active={active} appFilter={appFilter} discovery={discoveryState.discovery} busy={busy}
           ccScan={ccImport.ccScan} ccSelected={ccImport.ccSelected} ccResult={ccImport.ccResult} ccDirectory={ccImport.ccDirectory}
           sqlScan={sqlImport.sqlScan} sqlSelected={sqlImport.sqlSelected} sqlResult={sqlImport.sqlResult}
           onBack={() => model.setProviderView({ kind: "list" })}
@@ -32,7 +36,7 @@ export function ProvidersWorkspace({ model, active }: { model: SwitchboardModel;
           onError={model.reportError} />
       </div>}
       <CodexProvidersPage
-        active={active && !importing && appFilter === "codex"} leaving={route.leavingApp === "codex"} routeContentRef={route.contentRefs.codex}
+        active={active && !importing && appFilter === "codex"} leaving={route.isLeaving("codex")} routeContentRef={route.contentRefs.codex}
         onSelectApp={route.selectApp} records={snapshot.codexRecords}
         officialRecord={snapshot.codexOfficialRecords[0] ?? null}
         activeProfileId={activeProfileId("codex")}
@@ -50,12 +54,12 @@ export function ProvidersWorkspace({ model, active }: { model: SwitchboardModel;
         expandedUsageIds={appSettingsState.appSettings?.expandedUsageIds ?? []}
         onToggleUsage={(profileId) => appSettingsState.toggleUsageExpanded(profileId)}
         onSaveUsageQuery={providers.saveCodexProfileUsageQuery}
-        loginBlocker={snapshot.loginBlocker} statuses={snapshot.statuses} relayProfiles={snapshot.relayProfiles} locks={snapshot.locks}
+        loginBlocker={snapshot.loginBlocker} overview={overview}
         userConfigModel={userConfigRoute?.model ?? null} userConfigWarnings={userConfigRoute?.scopeWarnings ?? []} />
-    <ProvidersPage active={active && !importing && appFilter === "claude"} leaving={route.leavingApp === "claude"} routeContentRef={route.contentRefs.claude}
+    <ProvidersPage active={active && !importing && appFilter === "claude"} leaving={route.isLeaving("claude")} routeContentRef={route.contentRefs.claude}
       onSelectApp={route.selectApp} view={model.providerView} onViewChange={model.setProviderView}
-      profiles={snapshot.profiles} relayProfiles={snapshot.relayProfiles}
-      activeProfileId={activeProfileId("claude")} statuses={snapshot.statuses} locks={snapshot.locks}
+      profiles={snapshot.profiles} overview={overview}
+      activeProfileId={activeProfileId("claude")}
       userConfigModel={userConfigRoute?.model ?? null} userConfigWarnings={userConfigRoute?.scopeWarnings ?? []}
       editorNavigation={editorNavigation} editorSession={claudeEditorSession} onNew={providers.newEditor}
       busy={busy || !!providers.pendingSave} expandedUsageIds={appSettingsState.appSettings?.expandedUsageIds ?? []}
@@ -121,10 +125,6 @@ function useProvidersWorkspaceRoute(model: SwitchboardModel, active: boolean) {
     onRequestHandled: providers.handleEditorRequest,
     onReplaceSession: providers.replaceEditorSession,
     onReload: providers.reloadEditor,
-    onOpenClientConfiguration: (trigger: HTMLButtonElement) => {
-      const editor = providers.editorSession;
-      if (active && !busy && editor) model.openProviderConfiguration({ app: editor.app, editorInstanceId: editor.instanceId, trigger });
-    },
     inventory: { codex: snapshot.codexRecords, profiles: [...snapshot.records, ...snapshot.codexOfficialRecords],
       activeIds: { codex: activeProfileId("codex"), claude: activeProfileId("claude") } },
   };

@@ -18,7 +18,7 @@ import {
   type ConfigFileStatus,
 } from "../api/client";
 import { changedSettingValues, type ClientSettingsEditorState } from "../app/useClientSettings";
-import { sameSettingValue } from "../lib/setting-values";
+import { integerSettingIssue, sameSettingValue } from "../lib/setting-values";
 import { useI18n } from "../i18n";
 import { Button } from "./Button";
 import { ConfirmSheet } from "./ConfirmSheet";
@@ -181,6 +181,8 @@ export function useClientConfigurationApply(
   const subagentStale = !!changes?.subagents && (props.subagentBaseline?.configHash !== source?.contentHash
     || props.subagentBaseline?.fileExists !== source?.exists);
   const fileIsWritable = !props.configStatus?.readError && (!props.configStatus?.exists || props.configStatus.syntaxOk);
+  const canApply = fileIsWritable && changes !== null && !subagentStale
+    && !state.editor?.specs.some((spec) => integerSettingIssue(spec, changes.settings[spec.key]) !== null);
   const recoveryReady = fileIsWritable && state.phase === "clean" && !props.hasUnsavedConfigurationDraft;
   const extraCount = app === "claude" ? extraConfigurationCount(state.editor?.settings.claudeExtra) : 0;
   const start = () => { setStatus(null); setApplying(true); };
@@ -195,7 +197,7 @@ export function useClientConfigurationApply(
     onSuccess: (message) => { setStatus(message); onCommitted(); props.onApplied(); },
   });
   const prepareApply = () => {
-    if (!changes || !source || !state.editor || subagentStale || !fileIsWritable || busy || applying) return;
+    if (!changes || !source || !state.editor || !canApply || busy || applying) return;
     setPendingApply(null); setApplyError(null); start();
     const directory = changes.permissionProfile ? props.directory : null;
     void previewClientConfigurationApply(app, source, state.editor.settingsHash, changes, directory).then((preview) => {
@@ -225,7 +227,7 @@ export function useClientConfigurationApply(
     pendingCount,
     extraConfigurationCount: extraCount,
     hasExtraConfiguration: extraCount > 0,
-    canApply: fileIsWritable && !!changes && !subagentStale,
+    canApply,
     canNativeReset: recoveryReady,
     canClearExtra: recoveryReady && extraCount > 0,
     pendingApply,

@@ -23,6 +23,7 @@ import { ScrollArea } from "./ScrollArea";
 import { SettingsFields } from "./SettingsFields";
 import { SettingsLayout } from "./SettingsLayout";
 import { CodexPermissionProfile } from "./CodexPermissionProfile";
+import { CodexPermissionMigrationDialog } from "./CodexPermissionMigrationDialog";
 import { ClientConfigurationSourcesDialog, useClientConfigurationSources } from "./ClientConfigurationSources";
 import { WorkspaceHeader } from "./WorkspaceHeader";
 import { useUnsavedChanges } from "./useUnsavedChanges";
@@ -34,7 +35,6 @@ interface ClientSettingsPanelProps {
   routeContentRef: RefCallback<HTMLElement>;
   app: AppKind;
   onSelectApp: (app: AppKind) => void;
-  onReturnToProviderEditor?: () => void;
   editorState: ClientSettingsEditorState;
   busy: boolean;
   configStatus: ConfigFileStatus | undefined;
@@ -109,7 +109,7 @@ function ClientConfigurationReview({
 function ClientPreferencesEditor(props: ClientSettingsPanelProps & {
   actualValues?: Record<string, SettingValue>;
   report: ConfigurationSources | null;
-  onInspectSources: () => void;
+  onOpen: (section: ClientSettingsSection) => void;
   onViewGroupCode: (group: string) => void;
 }) {
   const { editorState: state, app, busy, subagents } = props;
@@ -173,20 +173,17 @@ function ClientPreferencesEditor(props: ClientSettingsPanelProps & {
         />
       )}
       {subagentSettings}
-      {remainingGroups.length > 0 && (
-        <>
-          {app === "codex" && <CodexPermissionProfile status={props.configStatus} report={props.report}
-            baseline={source?.permissionProfile ?? undefined} draft={state.permissionProfile} busy={busy}
-            inspect={props.onInspectSources} onChange={props.onPermissionProfileChange}
-            onViewCode={() => props.onViewGroupCode(codexPermissionProfileTitle)} />}
-          <SettingsFields {...fieldProps} groups={remainingGroups} />
-        </>
-      )}
+      {app === "codex" && <CodexPermissionProfile status={props.configStatus} report={props.report}
+        baseline={source?.permissionProfile ?? undefined} draft={state.permissionProfile} busy={busy}
+        inspect={() => props.onOpen("sources")} onChange={props.onPermissionProfileChange}
+        onRepair={() => props.onOpen("permissionMigration")}
+        onViewCode={() => props.onViewGroupCode(codexPermissionProfileTitle)} />}
+      {remainingGroups.length > 0 && <SettingsFields {...fieldProps} groups={remainingGroups} />}
     </>
   );
 }
 
-type ClientSettingsSection = "directory" | "review" | "instructions" | "reset" | "sources";
+type ClientSettingsSection = "directory" | "review" | "instructions" | "reset" | "sources" | "permissionMigration";
 
 /** The client picker and configuration tools share the workspace header. */
 function ClientSettingsToolbar({
@@ -202,11 +199,7 @@ function ClientSettingsToolbar({
   const working = panel.busy || configuration.applying;
   return (
     <WorkspaceHeader
-      title={t(panel.onReturnToProviderEditor ? "clientConfig.sharedTitle" : "clientConfig.title")}
-      back={panel.onReturnToProviderEditor && <Button autoFocus={panel.active} variant="back" disabled={working}
-        aria-label={t("clientConfig.backToProviderEditor")} onClick={panel.onReturnToProviderEditor}>
-        <span aria-hidden="true">←</span>
-      </Button>}
+      title={t("clientConfig.title")}
       primary={
         <ClientPicker
           app={panel.app}
@@ -371,7 +364,7 @@ export function ClientSettingsPanel(props: ClientSettingsPanelProps) {
   }, onClose);
   const open = (next: ClientSettingsSection) => {
     setOpenSection(next);
-    if (next === "sources") sources.check();
+    if (next === "sources" || next === "permissionMigration") sources.check();
   };
   const dialog = { panel: props, onClose };
   const section = props.active ? openSection : null;
@@ -389,7 +382,7 @@ export function ClientSettingsPanel(props: ClientSettingsPanelProps) {
         <ClientSettingsToolbar panel={props} configuration={configuration} onOpen={open} />
         <SettingsLayout ref={props.routeContentRef}>
           <ClientPreferencesEditor {...props} busy={props.busy || configuration.applying}
-            actualValues={actualValues} report={sources.report} onInspectSources={() => open("sources")}
+            actualValues={actualValues} report={sources.report} onOpen={open}
             onViewGroupCode={(codeGroup) => setOpenSection({ codeGroup })} />
         </SettingsLayout>
       </div>
@@ -401,6 +394,8 @@ export function ClientSettingsPanel(props: ClientSettingsPanelProps) {
     )}
     {section === "review" && <ConfigurationReviewDialog {...dialog} />}
     {section === "sources" && <ClientConfigurationSourcesDialog app={props.app} sources={sources} onClose={onClose} />}
+    {section === "permissionMigration" && editor && <CodexPermissionMigrationDialog
+      editor={editor} sources={sources} busy={props.busy} onClose={onClose} onApplied={props.onFileApplied} />}
     {section === "instructions" && <GlobalInstructionsDialog {...dialog} />}
     {section === "reset" && <NativeResetDialog {...dialog} configuration={configuration} />}
     {section && typeof section === "object" && <ClientSettingsCodeDialog app={props.app} group={section.codeGroup}

@@ -126,13 +126,17 @@ impl ClientFile {
 }
 
 fn candidate(
-    state: &crate::local_state::LocalState, target: AppKind,
+    state: &crate::local_state::LocalState, gateway: &crate::gateway::GatewayController, target: AppKind,
     file: &ClientFile, mut settings: SettingsValues, changes: &ClientConfigurationChanges,
     directory: Option<&str>,
 ) -> Result<(SettingsValues, String), CommandError> {
     let rendered = asb_core::adapter::render_client_changes(target, &file.text, changes)
         .map_err(|error| CommandError::new("client-configuration-preview-failed", error.to_string()))?;
     super::client_configuration_sources::validate_client_changes(state, target, changes, directory)?;
+    if changes.migrate_legacy_sandbox_to.is_some() {
+        super::switching::validate_client_configuration_backup(state, gateway, target, &file.text, file.exists)?;
+        settings.settings.retain(|key, _| !asb_core::adapter::codex::is_legacy_sandbox_path(key));
+    }
     for key in &changes.keep_file_values {
         if !matches!(settings.settings.remove(key), Some(SettingValue::Explicit { .. })) {
             return Err(CommandError::new("client-configuration-rejected", "该字段没有已保存的 ASB 共用值"));
@@ -292,6 +296,7 @@ pub async fn preview_client_configuration_apply(
     directory: Option<String>,
 ) -> Result<ClientConfigurationChangesPreview, CommandError> {
     let state = state(&app)?;
+    let gateway = app.state::<crate::gateway::GatewayController>().inner().clone();
     blocking(move || {
         let stored = state.configuration().get_client_settings(target).map_err(store_error)?;
         if stored.settings_hash != expected_settings_hash {
@@ -299,14 +304,15 @@ pub async fn preview_client_configuration_apply(
         }
         let source = ClientFile::read(&state, target)?;
         source.verify_source(&expected_source_hash, expected_source_exists)?;
-        let (settings, rendered) = candidate(&state, target, &source, stored.settings, &changes, directory.as_deref())?;
+        let (settings, rendered) = candidate(&state, &gateway, target, &source, stored.settings, &changes, directory.as_deref())?;
+        let diff_scope = if changes.migrate_legacy_sandbox_to.is_some() { PreviewDiff::Full } else { PreviewDiff::Owned };
         let file = preview_rendered(
             target,
             &source.path,
             &state.backup_dir(),
             &source.text,
             &rendered,
-            PreviewDiff::Owned,
+            diff_scope,
         )
         .map_err(CommandError::from)?;
         Ok(ClientConfigurationChangesPreview {
@@ -362,13 +368,14 @@ pub async fn commit_client_configuration_apply(
         if before.settings_hash != expected_settings_hash {
             return Err(CommandError::keyed("client-configuration-preview-stale", "errors.cfg.previewStaleSettingsChanged", "通用配置意图已变化，请重新读取"));
         }
-        let (settings, rendered) = candidate(&state, target, &source, before.settings, &changes, directory.as_deref())?;
+        let gateway = app.state::<crate::gateway::GatewayController>();
+        let (settings, rendered) = candidate(&state, gateway.inner(), target, &source, before.settings, &changes, directory.as_deref())?;
         if settings_result_hash(&settings)? != expected_settings_result_hash {
             return Err(CommandError::keyed("client-configuration-preview-stale", "errors.cfg.previewStaleSettingsChanged", "预览中的 ASB 设置已变化，请重新预览"));
         }
         commit_rendered_client_configuration(
             &state,
-            app.state::<crate::gateway::GatewayController>().inner(),
+            gateway.inner(),
             target,
             &source.text,
             source.exists,

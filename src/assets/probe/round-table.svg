@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">
+  <defs>
+    <linearGradient id="table" x1=".15" x2=".85" y1="0" y2="1">
+      <stop stop-color="#F7DED5"/>
+      <stop offset="1" stop-color="#D39AB0"/>
+    </linearGradient>
+    <linearGradient id="inlay" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#FEF0E6"/>
+      <stop offset="1" stop-color="#E9BEC5"/>
+    </linearGradient>
+    <g id="chair">
+      <path d="M-10-2c0-5 3-8 10-8s10 3 10 8v6c0 3-2 5-5 5H-5c-3 0-5-2-5-5Z" fill="#704D65" opacity=".25" transform="translate(0 1.9)"/>
+      <path d="M-10-2c0-5 3-8 10-8s10 3 10 8v6c0 3-2 5-5 5H-5c-3 0-5-2-5-5Z" fill="currentColor" stroke="#815869" stroke-width="1.25"/>
+      <path d="M-6.5 0C-6.5-2-4-4 0-4s6.5 2 6.5 4v3c0 2-1 3-3 3h-7c-2 0-3-1-3-3Z" fill="#FCEEE6" opacity=".55"/>
+      <path d="M-7-4.3C-4-8 4-8 7-4.3" fill="none" stroke="#FFF4E9" stroke-width="1.03" stroke-linecap="round" opacity=".8"/>
+    </g>
+  </defs>
+
+  <ellipse cx="80" cy="87" rx="57" ry="7" fill="#704660" opacity=".13"/>
+  <path d="M83 7c20 .3 39 11 48 27" fill="none" stroke="#B66E93" stroke-width="1.65" stroke-linecap="round" stroke-dasharray="3 3.5"/>
+  <use href="#chair" transform="translate(80 13)" color="#BA7396"/>
+  <use href="#chair" transform="translate(125 37) rotate(65)" color="#BA7396"/>
+  <use href="#chair" transform="translate(35 37) rotate(-65)" color="#D7B1C5"/>
+
+  <path d="M47 50c0-15 15-25 33-25s33 10 33 25v5c0 15-15 26-33 26S47 70 47 55Z" fill="#9E627F" stroke="#7E556D" stroke-width="1.35"/>
+  <ellipse cx="80" cy="49" rx="33" ry="25" fill="url(#table)" stroke="#95647C" stroke-width="1.4"/>
+  <ellipse cx="80" cy="49" rx="27.6" ry="20.5" fill="none" stroke="#FBE9E0" stroke-opacity=".85" stroke-width="1.1"/>
+  <ellipse cx="80" cy="49" rx="21.6" ry="15.7" fill="url(#inlay)" stroke="#C288A0" stroke-width="1"/>
+  <path d="M64 29c7-3 15-4 22-3m-28 26c1 5 5 8 10 10m21 2c6-2 10-5 12-8" fill="none" stroke="#FCECE0" stroke-width="1.1" stroke-linecap="round" opacity=".8"/>
+  <path d="M80 42c2 3 4 5 8 7-4 2-6 4-8 7-2-3-4-5-8-7 4-2 6-4 8-7Z" fill="#BB7996" fill-opacity=".5"/>
+  <circle cx="80" cy="49" r="2.1" fill="#815669" opacity=".6"/>
+
+  <use href="#chair" transform="translate(53 80) rotate(-140)" color="#D7B1C5"/>
+  <use href="#chair" transform="translate(107 80) rotate(140)" color="#D7B1C5"/>
+</svg>

@@ -61,7 +61,7 @@ export function Tabs<T extends string>({ value, onChange, scope, tabs, label }: 
                 : enabled[(position + (forward ? 1 : enabled.length - 1)) % enabled.length];
             if (next === index) return;
             onChange(tabs[next].value);
-            buttons.current[next]?.focus();
+            buttons.current[next]?.focus({ preventScroll: true });
           }}
         >
           {tab.label}

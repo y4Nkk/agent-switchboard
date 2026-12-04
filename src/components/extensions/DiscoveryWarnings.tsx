@@ -51,7 +51,7 @@ function remediationText(diagnostic: ExtensionDiagnostic, t: TFunction): string 
     case "auto":
       return t("importDiscovery.warn.remediationLine", { label: t(REMEDIATION_LABELS.auto), reason: diagnostic.remediation.reason });
     case "manual":
-      return t("importDiscovery.warn.remediationLine", { label: t(REMEDIATION_LABELS.manual), reason: diagnostic.remediation.reason });
+      return t("importDiscovery.warn.remediationLine", { label: t(REMEDIATION_LABELS.manual), reason: catalogText(diagnostic.remediation.reason, t) });
     case "info":
       return t(REMEDIATION_LABELS.info);
   }

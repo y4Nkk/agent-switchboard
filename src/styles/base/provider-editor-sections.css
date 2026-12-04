@@ -78,3 +78,37 @@
 .asb-model-picker-dialog-list .asb-checkbox { flex: 1 1 auto; min-width: 0; }
 .asb-model-picker-dialog-list .asb-checkbox-label { overflow-wrap: anywhere; }
 .asb-model-picker-dialog-list .asb-field-help { flex: none; white-space: nowrap; }
+
+.asb-action-menu.asb-model-price-popover {
+  inline-size: min(22rem, calc(100vw - var(--asb-space-4)));
+  padding: var(--asb-space-2);
+}
+.asb-model-price-dialog {
+  display: grid;
+  gap: var(--asb-space-2);
+  color: var(--asb-text);
+}
+.asb-model-price-heading,
+.asb-model-price-source {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--asb-space-1);
+}
+.asb-model-price-model {
+  display: grid;
+  gap: var(--asb-space-unit);
+  font: var(--asb-text-label);
+}
+.asb-model-price-model > select { inline-size: 100%; min-inline-size: 0; }
+.asb-model-price-dialog code { overflow-wrap: anywhere; }
+.asb-model-price-meta,
+.asb-model-price-source {
+  margin: 0;
+  color: var(--asb-text-muted);
+  font: var(--asb-text-caption);
+}
+.asb-model-price-source { flex-wrap: wrap; }
+.asb-model-price-source a { color: var(--asb-link); }
+.asb-model-price-dialog .asb-fact-row { grid-template-columns: minmax(0, 1fr) max-content; }
+.asb-model-price-dialog .asb-fact-row dd { text-align: end; }

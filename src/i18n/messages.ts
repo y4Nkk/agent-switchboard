@@ -21,6 +21,7 @@ import { messages as common } from "./messages/common.ts";
 import { messages as errors } from "./messages/errors.ts";
 import { messages as extcap } from "./messages/extcap.ts";
 import { messages as extensions } from "./messages/extensions.ts";
+import { messages as extensionMaintenance } from "./messages/extension-maintenance.ts";
 import { messages as format } from "./messages/format.ts";
 import { messages as gateway } from "./messages/gateway.ts";
 import { messages as importDiscovery } from "./messages/importDiscovery.ts";
@@ -67,6 +68,7 @@ export const messages = Object.freeze({
   ...errors,
   ...extcap,
   ...extensions,
+  ...extensionMaintenance,
   ...format,
   ...gateway,
   ...importDiscovery,

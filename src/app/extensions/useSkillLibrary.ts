@@ -76,7 +76,15 @@ function useSkillSourceUpdates({ refresh, runExclusive }: SkillLibraryDeps) {
       }),
     [refresh, runExclusive],
   );
-  return { checkUpdates, advanceSkillUpdates, restoreSkillVersion };
+  const linkSkillSource = useCallback(
+    (definitionId: string, candidateId: string, expectedRevision: number) =>
+      runExclusive(async (): Promise<SkillUpdatePreparation> => {
+        const definition = await setSkillVersion(definitionId, expectedRevision, { kind: "linkSource", candidateId });
+        return definitionUpdatePreparation(definition, await refresh());
+      }),
+    [refresh, runExclusive],
+  );
+  return { checkUpdates, advanceSkillUpdates, restoreSkillVersion, linkSkillSource };
 }
 
 function useLocalSkills({ refresh, runExclusive }: SkillLibraryDeps) {

@@ -1,51 +1,23 @@
-import { useLayoutEffect, useRef } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
-import type { AppKind, ConfigFileStatus, LockStatus, RouteState } from "../api/client";
+import type { AppKind, RouteState } from "../api/client";
 import type { TFunction } from "../i18n";
 import { useI18n } from "../i18n";
-import { localizedMessageText } from "../i18n/errors";
 import { clientName } from "../lib/client-name";
 import { currentProviderName, currentProviderProfile, type ActiveProfileRef } from "../lib/current-provider-name";
-import { ClientLogo } from "./ClientLogo";
+import { Button } from "./Button";
 import { FactList } from "./FactList";
 import { ProviderEndpoint } from "./ProviderRowControls";
+import { RouteCardEngraving } from "./RouteCardEngraving";
 import { Tooltip } from "./Tooltip";
+import type { RouteCardContent, RouteNotice } from "./useRouteCardNotices";
 import "../styles/base/route-cards.css";
 
 interface RouteCardProps {
   app: AppKind;
-  status: ConfigFileStatus | undefined;
+  card: RouteCardContent;
   profiles: readonly ActiveProfileRef[];
-  lock: LockStatus | undefined;
-}
-
-function configurationNotes(status: ConfigFileStatus | undefined, t: TFunction): string[] {
-  if (!status) return [];
-  const notes: string[] = [];
-  if (status.recoveryIssue) {
-    notes.push(t("providers.route.notes.recoveryBlocked", { detail: status.recoveryIssue }));
-  }
-  if (status.readError) {
-    return [...notes, t("providers.route.notes.readError", { detail: status.readError })];
-  }
-  if (!status.exists) return [...notes, t("providers.route.notes.missing")];
-  if (!status.syntaxOk) return [...notes, t("providers.route.notes.syntaxError")];
-  if (status.clientSettingsError) {
-    notes.push(t("providers.route.notes.settingsError", { detail: status.clientSettingsError }));
-  }
-  return [...notes, ...(status.route?.scopeWarnings ?? []).map((warning) => localizedMessageText(warning, t))];
-}
-
-function lockNote(lock: LockStatus | undefined, t: TFunction): string | null {
-  if (!lock) return null;
-  switch (lock.state) {
-    case "free": return null;
-    case "stale": return t("providers.route.lock.stale");
-    case "held": return t("providers.route.lock.held", {
-      name: lock.processName ?? (lock.pid ? t("providers.route.lock.process", { pid: lock.pid }) : t("providers.route.lock.otherProcess")),
-    });
-    case "indeterminate": return t("providers.route.lock.indeterminate", { detail: lock.reason });
-  }
+  markRead: (notices: readonly RouteNotice[]) => void;
 }
 
 function accessLabel(route: RouteState | null, t: TFunction): string {
@@ -74,30 +46,29 @@ function useContinuousFlowPhase() {
 }
 
 /** Summarizes observed configuration facts without treating valid syntax as health. */
-function RouteCard({
-  app, status, profiles, lock,
-}: RouteCardProps) {
+function RouteCard({ app, card, profiles, markRead }: RouteCardProps) {
   const { t } = useI18n();
   const cardRef = useContinuousFlowPhase();
-  const readable = status && !status.readError && status.exists && status.syntaxOk;
-  const route = readable ? status.route : null;
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const { status, route, information, warnings } = card;
   const activeProfile = currentProviderProfile(status, profiles);
   const modelValue = route ? route.model ?? t("providers.label.clientDefault") : t("providers.label.notRead");
   const serviceValue = serviceAddress(route, t);
-  const information = !status ? t("providers.route.notes.notRead")
-    : readable && status.activeProfileId === null ? t("providers.route.notes.unlinked") : null;
-  const notes = configurationNotes(status, t);
-  const lockWarning = lockNote(lock, t);
-  if (lockWarning) notes.push(lockWarning);
+
+  function dismiss(notices: readonly RouteNotice[]) {
+    headingRef.current?.focus({ preventScroll: true });
+    markRead(notices);
+  }
+
   return (
     <section ref={cardRef} className={`asb-route-card${route ? " is-on" : ""}`} data-app={app} aria-label={t("providers.route.cardAria", { client: clientName(app) })}>
+      <RouteCardEngraving app={app} />
       <div className="asb-route-card-body">
         <div>
-          <div className="asb-route-ident">
-            <ClientLogo app={app} className="asb-route-logo" />
-            <span className="asb-route-client">{clientName(app)}</span>
-          </div>
-          <h3 className="asb-route-provider">{route ? currentProviderName(status, profiles) : t("providers.label.notRead")}</h3>
+          <span className="asb-route-client">{clientName(app)}</span>
+          <h3 ref={headingRef} tabIndex={-1} className="asb-route-provider">
+            {route ? currentProviderName(status, profiles) : t("providers.label.notRead")}
+          </h3>
         </div>
         <div className="asb-route-values">
           <FactList inline rows={[
@@ -113,14 +84,33 @@ function RouteCard({
             </span> },
           ]} />
         </div>
-        {information && <p className="asb-route-info" role="status">{information}</p>}
-        {notes.length > 0 && (
-          <ul className="asb-route-notes">
-            {notes.map((note, index) => <li key={`${index}-${note}`}>{note}</li>)}
-          </ul>
+        {information && (
+          <RouteNoticeBar onRead={() => dismiss([information])}>
+            <p className="asb-route-info" role="status">{information.text}</p>
+          </RouteNoticeBar>
+        )}
+        {warnings.length > 0 && (
+          <RouteNoticeBar onRead={() => dismiss(warnings)}>
+            <ul className="asb-route-notes" role="list">
+              {warnings.map((warning, index) => <li key={`${warning.id}-${index}`}>{warning.text}</li>)}
+            </ul>
+          </RouteNoticeBar>
         )}
       </div>
     </section>
+  );
+}
+
+function RouteNoticeBar({ children, onRead }: { children: ReactNode; onRead: () => void }) {
+  const { t } = useI18n();
+  const descriptionId = useId();
+  return (
+    <div className="asb-route-notice">
+      <div id={descriptionId}>{children}</div>
+      <Button variant="ghost" size="compact" aria-describedby={descriptionId} onClick={onRead}>
+        {t("providers.route.markRead")}
+      </Button>
+    </div>
   );
 }
 
@@ -139,19 +129,17 @@ function websiteValue(route: RouteState | null, profileUrl: string | null, t: TF
 }
 
 interface DualRelayProps {
-  statuses: ConfigFileStatus[] | null;
+  cards: Record<AppKind, RouteCardContent>;
   profiles: readonly ActiveProfileRef[];
-  locks: Partial<Record<AppKind, LockStatus>>;
+  markRead: RouteCardProps["markRead"];
 }
 
 /** Both cards describe observed client files, independently of list selection. */
-export function DualRelay({ statuses, profiles, locks }: DualRelayProps) {
+export function DualRelay({ cards, profiles, markRead }: DualRelayProps) {
   return (
     <>
-      <RouteCard app="codex" status={statuses?.find((status) => status.app === "codex")}
-        profiles={profiles} lock={locks.codex} />
-      <RouteCard app="claude" status={statuses?.find((status) => status.app === "claude")}
-        profiles={profiles} lock={locks.claude} />
+      <RouteCard app="codex" card={cards.codex} profiles={profiles} markRead={markRead} />
+      <RouteCard app="claude" card={cards.claude} profiles={profiles} markRead={markRead} />
     </>
   );
 }

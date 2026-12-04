@@ -10,16 +10,22 @@ export type ExtensionDialogView =
   | { type: "newMcp"; registryEntry?: McpRegistryEntry & { source: McpRegistrySource } }
   | { type: "mcpRegistryUpdate"; report: McpRegistryUpdate }
   | { type: "remove" | "export"; item: ExtensionListItem }
-  | { type: "newSkill" | "portableImport" | "project" | "history" };
+  | { type: "newSkill" | "portableImport" | "project" | "history" | "maintenance" };
 
 export interface ExtensionNavigation {
   section: ExtensionSection;
   onSectionChange: (section: ExtensionSection) => void;
 }
 
+export type ExtensionView = "library" | "market";
+
+export function extensionPanelId(section: ExtensionSection, view: ExtensionView) {
+  return `ext-workspace-${section}-${view}-panel` as const;
+}
+
 export function useExtensionView({ section, onSectionChange }: ExtensionNavigation) {
   const [searches, setSearches] = useState<Record<ExtensionSection, string>>({ skill: "", mcp: "" });
-  const [view, changeView] = useState<"library" | "market">("library");
+  const [view, setView] = useState<ExtensionView>("library");
   const marketButton = useRef<HTMLButtonElement>(null);
   const [discoveryOpen, setDiscoveryOpen] = useState(false);
   const [dialog, setDialog] = useState<ExtensionDialogView | null>(null);
@@ -39,10 +45,10 @@ export function useExtensionView({ section, onSectionChange }: ExtensionNavigati
     search: searches[section],
     setSearch,
     view,
-    changeView,
+    changeView: (next: ExtensionView) => setView(next),
     marketButton,
     openMarket: () => {
-      changeView("market");
+      setView("market");
       marketButton.current?.focus();
     },
     discoveryOpen,

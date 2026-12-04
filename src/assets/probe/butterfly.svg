@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">
+  <defs>
+    <linearGradient id="frame" x1="0" x2=".25" y1="0" y2="1">
+      <stop stop-color="#C49E78"/>
+      <stop offset="1" stop-color="#8F624F"/>
+    </linearGradient>
+    <linearGradient id="linen" x1="0" x2=".35" y1="0" y2="1">
+      <stop stop-color="#FFF6DF"/>
+      <stop offset="1" stop-color="#ECDAB8"/>
+    </linearGradient>
+    <g id="spread" stroke="#52484D" stroke-width="1.05" stroke-linejoin="round">
+      <path d="M0 0C-4-8-11-9-13-6c-1.4 2.6 1 6.9 5 8-2.8.8-3.4 3.1-1.8 4.6C-7.6 8.4-3.2 6 0 1c3.2 5 7.6 7.4 9.8 5.6 1.6-1.5 1-3.8-1.8-4.6 4-1.1 6.4-5.4 5-8C11-9 4-8 0 0Z" fill="currentColor"/>
+      <path d="M0 .6C-3-1-7-3-10-4.6m10 5.2C3-1 7-3 10-4.6M0 .6v3.6" fill="none" opacity=".8" stroke-linecap="round"/>
+    </g>
+    <g id="tailed" stroke="#52484D" stroke-width="1.05" stroke-linejoin="round">
+      <path d="M0 0c-3-7-11-9-13-6-1.7 3.5 1.4 6.4 6 7.4-3.2.8-3.5 3.5-1.2 4.3l-.8 3 3.1-2.1C-4 5.9-2 4 0 1.3 2 4 4 5.9 5.9 6.6L9 8.7l-.8-3c2.3-.8 2-3.5-1.2-4.3 4.6-1 7.7-3.9 6-7.4C11-9 3-7 0 0Z" fill="currentColor"/>
+      <path d="M-11-4.3C-7.5-4.9-4.2-3.5 0 0c4.2-3.5 7.5-4.9 11-4.3M0 .8v3.6" fill="none" stroke-linecap="round"/>
+    </g>
+  </defs>
+  <ellipse cx="80" cy="91" rx="63" ry="4.5" fill="#69524F" opacity=".17"/>
+  <rect x="19" y="11" width="126" height="78" rx="8" fill="#795443" stroke="#614639" stroke-width="1.35"/>
+  <rect x="16" y="8" width="126" height="78" rx="7" fill="url(#frame)" stroke="#81604D" stroke-width="1.45"/>
+  <rect x="22" y="14" width="114" height="66" rx="4" fill="url(#linen)" stroke="#795848" stroke-width="1.1"/>
+  <path d="M24 18v58m0-60h109" fill="none" stroke="#FFF9E9" stroke-opacity=".88" stroke-width="1.12" stroke-linecap="round"/>
+  <use href="#spread" x="41" y="31" color="#78ABC8"/>
+  <use href="#spread" x="79" y="31" color="#DC9969"/>
+  <use href="#tailed" x="117" y="31" color="#E5C989"/>
+  <use href="#spread" x="41" y="60" color="#D4E8E3" opacity=".86"/>
+  <path d="M80 56c3-6 9-7 11-11 3 8 2 12-1 17-2 4-5 5-10 1l-4 3 1-4c-2-4 0-6 3-6Z" fill="#B28C62" stroke="#745E49" stroke-width="1.1"/>
+  <path d="m78 62 11-11m-9 10 5-.5" stroke="#826549" stroke-width=".9" stroke-linecap="round"/>
+  <use href="#spread" x="117" y="60" color="#C9797C"/>
+  <g fill="#576A88" stroke="#E8BF95" stroke-width=".8">
+    <circle cx="109.5" cy="56.5" r="2.2"/><circle cx="124.5" cy="56.5" r="2.2"/>
+    <circle cx="112" cy="62" r="1.45"/><circle cx="122" cy="62" r="1.45"/>
+  </g>
+  <path d="M35 43h12m26 0h12m26 0h12M35 72h12m26 0h12m26 0h12" stroke="#A99279" stroke-width="1.07" stroke-linecap="round"/>
+</svg>

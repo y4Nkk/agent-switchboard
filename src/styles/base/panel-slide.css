@@ -1,0 +1,31 @@
+.asb-tab {
+  transition: background-color var(--asb-motion-press) var(--asb-easing),
+    color var(--asb-motion-press) var(--asb-easing);
+}
+
+.asb-slide-stage {
+  position: relative;
+  min-width: 0;
+}
+
+.asb-slide-stage:has(> [data-slide-leaving]) {
+  overflow-x: clip;
+  overflow-anchor: none;
+  isolation: isolate;
+}
+
+.asb-slide-stage > [data-slide-leaving] {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.asb-slide-stage > [data-slide-leaving] .asb-scroll-viewport {
+  scrollbar-color: transparent transparent;
+}
+
+.asb-slide-stage-bounded:has(> [data-slide-leaving]) {
+  overflow: clip;
+  overflow-clip-margin: var(--asb-space-1);
+}

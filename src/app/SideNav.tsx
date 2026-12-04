@@ -1,8 +1,12 @@
 import type { Icon as NavIcon } from "@phosphor-icons/react";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useI18n } from "../i18n";
+import { useMessageState } from "../i18n/use-message-state";
+import { isBrowserDevelopment } from "../lib/runtime";
 import { PAGES, pageLabelKey, type Page } from "./navigation";
 import { Button } from "../components/Button";
+import { ConfirmSheet } from "../components/ConfirmSheet";
 import { Tooltip } from "../components/Tooltip";
 import { UpdateButton } from "../components/UpdateButton";
 import type { ApplicationUpdateControl } from "./update-state";
@@ -10,6 +14,7 @@ import { SideNavIndicator } from "./SideNavIndicator";
 import {
   ClientConfigurationIcon,
   ExtensionsIcon,
+  FeedbackIcon,
   GatewayNavigationIcon,
   ProviderSwitchIcon,
   SessionsIcon,
@@ -33,6 +38,7 @@ const PAGE_ICONS: Record<Page, NavIcon> = {
 
 /** Workspaces in the scrollable group; settings is the pinned footer entry. */
 const WORKSPACE_PAGES = PAGES.filter((page) => page !== "settings");
+const FEEDBACK_URL = "https://github.com/y4Nkk/agent-switchboard/issues";
 
 interface SideNavProps {
   page: Page;
@@ -70,7 +76,8 @@ export function SideNav({ page, onPageChange, collapsed, pending, onToggle, upda
         <ul className="asb-sidenav-group" ref={setGroup}>
           {WORKSPACE_PAGES.map((item) => (
             <li key={item}>
-              <SideNavItem page={item} active={page === item} collapsed={collapsed === true}
+              <SideNavButton label={t(pageLabelKey(item))} icon={PAGE_ICONS[item]}
+                active={page === item} collapsed={collapsed === true}
                 onSelect={() => onPageChange(item)} />
             </li>
           ))}
@@ -81,7 +88,11 @@ export function SideNav({ page, onPageChange, collapsed, pending, onToggle, upda
             <UpdateButton update={update} collapsed={collapsed === true} onOpen={onOpenUpdate} />
           </li>
           <li>
-            <SideNavItem page="settings" active={page === "settings"} collapsed={collapsed === true}
+            <SideNavFeedback collapsed={collapsed === true} />
+          </li>
+          <li>
+            <SideNavButton label={t(pageLabelKey("settings"))} icon={PAGE_ICONS.settings}
+              active={page === "settings"} collapsed={collapsed === true}
               onSelect={() => onPageChange("settings")} />
           </li>
           <SideNavIndicator list={footer} current={page === "settings" ? page : null} />
@@ -91,15 +102,52 @@ export function SideNav({ page, onPageChange, collapsed, pending, onToggle, upda
   );
 }
 
-function SideNavItem({ page, active, collapsed, onSelect }: {
-  page: Page;
-  active: boolean;
+function SideNavFeedback({ collapsed }: { collapsed: boolean }) {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const [linkError, setLinkError] = useMessageState();
+  const openingRef = useRef(false);
+
+  const openFeedback = async () => {
+    if (openingRef.current) return;
+    openingRef.current = true;
+    setOpening(true);
+    setLinkError(null);
+    try {
+      if (isBrowserDevelopment) window.open(FEEDBACK_URL, "_blank", "noopener,noreferrer");
+      else await openUrl(FEEDBACK_URL);
+      setOpen(false);
+    } catch (error) {
+      setLinkError(error);
+    } finally {
+      openingRef.current = false;
+      setOpening(false);
+    }
+  };
+
+  return <>
+    <SideNavButton label={t("shell.feedback.label")} icon={FeedbackIcon} collapsed={collapsed}
+      opensDialog onSelect={() => { setLinkError(null); setOpen(true); }} />
+    {open && <ConfirmSheet title={t("shell.feedback.title")} confirmLabel={t("shell.feedback.open")}
+      busy={opening} onConfirm={() => void openFeedback()} onCancel={() => setOpen(false)}>
+      <p>{t("shell.feedback.prompt")}</p>
+      {linkError && <div className="asb-fail-text" role="alert">
+        {t("shell.feedback.openFailed")}
+        <div>{linkError}</div>
+      </div>}
+    </ConfirmSheet>}
+  </>;
+}
+
+function SideNavButton({ label, icon, active = false, collapsed, opensDialog = false, onSelect }: {
+  label: string;
+  icon: NavIcon;
+  active?: boolean;
   collapsed: boolean;
+  opensDialog?: boolean;
   onSelect: () => void;
 }) {
-  const { t } = useI18n();
-  const label = t(pageLabelKey(page));
-  const Icon = PAGE_ICONS[page];
   return (
     <Tooltip label={label} side="right" enabled={collapsed}>
       <Button
@@ -107,9 +155,10 @@ function SideNavItem({ page, active, collapsed, onSelect }: {
         className="asb-sidenav-item"
         aria-label={label}
         aria-current={active ? "page" : undefined}
+        aria-haspopup={opensDialog ? "dialog" : undefined}
         onClick={onSelect}
       >
-        <SideNavGlyph icon={Icon} active={active} />
+        <SideNavGlyph icon={icon} active={active} />
         <span className="asb-sidenav-label" aria-hidden="true">{label}</span>
       </Button>
     </Tooltip>

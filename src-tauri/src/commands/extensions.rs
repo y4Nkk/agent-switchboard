@@ -8,6 +8,7 @@ mod apply;
 mod catalog;
 mod checks;
 mod definitions;
+pub(crate) mod maintenance;
 mod planner;
 mod portable;
 mod registry;
@@ -88,14 +89,14 @@ pub use skill_backups::{
 };
 pub use skills::{
     __cmd__check_skill_updates, __cmd__create_local_skill, __cmd__fork_local_skill,
-    __cmd__get_skill_editor, __cmd__list_skill_versions, __cmd__set_skill_version,
+    __cmd__get_skill_editor, __cmd__list_skill_versions, __cmd__preview_skill_source_link, __cmd__set_skill_version,
     __cmd__update_skill_dependencies, __cmd__update_skill_files,
     __tauri_command_name_check_skill_updates, __tauri_command_name_create_local_skill,
     __tauri_command_name_fork_local_skill, __tauri_command_name_get_skill_editor,
-    __tauri_command_name_list_skill_versions, __tauri_command_name_set_skill_version,
+    __tauri_command_name_list_skill_versions, __tauri_command_name_preview_skill_source_link, __tauri_command_name_set_skill_version,
     __tauri_command_name_update_skill_dependencies, __tauri_command_name_update_skill_files,
     check_skill_updates, create_local_skill, fork_local_skill, get_skill_editor,
-    list_skill_versions, set_skill_version, update_skill_dependencies, update_skill_files,
+    list_skill_versions, preview_skill_source_link, set_skill_version, update_skill_dependencies, update_skill_files,
 };
 pub use sources::{
     __cmd__import_discovered_mcp, __cmd__import_discovered_skill, __cmd__import_skill_candidate,

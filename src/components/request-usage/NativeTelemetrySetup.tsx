@@ -6,6 +6,7 @@ import { localizedMessageText } from "../../i18n/errors";
 import { clientName } from "../../lib/client-name";
 import { AppDialog, AppDialogSuspension } from "../AppDialog";
 import { Button } from "../Button";
+import { ClientLabel } from "../ClientLogo";
 import { ConfirmSheet } from "../ConfirmSheet";
 import { DiffView } from "../DiffView";
 import { FactList } from "../FactList";
@@ -103,7 +104,7 @@ function ExportClients({ clients, busy, listening, onPreview }: {
       const name = clientName(client.app);
       return <li key={client.app} className="asb-native-telemetry-client">
         <div>
-          <strong>{name}</strong>
+          <strong><ClientLabel app={client.app} /></strong>
           {client.error && <p className="asb-field-error" role="alert">
             {t("usagePerformance.exportUnavailable")} · {client.error}
           </p>}

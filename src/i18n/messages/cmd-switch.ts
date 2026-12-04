@@ -141,9 +141,9 @@ export const messages = {
 	],
 
 	// switching/backups.rs
-	"errors.sw.resetPrecheckFailed": [
-		"当前配置无法通过备份恢复校验，尚未重置：{message}",
-		"The current configuration failed the backup restore validation and was not reset: {message}",
+	"errors.sw.configBackupPrecheckFailed": [
+		"当前配置无法通过备份恢复校验，操作已停止。{message}",
+		"The current configuration failed the backup restore check. {message}",
 	],
 	"errors.sw.backupNotFound": [
 		"找不到指定备份",

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { CheckIcon, DashIcon } from "./icons";
 
 interface Props {
@@ -6,8 +6,8 @@ interface Props {
   checked: boolean;
   /** Emits the next state; consumers own what it means for their data. */
   onChange: (checked: boolean) => void;
-  /** Visible label text; also serves as the accessible name of the control. */
-  label: string;
+  /** Visible label, including text for the accessible name. */
+  label: ReactNode;
   /** Full accessible name for compact visible labels (e.g. an inline "1M"). */
   ariaLabel?: string;
   disabled?: boolean;

@@ -13,6 +13,7 @@
 .asb-action-menu-item {
   display: flex;
   align-items: center;
+  gap: var(--asb-space-1);
   min-height: var(--asb-control-height-compact);
   padding: var(--asb-space-1) var(--asb-space-2);
   border-radius: var(--asb-radius);

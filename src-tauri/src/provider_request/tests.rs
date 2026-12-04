@@ -78,6 +78,7 @@ fn codex_saved_request_sender_emits_the_exact_direct_or_mapped_model_to_the_upst
         let result = tokio::runtime::Runtime::new().unwrap().block_on(transport::send(
             reqwest::Client::builder().no_proxy().build().unwrap(),connection,prepared.endpoint,
             prepared.default_model.unwrap(),std::time::Instant::now(),
+            contracts::REQUEST_PROMPT,
         )).unwrap();
         assert_eq!(result.outcome,contracts::ProviderRequestOutcome::Success,"{result:?}");
         assert_eq!(result.model.as_deref(),Some(expected_model));

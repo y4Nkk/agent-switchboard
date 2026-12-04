@@ -15,20 +15,17 @@ function VisualAnswer({ source, html, seq, onError }: {
 }
 
 export function ProbeAnswer({ answer, gradingVersion, seq }: {
-  answer: string | null;
-  gradingVersion: CodexProbeGradingVersion;
+  answer: string;
+  gradingVersion: Exclude<CodexProbeGradingVersion, "1">;
   seq: number;
 }) {
   const { t } = useI18n();
   const source = useMemo(() => {
-    if (!answer || gradingVersion === "1") return null;
     if (gradingVersion === "html-visual-v1") return createProbeHtmlPreview(answer);
     const svg = extractProbeSvg(answer);
     return svg ? `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}` : null;
   }, [answer, gradingVersion]);
   const [failedSource, setFailedSource] = useState<string | null>(null);
-  if (!answer) return <>—</>;
-  if (gradingVersion === "1") return <>{answer}</>;
   const html = gradingVersion === "html-visual-v1";
   return (
     <div className="asb-probe-answer">

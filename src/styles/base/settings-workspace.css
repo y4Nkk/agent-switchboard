@@ -8,17 +8,8 @@
 }
 
 .asb-settings-panels {
-  position: relative;
   display: flex;
   flex-direction: column;
-  min-width: 0;
-}
-
-.asb-settings-panels > [data-settings-panel-leaving] {
-  position: absolute;
-  inset: 0 0 auto;
-  z-index: 1;
-  pointer-events: none;
 }
 
 .asb-client-provider-help,

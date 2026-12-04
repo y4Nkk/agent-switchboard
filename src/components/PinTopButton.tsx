@@ -21,7 +21,7 @@ export function PinTopButton({
     <Tooltip label={label} side="bottom">
       <Button
         variant="unstyled"
-        className={`asb-winbtn asb-pinbtn${active ? " is-active" : ""}`}
+        className={`asb-pinbtn${active ? " is-active" : ""}`}
         aria-label={label}
         aria-pressed={active}
         disabled={disabled}

@@ -1,24 +1,20 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { CodexProbeGradingVersion, CodexProbeHistoryItem, CodexProbeQuestionSnapshot } from "../api/client";
-import type { MessageKey, TFunction } from "../i18n";
+import type { MessageKey } from "../i18n";
 import { useI18n } from "../i18n";
 import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
 import { ConfirmSheet } from "./ConfirmSheet";
 import { Pagination } from "./Pagination";
+import { ProbeBatchDetails } from "./ProbeBatchDetails";
+import { ProbeBatchOutcome, ProbeRecord } from "./ProbeRecord";
 import { ProbeTaskProgress } from "./ProbeTaskProgress";
+import { BATCH_STATUS_LABEL } from "./probe-shared";
 import { Select } from "./Select";
-import { StatCards } from "./charts/stat-cards";
-import {
-  BATCH_STATUS_CLASS, BATCH_STATUS_LABEL, ProbeRunsTable, configSummary, probeSummaryCards,
-  summarizeRuns,
-} from "./probe-shared";
-import { Table, type TableColumn } from "./Table";
 import { Time } from "./Time";
-import { ModuleHeader } from "./WorkspaceHeader";
 import { WorkspaceSubpage } from "./WorkspaceSubpage";
-import { formatCompactTokenCount, TOKEN_UNIT } from "../lib/token-format";
 import type { useCodexProbe } from "../app/useCodexProbe";
+import { useCodexProbeDetail } from "./use-codex-probe-detail";
 import { useCodexProbeHistory } from "./use-codex-probe-history";
 
 interface Props {
@@ -26,287 +22,196 @@ interface Props {
   active: boolean;
   probe: ReturnType<typeof useCodexProbe>;
   onClose: () => void;
-  /** Fills the radar form with this question; the user starts it against
-   * the current configuration. */
   onReuseQuestion: (question: CodexProbeQuestionSnapshot, runCount: number, grading: CodexProbeGradingVersion) => void;
-  /** Notifies the radar panel that history changed (e.g. deletions). */
   onChanged: () => void;
 }
 
-const RANGE_OPTIONS: Array<{ value: string; labelKey: MessageKey }> = [
+type History = ReturnType<typeof useCodexProbeHistory>;
+type ReuseQuestion = Props["onReuseQuestion"];
+
+const RANGE_OPTIONS: Array<{ value: History["range"]; labelKey: MessageKey }> = [
   { value: "all", labelKey: "codex.history.rangeAll" },
   { value: "last7Days", labelKey: "codex.history.range7" },
   { value: "last30Days", labelKey: "codex.history.range30" },
 ];
 
-const STATUS_OPTIONS: Array<{ value: string; labelKey: MessageKey }> = [
-  { value: "all", labelKey: "codex.history.statusAll" },
-  { value: "running", labelKey: "codex.probe.statusRunning" },
-  { value: "completed", labelKey: "codex.probe.statusCompleted" },
-  { value: "cancelled", labelKey: "codex.probe.statusCancelled" },
-  { value: "failed", labelKey: "codex.probe.statusFailed" },
-  { value: "interrupted", labelKey: "codex.probe.statusInterrupted" },
-  { value: "config-changed", labelKey: "codex.probe.statusConfigChanged" },
-];
-
-function tokensCell(row: CodexProbeHistoryItem, t: TFunction) {
-  if (row.totalTokens === null) return row.runCount === 0 ? "—" : t("codex.history.unknown");
-  const coverage = row.recordedRuns < row.runCount
-    ? t("codex.history.coverage", { recorded: row.recordedRuns, total: row.runCount })
-    : "";
-  return `${formatCompactTokenCount(row.totalTokens)} ${TOKEN_UNIT}${coverage}`;
+function HistoryFilters({ history, resetRows }: { history: History; resetRows: () => void }) {
+  const { t } = useI18n();
+  return <div className="asb-probe-filters">
+    <Select value={history.range} options={RANGE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+      ariaLabel={t("codex.history.rangeAria")}
+      onChange={(value) => { resetRows(); history.changeRange(value as History["range"]); }} />
+    <Select value={history.profileFilter} options={[
+      { value: "all", label: t("codex.history.profileAll") },
+      { value: "unlinked", label: t("codex.probe.unlinkedProfile") },
+      ...(history.profiles ?? []).map(({ profileId, profileName }) => ({ value: profileId, label: profileName })),
+    ]} ariaLabel={t("codex.history.profileAria")}
+      onChange={(value) => { resetRows(); history.changeProfile(value); }} />
+    <Select value={history.statusFilter} options={[
+      { value: "all", label: t("codex.history.statusAll") },
+      ...Object.entries(BATCH_STATUS_LABEL).map(([value, labelKey]) => ({ value, label: t(labelKey) })),
+    ]} ariaLabel={t("codex.history.statusAria")}
+      onChange={(value) => { resetRows(); history.changeStatus(value); }} />
+  </div>;
 }
 
-function historyColumns(history: ReturnType<typeof useCodexProbeHistory>, t: TFunction): Array<TableColumn<CodexProbeHistoryItem>> {
-  return [
-    {
-      key: "select",
-      header: t("codex.history.colSelect"),
-      render: (row) => <Checkbox checked={history.selection.has(row.batchId)}
-        disabled={row.status === "running" || history.deleting} label=""
-        ariaLabel={t("codex.history.selectAria", { time: row.startedAt })}
-        onChange={(checked) => history.toggleSelected(row.batchId, checked)} />,
-    },
-    {
-      key: "time",
-      header: t("codex.history.colTime"),
-      render: (row) => <Time iso={row.startedAt} />,
-    },
-    {
-      key: "config",
-      header: t("codex.history.colConfig"),
-      cellClassName: "asb-codex-probe-detail",
-      render: (row) => row.profileName ?? t("codex.probe.unlinkedProfile"),
-    },
-    {
-      key: "question",
-      header: t("codex.history.colQuestion"),
-      render: (row) => row.questionLabel,
-    },
-    {
-      key: "status",
-      header: t("codex.history.colStatus"),
-      render: (row) => <span className={BATCH_STATUS_CLASS[row.status]}>
-        {t(BATCH_STATUS_LABEL[row.status])}
-      </span>,
-    },
-    {
-      key: "passed",
-      header: t("codex.history.colPassed"),
-      render: (row) => row.gradingVersion !== "1" ? t("codex.probe.visual.manualReview")
-        : `${row.passedCount}/${row.judgedCount}`,
-    },
-    {
-      key: "tokens",
-      header: t("codex.history.colTokens"),
-      cellClassName: "asb-num",
-      render: (row) => tokensCell(row, t),
-    },
-    {
-      key: "view",
-      header: t("codex.history.colActions"),
-      render: (row) => <Button variant="secondary" onClick={() => history.openDetail(row.batchId)}>
-        {t("codex.history.view")}
-      </Button>,
-    },
-  ];
-}
-
-function HistoryList({ history, onRequestDelete }: {
-  history: ReturnType<typeof useCodexProbeHistory>;
-  onRequestDelete: (batchIds: string[]) => void;
+function HistoryBatchContents({ id, revision, open, onReuseQuestion }: {
+  id: string;
+  revision: string;
+  open: boolean;
+  onReuseQuestion: ReuseQuestion;
 }) {
   const { t } = useI18n();
-  const columns = historyColumns(history, t);
-  return (
-    <div className="asb-codex-probe-history">
-      <div className="asb-model-usage-controls">
-        <Select value={history.range} options={RANGE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
-          ariaLabel={t("codex.history.rangeAria")}
-          onChange={(value) => history.changeRange(value as typeof history.range)} />
-        <Select value={history.profileFilter} options={[
-          { value: "all", label: t("codex.history.profileAll") },
-          { value: "unlinked", label: t("codex.probe.unlinkedProfile") },
-          ...(history.profiles ?? []).map((profile) => ({
-            value: profile.profileId,
-            label: profile.profileName,
-          })),
-        ]} placeholder={history.profiles === null ? t("codex.history.profilesLoading") : t("codex.history.chooseProfile")}
-          ariaLabel={t("codex.history.profileAria")} onChange={history.changeProfile} />
-        <Select value={history.statusFilter} options={STATUS_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
-          ariaLabel={t("codex.history.statusAria")}
-          onChange={history.changeStatus} />
-        <Button variant="secondary" disabled={history.loading} onClick={history.refresh}>{t("codex.history.refresh")}</Button>
-        <Button variant="danger" disabled={history.selection.size === 0 || history.deleting}
-          onClick={() => onRequestDelete([...history.selection])}>
-          {t("codex.history.deleteSelected", { count: history.selection.size })}
-        </Button>
-      </div>
-      {history.profilesError && <p className="asb-warn-text" role="alert">
-        {t("codex.history.profilesError", { error: history.profilesError })}
+  const { detail: batch, detailError, refreshDetail } = useCodexProbeDetail(open, id, revision, true);
+  return <>
+    {detailError && <div className="asb-probe-state-row">
+      <p className="asb-warn-text" role="alert">{detailError}</p>
+      <Button variant="secondary" size="compact" onClick={refreshDetail}>{t("codex.probe.retryRead")}</Button>
+    </div>}
+    {batch ? <>
+      {batch.statusError && <p className="asb-warn-text" role="alert">{batch.statusError}</p>}
+      {batch.persistPending && <p className="asb-warn-text" role="alert">
+        {batch.persistError ?? t("codex.history.persistPending")}
       </p>}
-      {history.listError && <p className="asb-warn-text" role="alert">{t("codex.history.listError", { error: history.listError })}</p>}
-      {history.deleteError && <p className="asb-warn-text" role="alert">{t("codex.history.deleteError", { error: history.deleteError })}</p>}
-      <p className="asb-codex-probe-meta asb-num" role="status">
-        {t("codex.history.totalCount", { count: history.total })}{history.loading ? t("codex.history.loadingSuffix") : ""}
-      </p>
-      {history.items.length > 0 && <>
-        <Table columns={columns} rows={history.items} ariaLabel={t("codex.history.listAria")}
-          rowKey={(row) => row.batchId} />
-        <Pagination total={history.total} page={history.page} pageSize={history.pageSize}
-          onPageChange={history.setPage} label={t("codex.history.paginationAria")} />
-      </>}
-      {history.items.length === 0 && !history.loading && (
-        <div className="asb-empty-state">
-          <p className="asb-section-title">
-            {history.total === 0 && history.range === "all" && history.profileFilter === "all"
-              && history.statusFilter === "all"
-              ? t("codex.history.emptyAll")
-              : t("codex.history.emptyFiltered")}
-          </p>
-          {(history.range !== "all" || history.profileFilter !== "all" || history.statusFilter !== "all") &&
-            <Button variant="secondary" onClick={history.clearFilters}>{t("codex.history.clearFilters")}</Button>}
-        </div>
-      )}
-    </div>
-  );
+      <ProbeBatchDetails batch={batch} action={
+        <Button variant="secondary" size="compact"
+          onClick={() => onReuseQuestion(batch.question, batch.plannedRuns, batch.gradingVersion)}>
+          {t("codex.history.reuseQuestion")}
+        </Button>
+      } />
+    </> : !detailError && <p className="asb-codex-probe-meta" role="status">{t("codex.history.detailLoading")}</p>}
+  </>;
 }
 
-function HistoryDetail({ history, onReuseQuestion }: {
-  history: ReturnType<typeof useCodexProbeHistory>;
-  onReuseQuestion: Props["onReuseQuestion"];
+function HistoryBatch({ item, history, open, managing, pendingId, onToggle, onReuseQuestion }: {
+  item: CodexProbeHistoryItem;
+  history: History;
+  open: boolean;
+  managing: boolean;
+  pendingId: string | null;
+  onToggle: () => void;
+  onReuseQuestion: ReuseQuestion;
 }) {
   const { t } = useI18n();
-  const batch = history.detail;
-  const summary = batch ? summarizeRuns(batch.runs) : null;
-  return (
-    <div className="asb-codex-probe-history">
-      <ModuleHeader title={t("codex.history.detailTitle")} primaryActions={
-        <>
-          {batch?.status === "running" &&
-            <Button variant="secondary" disabled={history.detailLoading}
-              onClick={() => history.detailId && history.openDetail(history.detailId)}>
-              {t("codex.history.refresh")}
-            </Button>}
-        </>
-      } />
-      {history.detailLoading && <p className="asb-codex-probe-meta" role="status">{t("codex.history.detailLoading")}</p>}
-      {history.detailError && <p className="asb-warn-text" role="alert">{history.detailError}</p>}
-      {batch && <>
-        <p className="asb-codex-probe-meta">
-          {t("codex.history.statusPrefix")}<span className={BATCH_STATUS_CLASS[batch.status]}>{t(BATCH_STATUS_LABEL[batch.status])}</span>
-          {" · "}{t("codex.probe.startedAt")} <Time iso={batch.startedAt} />
-          {batch.finishedAt && <> · {t("codex.probe.finishedAt")} <Time iso={batch.finishedAt} /></>}
-        </p>
-        {batch.statusError && <p className="asb-warn-text" role="alert">{batch.statusError}</p>}
-        {batch.persistPending && <p className="asb-warn-text" role="alert">
-          {batch.persistError ?? t("codex.history.persistPending")}
-        </p>}
-        <p className="asb-codex-probe-meta">
-          {t("codex.probe.configPrefix")}{configSummary(batch, t)}{batch.cliVersion && ` · CLI ${batch.cliVersion}`}
-        </p>
-        <div className="asb-codex-probe-question">
-          <p className="asb-codex-probe-meta">
-            {t(batch.gradingVersion !== "1" ? "codex.probe.visual.questionMeta" : "codex.history.questionMeta", {
-              label: batch.question.label,
-              version: batch.gradingVersion,
-              answer: batch.question.expectedAnswer,
-            })}
-          </p>
-          <p className="asb-probe-question-text">{batch.question.text}</p>
-        </div>
-        {summary && summary.runCount > 0 && <>
-          <div role="group" aria-label={t("codex.probe.summaryAria")}><StatCards stats={probeSummaryCards(batch, t)} /></div>
-          <ProbeRunsTable batch={batch} />
-        </>}
-        {summary && summary.runCount === 0 && !history.detailLoading &&
-          <p className="asb-codex-probe-meta">{t("codex.history.noRuns")}</p>}
-        <div className="asb-model-usage-controls">
-          <Button variant="primary" onClick={() => onReuseQuestion(batch.question, batch.plannedRuns, batch.gradingVersion)}>
-            {t("codex.history.reuseQuestion")}
-          </Button>
-        </div>
-      </>}
+  return <li>
+    <ProbeRecord title={item.questionLabel}
+      subtitle={<><Time iso={item.startedAt} /> · {item.profileName ?? t("codex.probe.unlinkedProfile")}</>}
+      selection={managing && <Checkbox checked={history.selection.has(item.batchId)} label=""
+        disabled={item.status === "running" || item.batchId === pendingId || history.loading || history.deleting}
+        ariaLabel={t("codex.history.selectAria", { time: item.startedAt })}
+        onChange={(checked) => history.toggleSelected(item.batchId, checked)} />}
+      result={<ProbeBatchOutcome status={item.status} grading={item.gradingVersion}
+        passed={item.passedCount} judged={item.judgedCount} completed={item.status === "running" ? item.judgedCount : item.runCount}
+        persistPending={item.batchId === pendingId} />}
+      open={open} onToggle={onToggle}>
+      <HistoryBatchContents id={item.batchId} revision={history.detailRevision} open={open} onReuseQuestion={onReuseQuestion} />
+    </ProbeRecord>
+  </li>;
+}
+
+function HistoryList({ history, pendingId, onRequestDelete, onReuseQuestion }: {
+  history: History;
+  pendingId: string | null;
+  onRequestDelete: () => void;
+  onReuseQuestion: ReuseQuestion;
+}) {
+  const { t } = useI18n();
+  const [managing, setManaging] = useState(false);
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const filtered = history.range !== "all" || history.profileFilter !== "all" || history.statusFilter !== "all";
+  const resetRows = () => { setDetailId(null); history.clearSelection(); };
+
+  return <>
+    <div className="asb-probe-toolbar">
+      <HistoryFilters history={history} resetRows={resetRows} />
+      <div className="asb-probe-action">
+        <Button variant="ghost" size="compact" disabled={history.loading || history.deleting} onClick={history.refresh}>
+          {t("codex.history.refresh")}
+        </Button>
+        <Button variant="secondary" size="compact" aria-pressed={managing} disabled={history.deleting}
+          onClick={() => { history.clearSelection(); setManaging((current) => !current); }}>
+          {t(managing ? "codex.history.finishManage" : "codex.history.manage")}
+        </Button>
+        {managing && <Button variant="dangerText" size="compact" onClick={onRequestDelete}
+          disabled={history.selection.size === 0 || history.loading || history.deleting}>
+          {t("codex.history.deleteSelected", { count: history.selection.size })}
+        </Button>}
+      </div>
     </div>
-  );
+    {history.profilesError && <p className="asb-warn-text" role="alert">
+      {t("codex.history.profilesError", { error: history.profilesError })}
+    </p>}
+    {history.listError && <p className="asb-warn-text" role="alert">{t("codex.history.listError", { error: history.listError })}</p>}
+    {history.items.length > 0 ? (
+      <ol className="asb-probe-batch-list" aria-label={t("codex.history.listAria")} aria-busy={history.loading || undefined}>
+        {history.items.map((item) => <HistoryBatch key={item.batchId} item={item} history={history} pendingId={pendingId}
+          open={detailId === item.batchId} managing={managing} onReuseQuestion={onReuseQuestion}
+          onToggle={() => setDetailId((current) => current === item.batchId ? null : item.batchId)} />)}
+      </ol>
+    ) : history.loading ? <p className="asb-codex-probe-meta" role="status">{t("codex.history.loading")}</p>
+      : !history.listError && <div className="asb-empty-state">
+        <p>{t(filtered ? "codex.history.emptyFiltered" : "codex.history.emptyAll")}</p>
+        {filtered && <Button variant="secondary" size="compact" onClick={() => { resetRows(); history.clearFilters(); }}>
+          {t("codex.history.clearFilters")}
+        </Button>}
+      </div>}
+    <Pagination total={history.total} page={history.page} pageSize={history.pageSize}
+      onPageChange={(page) => { resetRows(); history.setPage(page); }} label={t("codex.history.paginationAria")} />
+  </>;
+}
+
+function HistoryDeleteConfirmation({ items, history, onConfirm, onCancel }: {
+  items: CodexProbeHistoryItem[];
+  history: History;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useI18n();
+  const times = items.map((item) => item.startedAt).sort();
+  return <ConfirmSheet title={t("codex.history.deleteTitle")} confirmLabel={t("codex.history.confirmDelete")} destructive
+    confirmDisabled={history.deleting} busy={history.deleting} onConfirm={onConfirm} onCancel={onCancel}>
+    <ul className="asb-dialog-details">
+      {history.deleteError && <li className="asb-warn-text" role="alert">{history.deleteError}</li>}
+      <li>{t("codex.history.deleteCount", { count: items.length })}</li>
+      <li>{t("codex.history.timeRangeLabel")} <Time iso={times[0]} />
+        {times.length > 1 && <> {t("codex.history.timeRangeTo")} <Time iso={times[times.length - 1]} /></>}
+      </li>
+      <li>{t("codex.history.deleteScope")}</li>
+      <li>{t("codex.history.deleteIrreversible")}</li>
+    </ul>
+  </ConfirmSheet>;
 }
 
 export function CodexProbeHistory({ open, active, probe, onClose, onReuseQuestion, onChanged }: Props) {
   const { t } = useI18n();
   const [pendingDelete, setPendingDelete] = useState<CodexProbeHistoryItem[] | null>(null);
   const history = useCodexProbeHistory(active, probe.detailRevision, pendingDelete !== null);
-  const headingRef = useRef<HTMLHeadingElement>(null);
-  const viewportRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const heading = headingRef.current;
-    if (!heading || heading.closest("[hidden]")) return;
-    viewportRef.current?.scrollTo({ top: 0 });
-    heading.focus({ preventScroll: true });
-  }, [history.detailId]);
   if (!open) return null;
-  const pendingItems = pendingDelete ?? [];
-  const requestDelete = (ids: string[]) => {
-    const items = history.items.filter((item) => ids.includes(item.batchId));
-    setPendingDelete(items.length ? items : null);
+  const running = probe.status?.status === "running" ? probe.status : null;
+  const pendingId = probe.status?.persistPending ? probe.status.batchId : null;
+  const requestDelete = () => {
+    const items = history.items.filter((item) => history.selection.has(item.batchId)
+      && item.status !== "running" && item.batchId !== pendingId);
+    if (items.length) setPendingDelete(items);
   };
-  const running = probe.running && probe.status;
   const confirmDelete = async () => {
-    const batchIds = pendingItems.map((item) => item.batchId);
-    const deleted = await history.deleteSelected(batchIds);
-    if (deleted) {
-      setPendingDelete(null);
-      onChanged();
-      if (history.detailId && batchIds.includes(history.detailId)) {
-        history.closeDetail();
-      }
-    }
+    if (!pendingDelete || !await history.deleteSelected(pendingDelete.map((item) => item.batchId))) return;
+    setPendingDelete(null);
+    onChanged();
   };
-  return (
-    <WorkspaceSubpage
-      layout="page"
-      title={t("codex.history.title")}
-      titleRef={headingRef}
-      viewportRef={viewportRef}
-      backLabel={t(history.detailId === null ? "codex.history.backToRadar" : "codex.history.backToList")}
-      onBack={history.detailId === null ? onClose : history.closeDetail}
-      busy={history.deleting}
-      primary={running ? (
-        <span className="asb-header-status" role="status">
-          {t("codex.history.runningBadge", { done: running.completedRuns, total: running.plannedRuns })}
-        </span>
-      ) : undefined}
-    >
-      {running && <ProbeTaskProgress batch={running} stale={!probe.synchronized} />}
-      {probe.readError && <p className="asb-warn-text" role="alert">
-        {t("codex.probe.readError", { error: probe.readError })}
-      </p>}
-      {active && (history.detailId === null
-        ? <HistoryList history={history} onRequestDelete={requestDelete} />
-        : <HistoryDetail history={history} onReuseQuestion={onReuseQuestion} />)}
-      {active && pendingDelete !== null && pendingItems.length > 0 && (
-        <ConfirmSheet
-          title={t("codex.history.deleteTitle")}
-          confirmLabel={t("codex.history.confirmDelete")}
-          destructive
-          confirmDisabled={history.deleting}
-          busy={history.deleting}
-          onConfirm={() => void confirmDelete()}
-          onCancel={() => setPendingDelete(null)}
-        >
-          <ul className="asb-dialog-details">
-            {history.deleteError && <li className="asb-warn-text" role="alert">{history.deleteError}</li>}
-            <li>{t("codex.history.deleteCount", { count: pendingItems.length })}</li>
-            <li>{t("codex.history.timeRangeLabel")} <Time iso={pendingItems.map((item) => item.startedAt).sort()[0]} />
-              {" "}{t("codex.history.timeRangeTo")} <Time iso={
-                pendingItems.map((item) => item.startedAt).sort()[
-                  pendingItems.length - 1
-                ]
-              } /></li>
-            <li>{t("codex.history.deleteScope")}</li>
-            <li>{t("codex.history.deleteIrreversible")}</li>
-          </ul>
-        </ConfirmSheet>
-      )}
-    </WorkspaceSubpage>
-  );
+  return <WorkspaceSubpage layout="page" title={t("codex.history.title")} backLabel={t("codex.history.backToRadar")}
+    onBack={onClose} busy={history.deleting}>
+    {active && <>
+      <section className="asb-usage-surface asb-probe-history" aria-label={t("codex.history.title")}>
+        {running && <ProbeTaskProgress batch={running} stale={!probe.synchronized} />}
+        {probe.readError && <div className="asb-probe-state-row">
+          <p className="asb-warn-text" role="alert">{t("codex.probe.readError", { error: probe.readError })}</p>
+          <Button variant="secondary" size="compact" onClick={probe.refresh}>{t("codex.probe.retryRead")}</Button>
+        </div>}
+        <HistoryList history={history} pendingId={pendingId} onRequestDelete={requestDelete} onReuseQuestion={onReuseQuestion} />
+      </section>
+      {pendingDelete && <HistoryDeleteConfirmation items={pendingDelete} history={history}
+        onConfirm={() => void confirmDelete()} onCancel={() => setPendingDelete(null)} />}
+    </>}
+  </WorkspaceSubpage>;
 }

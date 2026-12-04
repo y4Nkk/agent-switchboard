@@ -10,10 +10,7 @@ import { useI18n } from "../i18n";
 import { CloseIcon, MaximizeIcon, MinimizeIcon, RestoreIcon } from "./icons";
 import { Button } from "./Button";
 
-/** Custom window controls for the undecorated, integrated title bar
- * (PC Manager-style). All Tauri access goes through the api client. The
- * maximize button mirrors the live window state: single square while
- * windowed, overlapping squares while maximized. */
+/** The maximize button mirrors the live state of the undecorated window. */
 export function WindowControls() {
   const [maximized, setMaximized] = useState(false);
   const { t } = useI18n();
@@ -47,7 +44,7 @@ export function WindowControls() {
       </Button>
       <Button
         variant="unstyled"
-        className="asb-winbtn"
+        className="asb-winbtn asb-winbtn-resize"
         aria-label={maximized ? t("window.restore") : t("window.maximize")}
         onClick={() => void toggleMaximizeWindow().catch(() => {})}
       >

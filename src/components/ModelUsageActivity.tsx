@@ -3,6 +3,7 @@ import { memo, useCallback, useEffect, useId, useMemo, useRef, useState,
   type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import type { ModelUsageReport } from "../api/model-usage";
+import { usePanelSlideTransition } from "../app/usePanelSlideTransition";
 import { useI18n, type MessageKey } from "../i18n";
 import { TOKEN_UNIT } from "../lib/token-format";
 import { formatUsageValue } from "../lib/usage-format";
@@ -115,7 +116,7 @@ function ActivityReading({ anchor, reading, onDismiss }: {
   </div>, anchor.ownerDocument.body);
 }
 
-function ActivityPlot({ weeks, mode, label, known }: { weeks: Weeks; mode: Mode; label: string; known: boolean }) {
+function ActivityPlot({ weeks, mode, label, known, active }: { weeks: Weeks; mode: Mode; label: string; known: boolean; active: boolean }) {
   const { language } = useI18n();
   const { columns, readings, lastIndex } = useMemo(() => activityPlot(weeks, mode, language, known), [weeks, mode, language, known]);
   const monthLabels = useMemo(() => activityLabels(weeks, language), [weeks, language]);
@@ -128,7 +129,7 @@ function ActivityPlot({ weeks, mode, label, known }: { weeks: Weeks; mode: Mode;
   }, []);
   const stride = columns[0].length;
   const tabStop = Math.min(cursor ?? lastIndex, lastIndex);
-  const anchor = hovered ?? focused;
+  const anchor = active ? hovered ?? focused : null;
   const reading = anchor && readings.get(anchor.day);
   return <div className="asb-token-activity-plot" style={{ "--asb-activity-columns": columns.length } as CSSProperties}>
     <div className="asb-token-activity-grid" role="group" aria-label={label}
@@ -161,10 +162,13 @@ function ActivityPlot({ weeks, mode, label, known }: { weeks: Weeks; mode: Mode;
   </div>;
 }
 
-export const ModelUsageActivity = memo(function ModelUsageActivity({ report }: { report: ModelUsageReport }) {
+export const ModelUsageActivity = memo(function ModelUsageActivity({ report, active, leaving }: {
+  report: ModelUsageReport; active: boolean; leaving: boolean;
+}) {
   const { t } = useI18n();
   const group = useId();
   const [mode, setMode] = useState<Mode>("daily");
+  const transition = usePanelSlideTransition({ value: mode, order: MODE_OPTIONS, active: active || leaving, onChange: setMode, resize: true });
   const weeks = useMemo(() => activityWeeks(report), [report]);
   const known = hasKnownUsageTotal(report) && (report.days.length > 0 || report.groups.length === 0);
   return <section className="asb-consumption-card asb-token-activity" aria-labelledby={`${group}-title`}>
@@ -172,9 +176,16 @@ export const ModelUsageActivity = memo(function ModelUsageActivity({ report }: {
       <h4 id={`${group}-title`}>{t("usage.activity.title")}</h4>
       <div className="asb-segments asb-consumption-segments" role="radiogroup" aria-label={t("usage.activity.view")}>
         {MODE_OPTIONS.map((option) => <RadioOption key={option} name={group} checked={mode === option}
-          label={t(MODES[option])} disabled={false} onChange={() => setMode(option)} />)}
+          label={t(MODES[option])} disabled={false} onChange={() => transition.select(option)} />)}
       </div>
     </div>
-    <ActivityPlot key={mode} weeks={weeks} mode={mode} label={t(MODES[mode])} known={known} />
+    <div className="asb-slide-stage asb-slide-stage-bounded" ref={transition.stageRef}>
+      {MODE_OPTIONS.map((option) => {
+        const pane = transition.panelProps(option);
+        return <div key={option} {...pane}>
+          {!pane.hidden && <ActivityPlot weeks={weeks} mode={option} label={t(MODES[option])} known={known} active={active && mode === option} />}
+        </div>;
+      })}
+    </div>
   </section>;
 });

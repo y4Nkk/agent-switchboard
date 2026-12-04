@@ -3,6 +3,7 @@ import { pickDirectory } from "../../api/client";
 import { CcOutcomeText, ccOutcomeNeedsAttention } from "../../app/cc-import-outcome";
 import { Button } from "../../components/Button";
 import { Checkbox } from "../../components/Checkbox";
+import { ClientLabel } from "../../components/ClientLogo";
 import { Table, type TableColumn } from "../../components/Table";
 import { ModuleHeader } from "../../components/WorkspaceHeader";
 import { SearchIcon } from "../../components/icons";
@@ -64,7 +65,8 @@ function importColumns({ selected, busy, onSelect }: Omit<CcSwitchImportProps, "
       return <Checkbox label={row.name} checked={Boolean(selected[item.key]) && !item.existing}
         disabled={busy || item.existing} onChange={(checked) => onSelect(item.key, checked)} />;
     } },
-    { key: "detail", header: t("importDiscovery.label.detail"), render: (row) => row.detail },
+    { key: "detail", header: t("importDiscovery.label.detail"), render: (row) => row.item && row.detail
+      ? <ClientLabel app={row.item.app} label={row.detail} /> : row.detail },
     { key: "status", header: t("importDiscovery.label.status"), render: (row) => <>{row.status}
       {row.warnings.map((warning) => <div key={warning} className="asb-warn-text">{warning}</div>)}
     </> },

@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img"
+  aria-labelledby="travel-title travel-desc" style="position:fixed;inset:0;display:block;width:100%;height:100%">
+  <title id="travel-title">同一条山路的往返示意</title>
+  <desc id="travel-desc">从山脚上山速度为每小时 5 公里，下山沿原路，速度为每小时 7 公里。</desc>
+  <defs>
+    <linearGradient id="sky" x1="0" x2=".4" y1="0" y2="1">
+      <stop stop-color="#E8F3EC"/>
+      <stop offset="1" stop-color="#F6F4DF"/>
+    </linearGradient>
+    <linearGradient id="slope" x1="0" x2=".7" y1="0" y2="1">
+      <stop stop-color="#BDD2A6"/>
+      <stop offset="1" stop-color="#709B80"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#sky)"/>
+  <circle cx="797" cy="107" r="46" fill="#F1D68B"/>
+  <path d="M0 408 234 241l99 68 109-122 140 117 100-170 278 272v134H0Z" fill="#CADCC5"/>
+  <path d="M74 463 346 232l87 60 240-182 81 121 206 228v81H74Z" fill="url(#slope)"/>
+  <path d="m673 110 81 121 206 228-153-30-106-166Z" fill="#68937C"/>
+  <path d="m600 166 73-56 60 90-37-14-20-30-26 24-17-20Z" fill="#F3F3DE"/>
+  <path d="M0 455c179-39 311-39 475 1 121 30 294 31 485-9v93H0Z" fill="#9EBB91"/>
+  <path d="M155 428c65-54 130-57 200-58 59-1 124-26 119-56-5-29-83-34-55-63 34-34 142-29 196-62 24-15 45-36 58-67"
+    fill="none" stroke="#FDF3D4" stroke-width="21" stroke-linecap="round"/>
+  <path d="M155 428c65-54 130-57 200-58 59-1 124-26 119-56-5-29-83-34-55-63 34-34 142-29 196-62 24-15 45-36 58-67"
+    fill="none" stroke="#336A57" stroke-width="5" stroke-dasharray="10 11" stroke-linecap="round"/>
+  <circle cx="155" cy="428" r="13" fill="#376F5B" stroke="#FFFAEB" stroke-width="4"/>
+  <circle cx="673" cy="122" r="13" fill="#376F5B" stroke="#FFFAEB" stroke-width="4"/>
+  <g fill="#233E36" font-family="'Microsoft YaHei UI', 'PingFang SC', sans-serif" font-size="30" font-weight="650">
+    <text x="116" y="487">山脚</text>
+    <text x="614" y="93">山顶</text>
+  </g>
+  <g font-family="'Microsoft YaHei UI', 'PingFang SC', sans-serif" font-size="31" font-weight="650">
+    <rect x="78" y="80" width="300" height="67" rx="20" fill="#F8FBEE" stroke="#98B9A5" stroke-width="2"/>
+    <path d="m105 124 22-23m-15 0h15v15" stroke="#336A57" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="152" y="125" fill="#315B4C">上山 5 km/h</text>
+    <rect x="562" y="365" width="300" height="67" rx="20" fill="#FFF5DF" stroke="#BC9B70" stroke-width="2"/>
+    <path d="m612 386-22 23m15 0h-15v-15" stroke="#905533" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="637" y="410" fill="#734D36">下山 7 km/h</text>
+  </g>
+</svg>

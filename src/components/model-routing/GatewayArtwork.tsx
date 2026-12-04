@@ -1,4 +1,5 @@
 import { useId } from "react";
+import type { AppKind } from "../../api/client";
 
 const LID = "M105 132 190 76Q199 70 210 70L607 82Q623 82 623 90Q623 94 615 99L535 151Q529 155 517 155L113 143Q91 142 105 132Z";
 const SIDE = "M523 150 614 92Q623 86 623 91V167Q623 176 615 181L535 234Q529 238 522 238Z";
@@ -6,6 +7,10 @@ const LID_PLANE = "matrix(1 .03 .82 -.58 102 138)";
 const FRONT_PLANE = "matrix(1 .03 0 1 102 138)";
 const SIDE_PLANE = "matrix(.82 -.55 0 1 527 151)";
 const VENTS = Array.from({ length: 16 }, (_, index) => index);
+const PORTS = {
+  codex: { inputY: 159, outputX: 621, outputY: 143 },
+  claude: { inputY: 191, outputX: 613, outputY: 178 },
+} satisfies Record<AppKind, { inputY: number; outputX: number; outputY: number }>;
 
 function paint(id: string, layer: string) {
   return `url(#${id}-${layer})`;
@@ -108,14 +113,21 @@ function GatewayFace({ id }: { id: string }) {
   </g>;
 }
 
-export function GatewayArtwork({ active }: { active: boolean }) {
+export function GatewayArtwork({ active, apps }: { active: boolean; apps: readonly AppKind[] }) {
   return <svg className="asb-gateway-art" data-active={active || undefined}
-    viewBox="36 15 648 270" width="648" height="270" aria-hidden="true" focusable="false">
+    viewBox="92 64 540 193" width="540" height="193" aria-hidden="true" focusable="false">
     <GatewayChassis />
+    {apps.map((app) => {
+      const { inputY, outputX, outputY } = PORTS[app];
+      return <g className="asb-gateway-art-ports" key={app}>
+        <circle cx="104" cy={inputY} r="4.8" data-gateway-port={`${app}:input`} />
+        <circle cx={outputX} cy={outputY} r="4.8" data-gateway-port={`${app}:output`} />
+      </g>;
+    })}
   </svg>;
 }
 
-export function GatewayChassis() {
+function GatewayChassis() {
   const id = useId();
   return <g>
     <ChassisPaints id={id} />

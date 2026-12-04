@@ -30,7 +30,7 @@ export function ConfirmGatewayRecoveryDiscard({ onConfirm, busy }: { onConfirm: 
 export function CopyGatewayAddressButton({ value }: { value: string }) {
   const { t } = useI18n();
   return (
-    <CopyButton content={value} iconOnly
+    <CopyButton content={value}
       label={t("gateway.copyAddressAria")}
       copiedLabel={t("gateway.copiedAddressAria")} />
   );

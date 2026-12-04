@@ -1,16 +1,16 @@
 import { useState } from "react";
 import type { ModelUsageGroup, ModelUsageReport } from "../api/client";
 import { useI18n } from "../i18n";
-import { clientName } from "../lib/client-name";
 import { formatTokenCount } from "../lib/token-format";
 import { CollapsibleSection } from "./Collapsible";
+import { ClientLabel } from "./ClientLogo";
 import { Table, type TableColumn } from "./Table";
 
 export function ModelUsageTable({ report }: { report: ModelUsageReport }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const columns: Array<TableColumn<ModelUsageGroup>> = [
-    { key: "app", header: t("usage.column.client"), render: (row) => clientName(row.app) },
+    { key: "app", header: t("usage.column.client"), render: (row) => <ClientLabel app={row.app} /> },
     { key: "model", header: t("usage.column.model"), cellClassName: "asb-code",
       render: (row) => row.model ?? t("usage.model.unrecorded") },
     { key: "input", header: t("usage.column.input"), render: (row) => formatTokenCount(row.inputTokens) },

@@ -25,6 +25,13 @@ pub(super) async fn dispatch(
         "discover_extensions" => {
             command!(commands::extensions::discover_extensions(app.clone()))
         }
+        "list_extension_maintenance_providers" => command!(
+            commands::extensions::maintenance::list_extension_maintenance_providers(app.clone())
+        ),
+        "analyze_extension_maintenance" => command!(
+            commands::extensions::maintenance::analyze_extension_maintenance(app.clone(),
+                argument(&request.args, "input")?)
+        ),
         "save_extension" => command!(commands::extensions::save_extension(
             app.clone(),
             argument::<commands::extensions::ExtensionDraft>(&request.args, "draft")?,
@@ -141,6 +148,12 @@ pub(super) async fn dispatch(
         "check_skill_updates" => command!(commands::extensions::check_skill_updates(
             app.clone(),
             argument(&request.args, "definitionIds")?,
+        )),
+        "preview_skill_source_link" => command!(commands::extensions::preview_skill_source_link(
+            app.clone(),
+            argument(&request.args, "definitionId")?,
+            argument(&request.args, "expectedRevision")?,
+            argument(&request.args, "candidateId")?,
         )),
         "set_skill_version" => command!(commands::extensions::set_skill_version(
             app.clone(),

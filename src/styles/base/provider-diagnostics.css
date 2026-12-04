@@ -1,3 +1,7 @@
+.asb-doctor-stage {
+  flex: 1 0 auto;
+}
+
 .asb-doctor-checks-table :is(th, td):nth-child(2) {
   inline-size: 1%;
 }

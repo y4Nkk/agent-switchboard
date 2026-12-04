@@ -1,6 +1,9 @@
 use super::{ConfigurationSources, Source, app_server::AppServer, observable_keys, observation, path_display, supports};
 use crate::{client_software::types::Installation, local_state::LocalState};
-use asb_core::{AppKind, adapter::codex::{BUILTIN_PERMISSION_PROFILES, DEFAULT_PERMISSIONS_KEY}};
+use asb_core::{AppKind, adapter::codex::{
+    is_valid_permission_profile_name, permission_profile_status, PermissionProfileSelection, PermissionProfileStatus,
+    BUILTIN_PERMISSION_PROFILES, DEFAULT_PERMISSIONS_KEY, LEGACY_SANDBOX_KEYS,
+}};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet}, path::Path};
@@ -74,7 +77,7 @@ pub(super) fn inspect(state: &LocalState, item: &Installation, cwd: Option<&Path
     report.requirements = REQUIREMENT_KEYS.iter().filter_map(|key| {
         observation(requirements.get("requirements")?, key, None)
     }).collect();
-    report.profile_owned_by_fragment = fragment_selects_profile(state)?;
+    report.profile_owned_by_fragment = !matches!(fragment_permissions(state)?.selection, PermissionProfileSelection::Unset);
     if supports_profiles(item) {
         let policy = Policy::read(&requirements)?;
         report.profile_options = profile_options(&config, &policy);
@@ -83,10 +86,20 @@ pub(super) fn inspect(state: &LocalState, item: &Installation, cwd: Option<&Path
     Ok(())
 }
 
-pub(super) fn fragment_selects_profile(state: &LocalState) -> Result<bool, String> {
+fn fragment_permissions(state: &LocalState) -> Result<PermissionProfileStatus, String> {
     let fragment = crate::codex_common::view_fragment(state.root())?;
-    let parsed = fragment.text.parse::<toml_edit::DocumentMut>().map_err(|_| "Codex common fragment is invalid")?;
-    Ok(parsed.contains_key(DEFAULT_PERMISSIONS_KEY))
+    permission_profile_status(&fragment.text).map_err(|_| "Codex common fragment is invalid".into())
+}
+
+pub(super) fn validate_profile_fragment(state: &LocalState, migrating_legacy_sandbox: bool) -> Result<(), String> {
+    let fragment = fragment_permissions(state)?;
+    if !matches!(fragment.selection, PermissionProfileSelection::Unset) {
+        return Err("The saved Codex common fragment owns default_permissions".into());
+    }
+    if migrating_legacy_sandbox && !fragment.legacy_settings.is_empty() {
+        return Err(format!("Remove the legacy sandbox settings from the saved Codex common fragment before migrating: {}", fragment.legacy_settings.join(", ")));
+    }
+    Ok(())
 }
 
 pub(super) fn validate_profile(state: &LocalState, item: &Installation, cwd: Option<&Path>, name: &str) -> Result<(), String> {
@@ -128,13 +141,13 @@ fn profile_options(config: &Config, policy: &Policy) -> Vec<String> {
             names.extend(profiles.iter().filter(|(_, value)| value.is_object()).map(|(name, _)| name.clone()));
         }
     }
-    names.into_iter().filter(|name| policy.permits(name)).collect()
+    names.into_iter().filter(|name| is_valid_permission_profile_name(name) && policy.permits(name)).collect()
 }
 
 fn has_other_legacy_sandbox(layer: &Layer) -> bool {
     let user_base = layer_type(&layer.name) == "user" && layer.name.get("profile").is_none_or(Value::is_null);
     !user_base && layer.disabled_reason.is_none()
-        && ["sandbox_mode", "sandbox_workspace_write"].iter().any(|key| layer.config.get(*key).is_some_and(|value| !value.is_null()))
+        && LEGACY_SANDBOX_KEYS.iter().any(|key| layer.config.get(*key).is_some_and(|value| !value.is_null()))
 }
 
 fn profile_observation(config: &Config, key: &str, origin: Option<&Origin>) -> Option<super::ObservedSetting> {
@@ -161,12 +174,12 @@ mod tests {
     #[test]
     fn profile_options_require_both_known_global_names_and_managed_permission() {
         let config: Config = serde_json::from_value(json!({"config":{},"origins":{},"layers":[
-            {"name":{"type":"user"},"config":{"permissions":{"mine":{},"denied":{}}}},
+            {"name":{"type":"user"},"config":{"permissions":{"mine":{},"denied":{},"":{}}}},
             {"name":{"type":"project"},"config":{"permissions":{"project-only":{}},"sandbox_mode":"read-only"}},
             {"name":{"type":"system"},"config":{"permissions":{"inactive":{}}},"disabledReason":"test"}
         ]})).unwrap();
         let policy = Policy::read(&json!({"requirements":{"allowedPermissionProfiles":{
-            "mine":true, "denied":false, "project-only":true, "inactive":true, "unknown":true, ":workspace":true
+            "mine":true, "denied":false, "project-only":true, "inactive":true, "unknown":true, ":workspace":true, "":true
         }}})).unwrap();
         assert_eq!(profile_options(&config, &policy), [":workspace".to_string(), "mine".to_string()]);
         assert!(config.layers.iter().any(has_other_legacy_sandbox));

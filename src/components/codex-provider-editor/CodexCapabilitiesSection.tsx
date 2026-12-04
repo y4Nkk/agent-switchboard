@@ -1,4 +1,10 @@
+import { useRef } from "react";
 import type { CodexAutomaticOperation, CodexChatReasoning } from "../../api/client";
+import chatCompatibilityArt from "../../assets/provider-capabilities/chat-compatibility.svg";
+import imageEditingArt from "../../assets/provider-capabilities/image-editing.svg";
+import imageGenerationArt from "../../assets/provider-capabilities/image-generation.svg";
+import modelListArt from "../../assets/provider-capabilities/model-list.svg";
+import webSearchArt from "../../assets/provider-capabilities/web-search.svg";
 import { useI18n, type MessageKey, type TFunction } from "../../i18n";
 import { Button } from "../Button";
 import { Select } from "../Select";
@@ -6,13 +12,14 @@ import { SettingsGroup, SettingsRow } from "../SettingsLayout";
 import { Switch } from "../Switch";
 import type { CodexEditorState } from "./useCodexProviderEditor";
 import { AUTOMATIC_OPERATIONS, restoreCodexAutomaticOperation, setCodexOperation } from "./operations";
+import "../../styles/base/provider-capabilities.css";
 
-const operationLabels: Record<CodexAutomaticOperation, MessageKey> = {
-  models: "codex.capability.models",
-  chatCompletions: "codex.capability.chatCompletions",
-  alphaSearch: "codex.capability.alphaSearch",
-  imageGeneration: "codex.capability.imageGeneration",
-  imageEdit: "codex.capability.imageEdit",
+const operationDetails: Record<CodexAutomaticOperation, { label: MessageKey; artwork: string }> = {
+  models: { label: "codex.capability.models", artwork: modelListArt },
+  chatCompletions: { label: "codex.capability.chatCompletions", artwork: chatCompatibilityArt },
+  alphaSearch: { label: "codex.capability.alphaSearch", artwork: webSearchArt },
+  imageGeneration: { label: "codex.capability.imageGeneration", artwork: imageGenerationArt },
+  imageEdit: { label: "codex.capability.imageEdit", artwork: imageEditingArt },
 };
 
 function optionLabel(option: string, t: TFunction): string {
@@ -52,21 +59,47 @@ function ChatReasoning({ editor, busy }: { editor: CodexEditorState; busy: boole
   </>;
 }
 
-export function CodexCapabilitiesSection({ editor, busy }: { editor: CodexEditorState; busy: boolean }) {
+function CapabilityCard({ editor, operation, busy }: {
+  editor: CodexEditorState; operation: CodexAutomaticOperation; busy: boolean;
+}) {
   const { t } = useI18n();
   const { draft, setDraft } = editor;
-  return <SettingsGroup title={t("codex.capabilities.title")} description={t("providerSetup.capabilityHelp")}>
-      {AUTOMATIC_OPERATIONS.map((key) => <SettingsRow key={key} label={t(operationLabels[key])}
-        description={draft.capabilities.automaticOperations.includes(key) ? t("codex.capability.automatic") : undefined}>
-          {!draft.capabilities.automaticOperations.includes(key)
-            && <Button variant="ghost" size="compact" disabled={busy || editor.connection.modelsBusy}
-              aria-label={t("codex.capability.restoreAutomaticFor", { operation: t(operationLabels[key]) })}
-              onClick={() => setDraft((current) => restoreCodexAutomaticOperation(current, key))}>
-              {t("codex.capability.restoreAutomatic")}
-            </Button>}
-          <Switch checked={draft.capabilities[key]} disabled={busy} label={t(operationLabels[key])}
-            onChange={(on) => setDraft((current) => setCodexOperation(current, key, on))} />
-      </SettingsRow>)}
+  const { label, artwork } = operationDetails[operation];
+  const name = t(label);
+  const enabled = draft.capabilities[operation];
+  const automatic = draft.capabilities.automaticOperations.includes(operation);
+  const switchRef = useRef<HTMLInputElement>(null);
+
+  return <article className="asb-provider-capability-card" data-enabled={enabled || undefined}>
+    <h4 className="asb-provider-capability-title">{name}</h4>
+    <div className="asb-provider-capability-state">
+      <span>{t(enabled ? "codex.capability.enabled" : "providerSetup.disabled")}</span>
+      <Switch checked={enabled} disabled={busy} label={name} inputRef={switchRef}
+        onChange={(on) => setDraft((current) => setCodexOperation(current, operation, on))} />
+    </div>
+    <div className="asb-provider-capability-mode">
+      <span>{t(automatic ? "codex.capability.automatic" : "codex.capability.manual")}</span>
+      {!automatic && <Button variant="ghost" size="compact" disabled={busy || editor.connection.modelsBusy}
+        aria-label={t("codex.capability.restoreAutomaticFor", { operation: name })}
+        onClick={() => {
+          switchRef.current?.focus({ preventScroll: true });
+          setDraft((current) => restoreCodexAutomaticOperation(current, operation));
+        }}>
+        {t("codex.capability.restoreAutomatic")}
+      </Button>}
+    </div>
+    <div className="asb-provider-capability-art" aria-hidden="true"
+      style={enabled ? { maskImage: `url("${artwork}")` } : undefined} />
+  </article>;
+}
+
+export function CodexCapabilitiesSection({ editor, busy }: { editor: CodexEditorState; busy: boolean }) {
+  const { t } = useI18n();
+  const { draft } = editor;
+  return <SettingsGroup title={t("codex.capabilities.title")}>
+    <div className="asb-provider-capability-grid">
+      {AUTOMATIC_OPERATIONS.map((operation) => <CapabilityCard key={operation} operation={operation} editor={editor} busy={busy} />)}
+    </div>
     {draft.upstream === "chatCompletions" && draft.capabilities.reasoning && <ChatReasoning editor={editor} busy={busy} />}
   </SettingsGroup>;
 }

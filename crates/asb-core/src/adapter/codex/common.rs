@@ -43,17 +43,20 @@ pub(super) fn item_value(item: &toml_edit::Item, key: &str) -> Result<ConfigValu
 /// Decodes a TOML configuration value without losing integer precision.
 pub fn toml_value(value: &TomlValue, key: &str) -> Result<ConfigValue, AdapterError> {
     let integer = ownership::setting_spec(AppKind::Codex, key)
-        .is_some_and(|spec| matches!(spec.control, ownership::SettingControl::Integer { .. }));
+        .is_some_and(|spec| matches!(spec.control, ownership::SettingControl::Integer(_)));
     if integer && !matches!(value, TomlValue::Integer(_)) {
         return Err(AdapterError { message: format!("配置 {key} 必须是 TOML 整数"), line: None });
     }
     match value {
         TomlValue::Boolean(value) => Ok(ConfigValue::Bool(*value.value())),
         TomlValue::String(value) => Ok(ConfigValue::Str(value.value().clone())),
-        TomlValue::Integer(value)
-            if (-MAX_EXACT_CONFIG_INTEGER..=MAX_EXACT_CONFIG_INTEGER).contains(value.value()) =>
-        {
-            Ok(ConfigValue::Number(*value.value() as f64))
+        TomlValue::Integer(value) => {
+            let integer = *value.value();
+            if (-MAX_EXACT_CONFIG_INTEGER..=MAX_EXACT_CONFIG_INTEGER).contains(&integer) {
+                Ok(ConfigValue::Number(integer as f64))
+            } else {
+                Err(crate::adapter::unrepresentable_integer(AppKind::Codex, key, integer as f64))
+            }
         }
         TomlValue::Float(value) if value.value().is_finite() => {
             Ok(ConfigValue::Number(*value.value()))

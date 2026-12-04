@@ -9,7 +9,7 @@ export function useClientRouteTransition({ app, active, onSelectApp, revealPicke
   onSelectApp: (app: AppKind) => void;
   revealPicker?: boolean;
 }) {
-  const { stageRef, panelRefs, leaving, select } = usePanelSlideTransition({
+  const { stageRef, panelRefs, isLeaving, select } = usePanelSlideTransition({
     value: app, order: CLIENT_ORDER, active, onChange: onSelectApp,
   });
   const selectApp = (next: AppKind) => {
@@ -24,5 +24,5 @@ export function useClientRouteTransition({ app, active, onSelectApp, revealPicke
       if (focusPicker) picker?.focus({ preventScroll: true });
     } : undefined);
   };
-  return { workspaceRef: stageRef, contentRefs: panelRefs, leavingApp: leaving, selectApp };
+  return { workspaceRef: stageRef, contentRefs: panelRefs, isLeaving, selectApp };
 }

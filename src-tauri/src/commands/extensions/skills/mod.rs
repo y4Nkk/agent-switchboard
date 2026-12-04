@@ -189,7 +189,21 @@ pub async fn check_skill_updates(
     .await
 }
 
-/// Applies a reviewed upstream candidate or restores a version from history.
+/// Shows the file changes for associating an unlinked Skill with a pinned source.
+#[tauri::command]
+pub async fn preview_skill_source_link(
+    app: AppHandle,
+    definition_id: String,
+    expected_revision: u64,
+    candidate_id: String,
+) -> Result<Vec<SkillFileChange>, CommandError> {
+    blocking(move || {
+        let store = extension_store(&state(&app)?);
+        version::preview_link(&store, &definition_id, expected_revision, &candidate_id)
+    }).await
+}
+
+/// Applies a reviewed, immutable candidate or restores a version from history.
 #[tauri::command]
 pub async fn set_skill_version(
     app: AppHandle,

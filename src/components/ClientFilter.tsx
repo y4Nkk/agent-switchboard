@@ -21,12 +21,12 @@ export function ClientFilter({
   value,
   onChange,
   label,
-  showLogos = false,
+  allLabel,
 }: {
   value: ClientFilterValue;
   onChange: (value: ClientFilterValue) => void;
   label: string;
-  showLogos?: boolean;
+  allLabel?: string;
 }) {
   const { t } = useI18n();
   const name = useId();
@@ -40,10 +40,8 @@ export function ClientFilter({
             checked={value === option}
             onChange={() => onChange(option)}
           />
-          {showLogos && option !== "all" && (
-            <ClientLogo app={option} className="asb-seg-logo" />
-          )}
-          {option === "all" ? t("clientConfig.filter.all") : clientName(option)}
+          {option !== "all" && <ClientLogo app={option} />}
+          {option === "all" ? allLabel ?? t("clientConfig.filter.all") : clientName(option)}
         </label>
       ))}
     </div>

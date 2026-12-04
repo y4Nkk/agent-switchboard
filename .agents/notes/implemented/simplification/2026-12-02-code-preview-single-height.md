@@ -12,7 +12,7 @@ Status: implemented
 
 候选文件的「查看完整候选文件」是预览整体的显隐，继续由 `CollapsibleSection` 承担。
 
-同主题笔记审计：[全局折叠原语](../architecture/2026-10-14-unified-collapsible-primitive.md)部分重叠——它曾把代码预览的高度档位列为折叠范围外的交互家族，本篇移除该交互，两篇互链；[云端备份的配置指南弹窗](../feature/2026-11-25-cloud-backup-setup-guide-dialog.md)与[桌面工作区视觉与交互所有权](../architecture/2026-10-13-desktop-workspace-uiux.md)只引用 `CodePreview` 标题行的事实，已就地更新；[双客户端安装识别与显式更新](../feature/2026-11-04-client-software-version-management.md)与[工作区复用分组设置布局](../feature/2026-11-27-client-configuration-grouped-form.md)只把 `CodePreview` 当复用组件，无关；[供应商高级设置完整显示](2026-10-13-provider-advanced-settings-always-visible.md)对表单披露区做同类的展开收起移除，相邻不覆盖；`proposed/`、`rejected/` 无命中。
+同主题笔记审计。[全局折叠原语](../architecture/2026-10-14-unified-collapsible-primitive.md)曾把代码预览的高度档位列为折叠范围外的交互，本篇移除该交互。[云端备份的配置指南弹窗](../feature/2026-11-25-cloud-backup-setup-guide-dialog.md)和[桌面工作区视觉与交互所有权](../architecture/2026-10-13-desktop-workspace-uiux.md)同步了 `CodePreview` 的标题行设计。[双客户端安装识别与显式更新](../feature/2026-11-04-client-software-version-management.md)和[工作区复用分组设置布局](../feature/2026-11-27-client-configuration-grouped-form.md)复用该组件。[供应商设置按用途归位](2026-12-03-provider-settings-placement.md)定义表单常驻控件。
 
 ## Alternatives considered
 

@@ -1,4 +1,4 @@
-import { useId, type ReactNode, type RefCallback } from "react";
+import { useId, type ReactNode } from "react";
 import type { AppSettings } from "../api/client";
 import { AppLogo } from "../components/AppLogo";
 import { SETTINGS_SECTIONS, type SettingsSection } from "../app/navigation";
@@ -75,28 +75,6 @@ function AboutSettings(props: SettingsPageProps) {
   );
 }
 
-function SettingsPanel({ selected, leaving, active, panelRef, id, labelledBy, title, children }: {
-  selected: boolean;
-  leaving: boolean;
-  active: boolean;
-  panelRef: RefCallback<HTMLElement>;
-  id: string;
-  labelledBy: string;
-  title?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section ref={panelRef} className={title ? "asb-panel" : undefined} id={id} role="tabpanel" aria-labelledby={labelledBy}
-      hidden={!selected && !leaving} inert={leaving || undefined} aria-hidden={leaving || undefined}
-      data-settings-panel-leaving={leaving || undefined}>
-      <PageErrorBoundary active={active && selected}>
-        {title && <ModuleHeader title={title} />}
-        {children}
-      </PageErrorBoundary>
-    </section>
-  );
-}
-
 export function SettingsPage(props: SettingsPageProps) {
   const { section, transition } = props;
   const { t } = useI18n();
@@ -119,14 +97,17 @@ export function SettingsPage(props: SettingsPageProps) {
       } primaryActions={props.onReturnToProviders ? (
         <Button variant="secondary" onClick={props.onReturnToProviders}>{t("settings.page.backToProviders")}</Button>
       ) : undefined} />
-      <div ref={transition.stageRef} className="asb-settings-panels">
-        {SETTINGS_SECTIONS.map(({ value, labelKey }) => (
-          <SettingsPanel key={value} selected={section === value} leaving={transition.leaving === value} active={props.active}
-            panelRef={transition.panelRefs[value]} id={`${id}-${value}-panel`} labelledBy={`${id}-${value}-tab`}
-            title={value === "application" || value === "about" ? t(labelKey) : undefined}>
-            {contents[value]}
-          </SettingsPanel>
-        ))}
+      <div ref={transition.stageRef} className="asb-slide-stage asb-settings-panels">
+        {SETTINGS_SECTIONS.map(({ value, labelKey }) => {
+          const titled = value === "application" || value === "about";
+          return <section key={value} {...transition.panelProps(value)} className={titled ? "asb-panel" : undefined}
+            id={`${id}-${value}-panel`} role="tabpanel" aria-labelledby={`${id}-${value}-tab`}>
+            <PageErrorBoundary active={props.active && section === value}>
+              {titled && <ModuleHeader title={t(labelKey)} />}
+              {contents[value]}
+            </PageErrorBoundary>
+          </section>;
+        })}
       </div>
     </section>
   );

@@ -10,7 +10,7 @@ mod transport;
 mod tests;
 
 pub(crate) use contracts::{
-    ProviderRequestConnection, ProviderRequestInput, ProviderRequestPreparation,
+    ProviderRequestConnection, ProviderRequestInput, ProviderRequestOutcome, ProviderRequestPreparation,
     ProviderRequestResult, ProviderRequestTarget,
 };
 pub(crate) use registry::ProviderRequests;
@@ -156,13 +156,35 @@ pub(crate) async fn execute(
     execute_with_client(requests, store, input, transport::client()?).await
 }
 
-async fn execute_with_client(
-    requests: ProviderRequests,
-    store: ConfigStore,
-    input: ProviderRequestInput,
-    client: reqwest::Client,
-) -> Result<ProviderRequestResult, CommandError> {
-    let model = input.model.trim().to_string();
+/// An application-owned prompt uses the saved profile's resolved default
+/// model. The caller verifies the active client route before preparing it.
+pub(crate) struct SavedCompletion {
+    connection: ProviderRequestConnection,
+    endpoint: String,
+    model: String,
+}
+
+impl SavedCompletion {
+    pub(crate) fn prepare(store: &ConfigStore, profile_id: &str) -> Result<Self, CommandError> {
+        let (connection, _) = saved_connection(store, profile_id)?;
+        let mut connection = claude::resolve(store, connection, None)?;
+        let model = validated_model(connection.default_model.as_deref().unwrap_or_default())?;
+        let endpoint = connection.endpoint(Some(&model))?;
+        // The task owns its prompt and model fields. Saved connection headers
+        // still apply, but a body override could add tool calls or replace them.
+        if let Some(overrides) = &mut connection.connection.local_proxy_request_overrides {
+            overrides.body = serde_json::Value::Null;
+        }
+        Ok(Self { connection, endpoint, model })
+    }
+
+    pub(crate) async fn send(self, prompt: &str) -> Result<ProviderRequestResult, CommandError> {
+        transport::send(transport::client()?, self.connection, self.endpoint, self.model, Instant::now(), prompt).await
+    }
+}
+
+fn validated_model(model: &str) -> Result<String, CommandError> {
+    let model = model.trim();
     if model.is_empty() || model.chars().count() > 256 || model.chars().any(char::is_control) {
         return Err(CommandError::keyed(
             "provider-request-model-invalid",
@@ -170,6 +192,16 @@ async fn execute_with_client(
             "请填写有效的模型 ID（1–256 个字符，不含控制字符）",
         ));
     }
+    Ok(model.to_owned())
+}
+
+async fn execute_with_client(
+    requests: ProviderRequests,
+    store: ConfigStore,
+    input: ProviderRequestInput,
+    client: reqwest::Client,
+) -> Result<ProviderRequestResult, CommandError> {
+    let model = validated_model(&input.model)?;
     let prepared = requests.inspect(&input.request_id)?;
     let started = Instant::now();
     let (task, active) = requests.start(&input.request_id, async move {
@@ -179,7 +211,7 @@ async fn execute_with_client(
         })
         .await?;
         let endpoint = connection.endpoint(Some(&model))?;
-        transport::send(client, connection, endpoint, model, started).await
+        transport::send(client, connection, endpoint, model, started, contracts::REQUEST_PROMPT).await
     })?;
     let result = registry::join(&task).await;
     if active.finish()? {

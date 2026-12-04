@@ -8,12 +8,12 @@ interface Point {
   y: number;
 }
 
-type Anchor = Partial<Record<"input" | "output", Point>>;
+type Anchors = Record<string, Point | undefined>;
 
 interface Geometry {
   width: number;
   height: number;
-  anchors: Record<string, Anchor>;
+  anchors: Record<string, Anchors | undefined>;
 }
 
 interface Props {
@@ -25,12 +25,12 @@ interface Props {
   flowByRoute: ReadonlyMap<string, number>;
 }
 
-/** Wire endpoints follow the actual SVG jacks through layout and zoom. */
+/** Wire endpoints follow node and chassis ports through layout and zoom. */
 export function GatewayTopologyWires({ scene, routes, focus, failed, flowByApp, flowByRoute }: Props) {
   const markerId = `gateway-direction-${useId().replace(/:/g, "")}`;
   const geometry = useDeviceGeometry(scene, routes);
-  const { input: hubInput, output: hubOutput } = geometry.anchors.hub ?? {};
-  if (!hubInput || !hubOutput || geometry.width === 0 || geometry.height === 0) return null;
+  const hub = geometry.anchors.hub;
+  if (!hub || geometry.width === 0 || geometry.height === 0) return null;
   const clients = [...new Set(routes.map((route) => route.app))];
   return (
     <svg className={`asb-gateway-wires${failed ? " is-failure" : ""}`}
@@ -44,13 +44,15 @@ export function GatewayTopologyWires({ scene, routes, focus, failed, flowByApp, 
       </defs>
       {clients.map((app) => {
         const output = geometry.anchors[`client:${app}`]?.output;
-        return output && <Wire key={app} app={app} focus={focus} markerId={markerId}
+        const hubInput = hub[`${app}:input`];
+        return output && hubInput && <Wire key={app} app={app} focus={focus} markerId={markerId}
           pulseAt={flowByApp.get(app)} from={output} to={hubInput} />;
       })}
       {routes.map((route) => {
         const key = `${route.app}:${route.profileId}`;
         const input = geometry.anchors[key]?.input;
-        return input && <Wire key={key} app={route.app} focus={focus} markerId={markerId}
+        const hubOutput = hub[`${route.app}:output`];
+        return input && hubOutput && <Wire key={key} app={route.app} focus={focus} markerId={markerId}
           pulseAt={flowByRoute.get(key)}
           translated={isProtocolTranslation(NATIVE_PROTOCOL[route.app], route.upstreamProtocol)}
           from={hubOutput} to={input} />;
@@ -84,16 +86,16 @@ function useDeviceGeometry(scene: HTMLDivElement | null, routes: GatewayRouteSta
     const nodes = [...scene.querySelectorAll<HTMLElement>("[data-gateway-node]")];
     const measure = () => {
       const bounds = scene.getBoundingClientRect();
-      const anchors: Record<string, Anchor> = {};
+      const anchors: Geometry["anchors"] = {};
       for (const node of nodes) {
         const key = node.dataset.gatewayNode;
         if (!key) continue;
-        const anchor: Anchor = {};
+        const anchor: Anchors = {};
         for (const port of node.querySelectorAll("[data-gateway-port]")) {
-          const direction = port.getAttribute("data-gateway-port");
-          if (direction !== "input" && direction !== "output") continue;
+          const name = port.getAttribute("data-gateway-port");
+          if (!name) continue;
           const rect = port.getBoundingClientRect();
-          anchor[direction] = {
+          anchor[name] = {
             x: rect.left - bounds.left + rect.width / 2,
             y: rect.top - bounds.top + rect.height / 2,
           };

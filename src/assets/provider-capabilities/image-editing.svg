@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 84" fill="none">
+  <defs>
+    <mask id="pencil-clearance" maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="84">
+      <rect width="120" height="84" fill="#fff"/>
+      <path d="m100 32 9 9-30 30-13 4 4-13Z" fill="#000" stroke="#000" stroke-width="6" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <g mask="url(#pencil-clearance)">
+    <rect x="16" y="14" width="78" height="58" rx="8" fill="#fff" fill-opacity=".13" stroke="#fff" stroke-width="2.6"/>
+    <circle cx="38" cy="34" r="5" fill="#fff" fill-opacity=".64"/>
+    <path d="m23 62 16-12 9 7 17-19 21 20v7H23Z" fill="#fff" fill-opacity=".25"/>
+    <path d="m23 62 16-12 9 7 17-19 21 20" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <path d="m100 32 9 9-30 30-13 4 4-13Z" fill="#fff" fill-opacity=".28" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="m95 37 9 9M70 62l9 9" stroke="#fff" stroke-width="2.3" stroke-linecap="round"/>
+</svg>

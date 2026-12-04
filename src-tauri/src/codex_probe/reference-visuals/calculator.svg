@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img"
+  aria-labelledby="calculator-title calculator-desc" style="position:fixed;inset:0;display:block;width:100%;height:100%">
+  <title id="calculator-title">受限计算器的起点、目标与按键</title>
+  <desc id="calculator-desc">起始值为 7，目标为 87，单次可加 5、减 4、乘 2 或在整除时除以 3。</desc>
+  <defs>
+    <linearGradient id="panel" x1="0" x2=".6" y1="0" y2="1">
+      <stop stop-color="#435B5A"/>
+      <stop offset="1" stop-color="#263B41"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#E2EBCB"/>
+      <stop offset="1" stop-color="#B6CCA0"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="#F7F3E9"/>
+  <g font-family="'Microsoft YaHei UI', 'PingFang SC', sans-serif" fill="#37483F" text-anchor="middle">
+    <text x="256" y="99" font-size="32" font-weight="650">初始显示</text>
+    <text x="704" y="99" font-size="32" font-weight="650">目标显示</text>
+  </g>
+  <g stroke-width="3">
+    <rect x="123" y="131" width="266" height="116" rx="24" fill="url(#panel)" stroke="#314644"/>
+    <rect x="571" y="131" width="266" height="116" rx="24" fill="url(#panel)" stroke="#314644"/>
+    <rect x="140" y="148" width="232" height="82" rx="12" fill="url(#glass)" stroke="#8CA481"/>
+    <rect x="588" y="148" width="232" height="82" rx="12" fill="url(#glass)" stroke="#8CA481"/>
+  </g>
+  <path d="M425 190h108m-20-18 20 18-20 18" fill="none" stroke="#A58454" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#29443A" text-anchor="middle" font-family="Consolas, monospace" font-size="65" font-weight="700">
+    <text x="256" y="211">7</text>
+    <text x="704" y="211">87</text>
+  </g>
+  <g stroke="#CABB9C" stroke-width="2.7" fill="#FEF9EB">
+    <rect x="121" y="312" width="151" height="84" rx="17"/>
+    <rect x="310" y="312" width="151" height="84" rx="17"/>
+    <rect x="499" y="312" width="151" height="84" rx="17"/>
+    <rect x="688" y="312" width="151" height="84" rx="17"/>
+  </g>
+  <g fill="#3C5448" text-anchor="middle" font-family="Consolas, monospace" font-size="47" font-weight="700">
+    <text x="196.5" y="367">+5</text>
+    <text x="385.5" y="367">−4</text>
+    <text x="574.5" y="367">×2</text>
+    <text x="763.5" y="367">÷3</text>
+  </g>
+  <g fill="#64543D" text-anchor="middle" font-family="'Microsoft YaHei UI', 'PingFang SC', sans-serif" font-size="26">
+    <text x="763.5" y="432">能整除时</text>
+    <text x="480" y="495">每步结果为 1–99 的整数</text>
+  </g>
+</svg>

@@ -54,6 +54,27 @@ impl std::fmt::Display for AdapterError {
 
 impl std::error::Error for AdapterError {}
 
+/// The caller has already ruled out storing this integer as a wire number.
+/// The rounded value is used only to select the field's error message.
+fn unrepresentable_integer(app: AppKind, key: &str, rounded: f64) -> AdapterError {
+    use crate::{
+        contracts::ConfigValue,
+        ownership::{self, SettingControl},
+        validate,
+    };
+
+    let error = ownership::setting_spec(app, key)
+        .filter(|spec| matches!(spec.control, SettingControl::Integer(_) | SettingControl::StringInteger(_)))
+        .and_then(|spec| validate::validate_setting_value(&spec, &ConfigValue::Number(rounded)).err());
+    AdapterError {
+        message: error.map_or_else(
+            || format!("配置 {key} 的整数超出可精确表示的范围，请减小绝对值"),
+            |error| error.to_string(),
+        ),
+        line: None,
+    }
+}
+
 /// Scrubs token-shaped runs out of a message so parse errors never leak a
 /// secret that happened to sit in the same document.
 pub fn scrub_message(message: impl Into<String>) -> String {

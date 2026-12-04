@@ -26,7 +26,8 @@ export function ProbeTaskProgress({ batch, stale = false }: { batch: CodexProbeO
   const phase = progress.kind === "run"
     ? executing && remaining === 0 ? t("codex.probe.limitReached") : t(PHASE_LABEL[progress.phase])
     : t(progress.cancelling ? "codex.probe.phase.cancelling" : "codex.probe.preparing");
-  return <div className="asb-probe-task" role="group" aria-label={t("codex.probe.taskProgress")}>
+  return <div className="asb-probe-task" role="group" aria-label={t("codex.probe.taskProgress")}
+    title={t("codex.probe.backgroundNote")}>
     <div className="asb-probe-task-top">
       <div>
         <p className="asb-codex-probe-meta">

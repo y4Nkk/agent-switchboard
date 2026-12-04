@@ -11,6 +11,7 @@ import { Tabs } from "../components/Tabs";
 import { Time } from "../components/Time";
 import { ModuleHeader } from "../components/WorkspaceHeader";
 import { useWorkspaceVisibility } from "../hooks/use-workspace-visibility";
+import { usePanelSlideTransition } from "../app/usePanelSlideTransition";
 import { useI18n } from "../i18n";
 import { clientName } from "../lib/client-name";
 
@@ -30,7 +31,8 @@ interface BackupsPageProps {
   onCleaned: () => void;
 }
 
-type BackupTab = "local" | "cloud" | "cleanup";
+const BACKUP_TABS = ["local", "cloud", "cleanup"] as const;
+type BackupTab = typeof BACKUP_TABS[number];
 
 function LastWrite({ lastSwitch, busy, configurationReady, onUndo }: {
   lastSwitch: ConfigWriteRecord;
@@ -96,64 +98,47 @@ export function BackupsPage({
   const { t } = useI18n();
   const { visible } = useWorkspaceVisibility(active);
   const [activeTab, setActiveTab] = useState<BackupTab>("local");
+  const transition = usePanelSlideTransition({ value: activeTab, order: BACKUP_TABS, active: visible, onChange: setActiveTab });
   useEffect(() => { setActiveTab("local"); }, [recoveryRequest]);
 
   return (
     <section className="asb-panel" aria-label={t("backup.aria")}>
-      {/* 设置内容区的子页：模块级 h3 标题独占第一行，备份类型页签在第二行，
-          本地备份文件夹入口作为页面动作挂在页签右侧。 */}
       <ModuleHeader
         title={t("backup.title")}
         primary={
-          <Tabs value={activeTab} onChange={setActiveTab} scope="backup" label={t("backup.tabsAria")}
-            tabs={[{ value: "local", label: t("backup.tab.local"), controls: "backup-local-panel" },
-              { value: "cloud", label: t("backup.tab.cloud"), controls: "backup-cloud-panel" },
-              { value: "cleanup", label: t("backup.tab.cleanup"), controls: "backup-cleanup-panel" }]} />
+          <Tabs value={activeTab} onChange={transition.select} scope="backup" label={t("backup.tabsAria")}
+            tabs={BACKUP_TABS.map((value) => ({ value, label: t(`backup.tab.${value}`), controls: `backup-${value}-panel` }))} />
         }
         primaryActions={activeTab === "local" && (
           <Button variant="secondary" onClick={onOpenDir}>{t("backup.openFolder")}</Button>
         )}
       />
-      {/* Keep the backup tabs mounted so switching retains their state. */}
-      <SettingsLayout
-        id="backup-local-panel"
-        role="tabpanel"
-        aria-labelledby="backup-local-tab"
-        hidden={activeTab !== "local"}
-      >
-        <SettingsGroup title={t("backup.history.title")}>
-          <LocalArchive records={records} lastSwitch={lastSwitch} busy={busy} configurationReady={configurationReady}
-            active={visible && activeTab === "local"} onUndo={onUndo} />
-          <BackupHistory records={records} busy={busy} onRestore={onRestore}
-            configurationReady={configurationReady} recoveryBackupId={recoveryBackupId} />
-        </SettingsGroup>
-      </SettingsLayout>
-      <SettingsLayout
-        id="backup-cloud-panel"
-        role="tabpanel"
-        aria-labelledby="backup-cloud-tab"
-        hidden={activeTab !== "cloud"}
-      >
-        <CloudBackupPanel
-          active={active && activeTab === "cloud"}
-          visible={visible && activeTab === "cloud"}
-          settings={cloudBackup.settings}
-          loaded={cloudBackup.loaded}
-          busy={busy}
-          onSave={cloudBackup.saveSettings}
-          onTestConnection={cloudBackup.testConnection}
-          onUpload={cloudBackup.upload}
-          onRestore={cloudBackup.restore}
-        />
-      </SettingsLayout>
-      <SettingsLayout
-        id="backup-cleanup-panel"
-        role="tabpanel"
-        aria-labelledby="backup-cleanup-tab"
-        hidden={activeTab !== "cleanup"}
-      >
-        <BackupCleanup active={active && activeTab === "cleanup"} busy={busy} onCleaned={onCleaned} />
-      </SettingsLayout>
+      <div className="asb-slide-stage" ref={transition.stageRef}>
+        <SettingsLayout id="backup-local-panel" role="tabpanel" aria-labelledby="backup-local-tab" {...transition.panelProps("local")}>
+          <SettingsGroup title={t("backup.history.title")}>
+            <LocalArchive records={records} lastSwitch={lastSwitch} busy={busy} configurationReady={configurationReady}
+              active={visible && activeTab === "local"} onUndo={onUndo} />
+            <BackupHistory records={records} busy={busy} onRestore={onRestore}
+              configurationReady={configurationReady} recoveryBackupId={recoveryBackupId} />
+          </SettingsGroup>
+        </SettingsLayout>
+        <SettingsLayout id="backup-cloud-panel" role="tabpanel" aria-labelledby="backup-cloud-tab" {...transition.panelProps("cloud")}>
+          <CloudBackupPanel
+            active={active && activeTab === "cloud"}
+            visible={visible && activeTab === "cloud"}
+            settings={cloudBackup.settings}
+            loaded={cloudBackup.loaded}
+            busy={busy}
+            onSave={cloudBackup.saveSettings}
+            onTestConnection={cloudBackup.testConnection}
+            onUpload={cloudBackup.upload}
+            onRestore={cloudBackup.restore}
+          />
+        </SettingsLayout>
+        <SettingsLayout id="backup-cleanup-panel" role="tabpanel" aria-labelledby="backup-cleanup-tab" {...transition.panelProps("cleanup")}>
+          <BackupCleanup active={active && activeTab === "cleanup"} busy={busy} onCleaned={onCleaned} />
+        </SettingsLayout>
+      </div>
     </section>
   );
 }

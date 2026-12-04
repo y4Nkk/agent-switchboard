@@ -28,8 +28,9 @@ pub use provider::{
 pub use resources::{is_claude_extension_path, is_claude_credential_path, is_codex_extension_path};
 pub(crate) use resources::preserve_only_path;
 pub use spec::{
-    ChoiceControl, ChoiceOption, ChoiceSpec, OfficialSettingDisposition, OfficialSettingEntry,
-    ProviderAbsentAction, SettingControl, SettingOwner, SettingSpec, SettingValueType, ToggleSpec,
+    ChoiceControl, ChoiceOption, ChoiceSpec, IntegerBounds, IntegerMaximum, OfficialSettingDisposition,
+    OfficialSettingEntry, ProviderAbsentAction, SettingControl, SettingOwner, SettingSpec, SettingValueType,
+    ToggleSpec,
 };
 pub use toggles::{CLAUDE_TOGGLES, CODEX_TOGGLES};
 

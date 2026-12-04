@@ -41,7 +41,7 @@ function ImportRow({ item, props }: { item: ObservedExtension; props: Props }) {
           onChange={(checked) => props.onSelect(item.observationId, checked)} />
         {item.description && <p className="asb-ext-import-description">{item.description}</p>}
         <p className="asb-ext-import-origin">
-          <ClientLogo app={item.client} className="asb-ext-import-client-logo" />
+          <ClientLogo app={item.client} />
           {discoveryOrigin(item, props.projects, t)}
           {item.transport && <span>{item.transport}</span>}
         </p>

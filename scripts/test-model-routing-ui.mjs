@@ -54,7 +54,8 @@ const check = (value, message) => { assert.ok(value, message); assertions++; };
 
 async function openGateway() {
   await page.goto(origin, { waitUntil: "domcontentloaded" });
-  await page.getByRole("heading", { name: "Live connections", exact: true }).waitFor();
+  const runtime = page.getByRole("region", { name: "Gateway runtime and connections", exact: true });
+  await runtime.getByRole("group", { name: "Connections between apps and model services", exact: true }).waitFor();
 }
 
 async function noWrites() {
@@ -98,7 +99,7 @@ async function displayEvidence() {
     const panels = page.locator("main > section");
     check(await panels.count() === 2, "The page must have two sibling panels");
     assert.deepEqual(await panels.locator(":scope > .asb-module-header h3").allTextContents(), language === "zh-CN"
-      ? ["网关运行", "请求监控"] : ["Gateway runtime", "Request monitoring"]);
+      ? ["网关运行与连接", "请求监控"] : ["Gateway runtime and connections", "Request monitoring"]);
     assertions++;
     for (const theme of ["light", "dark"]) {
       await page.evaluate((theme) => { document.documentElement.dataset.theme = theme; }, theme);

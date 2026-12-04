@@ -3,11 +3,11 @@
 //! and visibility are separate so an activation never displays an unpainted
 //! window; recreation after a teardown reuses the missing-window rebuild path.
 
-use super::position::{place, Bounds};
+use super::position::{self, Bounds};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{
-    AppHandle, Emitter, Manager, PhysicalPosition, PhysicalSize, Rect, WebviewWindow,
+    AppHandle, Emitter, Manager, PhysicalPosition, Rect, WebviewWindow,
     WebviewWindowBuilder,
 };
 
@@ -257,7 +257,7 @@ fn spawn_rebuild(app: &AppHandle) {
     }
 }
 
-fn position(app: &AppHandle, window: &WebviewWindow) -> Result<(), String> {
+fn position_window(app: &AppHandle, window: &WebviewWindow) -> Result<(), String> {
     let (anchor, height) = with_state(app, |state| (state.anchor, state.height))?;
     let monitor = match anchor {
         Some(anchor) => app
@@ -291,31 +291,14 @@ fn position(app: &AppHandle, window: &WebviewWindow) -> Result<(), String> {
         .find(|config| config.label == LABEL)
         .ok_or("托盘窗口配置缺失")?;
     let max_height = config.max_height.ok_or("托盘窗口高度上限配置缺失")?;
-    let bounds = place(
+    let bounds = position::place(
         work,
         anchor,
         monitor.scale_factor(),
         config.width,
         height.min(max_height),
     );
-    window
-        .set_size(PhysicalSize::new(
-            bounds.width.round() as u32,
-            bounds.height.round() as u32,
-        ))
-        .map_err(|error| error.to_string())?;
-    #[cfg(target_os = "linux")]
-    if super::linux::is_wayland(window)? {
-        // Wayland has no global toplevel coordinate contract. The compositor
-        // positions this same panel; fabricating root coordinates is incorrect.
-        return Ok(());
-    }
-    window
-        .set_position(PhysicalPosition::new(
-            bounds.x.round() as i32,
-            bounds.y.round() as i32,
-        ))
-        .map_err(|error| error.to_string())
+    position::apply(window, bounds)
 }
 
 fn show(app: &AppHandle) -> Result<(), String> {
@@ -323,7 +306,7 @@ fn show(app: &AppHandle) -> Result<(), String> {
         return Ok(());
     }
     let window = app.get_webview_window(LABEL).ok_or("托盘窗口不可用")?;
-    let result = position(app, &window)
+    let result = position_window(app, &window)
         .and_then(|()| {
             #[cfg(windows)]
             crate::webview_lifecycle::set_tray_render_visibility(&window, true)?;
@@ -357,7 +340,7 @@ pub fn resize(app: &AppHandle, height: f64) -> Result<(), String> {
     })?;
     if visible {
         if let Some(window) = app.get_webview_window(LABEL) {
-            position(app, &window)?;
+            position_window(app, &window)?;
         }
     }
     Ok(())
@@ -437,11 +420,21 @@ pub fn window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
             }
         }
         tauri::WindowEvent::ScaleFactorChanged { .. } => {
-            if let Some(window) = app.get_webview_window(LABEL) {
-                position(app, &window)
-            } else {
-                Ok(())
-            }
+            // Tao applies the system DPI rectangle after sending this event.
+            let app = app.clone();
+            tauri::async_runtime::spawn(async move {
+                let handle = app.clone();
+                if let Err(error) = app.run_on_main_thread(move || {
+                    if let Some(window) = handle.get_webview_window(LABEL) {
+                        if let Err(error) = position_window(&handle, &window) {
+                            super::recover_main(&handle, &error);
+                        }
+                    }
+                }) {
+                    log::warn!("无法调度托盘窗口定位: {error}");
+                }
+            });
+            Ok(())
         }
         tauri::WindowEvent::Destroyed => {
             with_state(app, |state| state.lifecycle = Lifecycle::default())

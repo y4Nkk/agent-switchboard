@@ -92,7 +92,7 @@ function useCodexMetadata(deps: ProvidersDeps) {
 }
 
 function useProviderMetadata(deps: ProvidersDeps) {
-  const { busy, clearError, onError, records, refresh, setBusy } = deps;
+  const { busy, clearError, codexOfficialRecords, onError, records, refresh, setBusy } = deps;
   const dragReorderClaudeProfiles = useCallback(async (orderedIds: string[]) => {
     if (busy) return;
     const expectedFileHashes = Object.fromEntries(records.map((record) => [record.profile.id, record.fileHash]));
@@ -113,12 +113,13 @@ function useProviderMetadata(deps: ProvidersDeps) {
   const saveProfilePatch = useCallback(
     async (profile: ProviderProfile, patch: Partial<ProviderDraft>): Promise<boolean> => {
       if (busy) return false;
-      const record = records.find((candidate) => candidate.profile.id === profile.id);
+      const source = profile.app === "codex" ? codexOfficialRecords : records;
+      const record = source.find((candidate) => candidate.profile.id === profile.id);
       if (!record) return false;
       setBusy(true);
       clearError();
       try {
-        const { id, ...draft } = profile;
+        const { id, ...draft } = record.profile;
         const prepared = await prepareProfileSave({ kind: "update", profileId: id, expectedFileHash: record.fileHash }, { ...draft, ...patch });
         if (prepared.kind === "saveAndApply") {
           await cancelProfileSave("profile", prepared.preparationId);
@@ -137,7 +138,7 @@ function useProviderMetadata(deps: ProvidersDeps) {
         setBusy(false);
       }
     },
-    [busy, clearError, onError, records, refresh, setBusy],
+    [busy, clearError, codexOfficialRecords, onError, records, refresh, setBusy],
   );
 
   const saveProfileUsageQuery = useCallback(

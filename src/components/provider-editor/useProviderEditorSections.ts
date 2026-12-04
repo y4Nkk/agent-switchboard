@@ -1,10 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { AppKind } from "../../api/client";
 import type { ProviderEditorContext, ProviderEditorSection, ProviderEditorNavigation as RequestNavigation } from "../../app/provider-editor-session";
+import { usePanelSlideTransition } from "../../app/usePanelSlideTransition";
 import type { RouteRole } from "../model-routing/model";
 import { useUnsavedChanges } from "../useUnsavedChanges";
 
 export type { ProviderEditorSection } from "../../app/provider-editor-session";
+
+export const PROVIDER_EDITOR_SECTIONS = ["connection", "models", "parameters"] as const;
+export const OFFICIAL_EDITOR_SECTIONS = ["connection", "parameters"] as const;
 
 export interface ProviderEditorNavigation extends RequestNavigation, Pick<ProviderEditorContext, "profileId" | "section"> {
   routeRole?: RouteRole;
@@ -25,8 +29,7 @@ export function useProviderEditorSections(props: ProviderEditorNavigation & {
   const originalHash = useRef(current?.fileHash ?? null);
   const stale = originalHash.current !== null && current?.fileHash !== originalHash.current;
   const leave = useUnsavedChanges(props.dirty, props.busy, { guardPageRoot: props.active });
-  const selectSection = (next: ProviderEditorSection, source?: "tab") => {
-    const target = props.official && next === "models" ? "connection" : next;
+  const changeSection = (target: ProviderEditorSection, source?: "tab") => {
     if (target === section) return;
     positions.current[section] = props.viewportRef.current?.scrollTop ?? 0;
     if (source === "tab") positions.current[target] = 0;
@@ -42,8 +45,17 @@ export function useProviderEditorSections(props: ProviderEditorNavigation & {
     (control ?? target)?.focus({ preventScroll: true });
   });
   useLayoutEffect(() => {
-    props.viewportRef.current?.scrollTo({ top: positions.current[section] ?? 0 });
+    props.viewportRef.current?.scrollTo({ top: positions.current[section] ?? 0, behavior: "instant" });
   }, [section, props.viewportRef]);
+  const transition = usePanelSlideTransition<ProviderEditorSection, never, HTMLFormElement>({
+    value: section, order: props.official ? OFFICIAL_EDITOR_SECTIONS : PROVIDER_EDITOR_SECTIONS,
+    active: props.active, onChange: (next) => changeSection(next, "tab"),
+  });
+  const selectSection = (next: ProviderEditorSection, source?: "tab") => {
+    const target = props.official && next === "models" ? "connection" : next;
+    if (source === "tab") transition.select(target);
+    else changeSection(target);
+  };
   useEffect(() => {
     if (props.section !== "models" || props.official || !props.active) return;
     const frame = focusRole();
@@ -60,7 +72,7 @@ export function useProviderEditorSections(props: ProviderEditorNavigation & {
       if (request.section === "models" && !props.official) focusRole(request.role ?? "main");
     } else leave.request(() => props.onReplaceSession(request));
   }, [props.request, props.busy, props.active]);
-  return { section, selectSection, role, setRole, focusRole, leave, stale };
+  return { section, selectSection, role, setRole, focusRole, leave, stale, transition };
 }
 
 /** Native constraints are checked after revealing their owning tab. */
@@ -72,6 +84,9 @@ export function validateEditorForm(form: HTMLFormElement, selectSection: (sectio
   if (!(invalid instanceof HTMLInputElement || invalid instanceof HTMLTextAreaElement || invalid instanceof HTMLSelectElement)) return true;
   const section = invalid.closest<HTMLElement>("[data-editor-section]")?.dataset.editorSection as ProviderEditorSection | undefined;
   if (section) selectSection(section);
-  requestAnimationFrame(() => invalid.reportValidity());
+  requestAnimationFrame(() => {
+    if (invalid.validity.customError && invalid.getAttribute("aria-invalid") === "true") invalid.focus();
+    else invalid.reportValidity();
+  });
   return false;
 }

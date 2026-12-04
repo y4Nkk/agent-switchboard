@@ -3,7 +3,9 @@ import type { MessageKey, TFunction } from "../i18n";
 import { catalogText } from "../i18n/errors";
 
 export function settingValueLabel(spec: SettingSpec, value: SettingValue, t: TFunction): string {
-  if (value.mode === "automatic") return t("clientConfig.settings.automatic");
+  if (value.mode === "automatic") {
+    return t(spec.key === "env.API_TIMEOUT_MS" ? "providers.label.clientDefault" : "clientConfig.settings.automatic");
+  }
   if (spec.control === "approvalPolicy" && typeof value.value === "object" && !Array.isArray(value.value)) {
     const fields = value.value.granular;
     if (typeof fields === "object" && !Array.isArray(fields)) return t("clientConfig.settings.granularSummary", {
@@ -39,7 +41,9 @@ const details = {
   "attribution.pr": "clientConfig.settings.emptyAttribution",
   "outputStyle": "clientConfig.settings.outputStyleHelp",
   "features.ultrafast_mode": "clientConfig.settings.ultrafastHelp",
+  "model_auto_compact_token_limit": "clientConfig.settings.codexCompactLimitHelp",
   "model_post_turn_compact_threshold_percent": "clientConfig.settings.postTurnCompactHelp",
+  "env.CLAUDE_CODE_MAX_OUTPUT_TOKENS": "clientConfig.settings.outputLimitHelp",
   "maxEffortLevel": "clientConfig.settings.effortCapHelp",
   "promptCacheTtl": "clientConfig.settings.cacheTtlHelp",
   "subagentPromptCacheTtl": "clientConfig.settings.cacheTtlHelp",

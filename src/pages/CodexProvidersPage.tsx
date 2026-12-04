@@ -1,9 +1,9 @@
 import { toastMessage } from "../components/use-toast";
-import { useCallback, useEffect, useState, type RefCallback } from "react";
+import { useCallback, useEffect, useState, type ReactNode, type RefCallback } from "react";
 import {
   executeSwitch, reorderCodexProfiles,
   type AppKind, type CodexProviderDraft, type CodexProviderRecord, type CommandError,
-  type ConfigFileStatus, type LockStatus, type ProviderDraft, type ProviderProfile,
+  type ProviderDraft, type ProviderProfile,
   type ProviderRecord,
   type UsageQuery,
   type LocalizedMessage,
@@ -12,7 +12,6 @@ import type { ProviderEditorSession, ProviderEditorNavigation } from "../app/pro
 import { useProviderSwitchFlow } from "../app/useProviderSwitchFlow";
 import { notifyWriteOutcome } from "../app/notifications";
 import { useOnReturnToRoot } from "../app/PageRoot";
-import type { ActiveProfileRef } from "../lib/current-provider-name";
 import { useI18n } from "../i18n";
 import { CodexOfficialRow, CodexProviderRow, ConfiguredCodexProviderRow } from "../components/CodexProviderRows";
 import { CodexProviderEditor } from "../components/codex-provider-editor/CodexProviderEditor";
@@ -68,11 +67,7 @@ interface Props {
   /** Why third-party switching is blocked right now, or null when the
    * official login is ready; owned by the config snapshot refresh. */
   loginBlocker: string | null;
-  statuses: ConfigFileStatus[] | null;
-  /** Every stored profile across both clients; feeds the route cards'
-   * active-profile lookups (name and website) above this page's list. */
-  relayProfiles: readonly ActiveProfileRef[];
-  locks: Partial<Record<AppKind, LockStatus>>;
+  overview: ReactNode;
   userConfigModel: string | null;
   userConfigWarnings: LocalizedMessage[];
 }
@@ -227,7 +222,7 @@ export function CodexProvidersPage(props: Props) {
   return (
       <ProviderWorkspaceShell ariaLabel={t("codex.page.providersAria")} app="codex"
       leaving={props.leaving} onSelectApp={props.onSelectApp} routeContentRef={props.routeContentRef}
-      busy={props.busy} statuses={props.statuses} profiles={props.relayProfiles} locks={props.locks}
+      busy={props.busy} overview={props.overview}
       onImport={() => { state.clearCandidates(); props.onImport(); }}
       onConvert={() => { state.clearCandidates(); props.onConvert(); }}
       onNew={() => { state.clearCandidates(); props.onNew(); }}>

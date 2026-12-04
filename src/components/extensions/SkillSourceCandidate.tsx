@@ -5,6 +5,7 @@ import { useI18n } from "../../i18n";
 import { isBrowserDevelopment } from "../../lib/runtime";
 import { clientName } from "../../lib/client-name";
 import { Button } from "../Button";
+import { ClientLabel, ClientLogo } from "../ClientLogo";
 import { Tooltip } from "../Tooltip";
 import { CheckIcon, FolderOpenIcon } from "../icons";
 import { ExtensionCard } from "./ExtensionCard";
@@ -68,7 +69,10 @@ export function SkillSourceCandidate({ row, installed, imports, source, busy, in
           </Button>}
       </>}>
       <span className="asb-skill-source-meta">
-        <span>{host ? t("extensions.sources.hostClaudeOnly") : t("extensions.sources.hostBoth")}</span>
+        {host ? <ClientLabel app={host} label={t("extensions.sources.hostClaudeOnly")} />
+          : <span className="asb-client-label">
+            <ClientLogo app="codex" /><ClientLogo app="claude" /><span>{t("extensions.sources.hostBoth")}</span>
+          </span>}
         <span className="asb-num">{t("extensions.sources.fileCount", { count: candidate.fileCount })}</span>
         {source === "directory" && candidate.source?.resolvedCommit && <code>{candidate.source.resolvedCommit.slice(0, 12)}</code>}
         {installs !== undefined && <span className="asb-num">{t("extensions.sources.installs", { count: installs.toLocaleString() })}</span>}

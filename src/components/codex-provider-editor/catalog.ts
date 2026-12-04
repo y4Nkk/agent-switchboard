@@ -1,7 +1,15 @@
-import type { CodexCapabilities, CodexChatReasoning, CodexReasoningLevel } from "../../api/client";
+import type { CodexCapabilities, CodexChatReasoning, CodexReasoningLevel, ProviderModel, UpstreamProtocol } from "../../api/client";
 import { catalogModel, providerPreset } from "../../lib/provider-catalog.ts";
 import type { CodexEditorDraft, EditableCodexCatalogEntry } from "./draft";
 import { AUTOMATIC_OPERATIONS } from "./operations.ts";
+
+export function upstreamModelSuggestions(endpoint: string, protocol: UpstreamProtocol, discovered: readonly ProviderModel[] | null) {
+  if (discovered !== null) return discovered.map(({ id, ownedBy }) => ({
+    id, name: catalogModel(endpoint, protocol, id)?.name ?? id, group: ownedBy,
+  }));
+  const preset = providerPreset(endpoint, protocol);
+  return preset ? preset.models.map(({ id, name }) => ({ id, name, group: preset.name })) : [];
+}
 
 export function catalogEntry(draft: CodexEditorDraft, id: string): EditableCodexCatalogEntry {
   const model = catalogModel(draft.endpoint, draft.upstream, id);

@@ -82,10 +82,12 @@ const UsageDetails = memo(function UsageDetails({ report }: { report: ModelUsage
   </>;
 });
 
-export function UsagePage({ usage, range, onRangeChange }: {
+export function UsagePage({ usage, range, onRangeChange, active, leaving }: {
   usage: ReturnType<typeof useModelUsageReport>;
   range: ModelUsageRange;
   onRangeChange: (range: ModelUsageRange) => void;
+  active: boolean;
+  leaving: boolean;
 }) {
   const { t } = useI18n();
   const heading = useId();
@@ -98,7 +100,7 @@ export function UsagePage({ usage, range, onRangeChange }: {
     <ModelUsageRefreshStatus activity={usage.activity} task={usage.task} hasReport={read !== null} />
     {read && <>
       <UsageOverview report={read.lifetime} />
-      <ModelUsageActivity report={read.lifetime} />
+      <ModelUsageActivity report={read.lifetime} active={active} leaving={leaving} />
       <UsageRange range={range} onRangeChange={onRangeChange} />
       <UsageDetails report={read.report} />
     </>}

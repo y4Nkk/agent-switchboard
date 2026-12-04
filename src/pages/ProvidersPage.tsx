@@ -1,8 +1,6 @@
-import type { RefCallback } from "react";
+import type { ReactNode, RefCallback } from "react";
 import type {
   AppKind,
-  ConfigFileStatus,
-  LockStatus,
   ProviderDraft,
   ProviderProfile,
   UsageQuery,
@@ -10,7 +8,6 @@ import type {
 } from "../api/client";
 import type { ProviderView } from "../app/navigation";
 import type { ActivationCandidate } from "../app/useProviderSwitchFlow";
-import type { ActiveProfileRef } from "../lib/current-provider-name";
 import { useI18n } from "../i18n";
 import { ProviderEditor } from "../components/ProviderEditor";
 import { ProviderList } from "../components/ProviderList";
@@ -29,11 +26,7 @@ interface ProvidersPageProps {
   leaving: boolean;
   profiles: ProviderProfile[];
   activeProfileId: string | null;
-  statuses: ConfigFileStatus[] | null;
-  /** Every stored profile across both clients; feeds the route cards'
-   * active-profile lookups (name and website) above this page's list. */
-  relayProfiles: readonly ActiveProfileRef[];
-  locks: Partial<Record<AppKind, LockStatus>>;
+  overview: ReactNode;
   /** Model read from this client's user-level configuration file. */
   userConfigModel: string | null;
   /** Known conditions that can override the user-level configuration. */
@@ -122,9 +115,7 @@ function ProviderListView({
       routeContentRef={props.routeContentRef}
       onSelectApp={props.onSelectApp}
       busy={busy}
-      statuses={props.statuses}
-      profiles={props.relayProfiles}
-      locks={props.locks}
+      overview={props.overview}
       onImport={props.onImport}
       onConvert={props.onConvert}
       onNew={props.onNew}

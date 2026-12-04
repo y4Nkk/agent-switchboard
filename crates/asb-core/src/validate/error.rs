@@ -62,6 +62,14 @@ pub enum ValidationError {
         value: String,
         allowed: String,
     },
+    #[error("键 {key:?} 须为不小于 {min} 的整数")]
+    SettingIntegerMinimum { key: &'static str, min: u64 },
+    #[error("键 {key:?} 须为 {min}–{max} 范围内的整数")]
+    SettingIntegerRange { key: &'static str, min: u64, max: u64 },
+    #[error("键 {key:?} 的数值过大，请减小")]
+    SettingIntegerTooLarge { key: &'static str },
+    #[error("键 {key:?} 须为只包含数字的字符串")]
+    SettingStringIntegerFormat { key: &'static str },
     #[error("上下文窗口必须是正整数（token 数）")]
     BadContextWindow,
     #[error("availableModels 不能包含空行；请每行填写一个模型标识")]
@@ -153,6 +161,22 @@ impl ValidationError {
             Self::BadSettingValue { key, value, allowed } => (
                 "validate.badSettingValue",
                 serde_json::json!({ "key": key, "value": value, "allowed": allowed }),
+            ),
+            Self::SettingIntegerMinimum { key, min } => (
+                "validate.settingIntegerMinimum",
+                serde_json::json!({ "key": key, "min": min }),
+            ),
+            Self::SettingIntegerRange { key, min, max } => (
+                "validate.settingIntegerRange",
+                serde_json::json!({ "key": key, "min": min, "max": max }),
+            ),
+            Self::SettingIntegerTooLarge { key } => (
+                "validate.settingIntegerTooLarge",
+                serde_json::json!({ "key": key }),
+            ),
+            Self::SettingStringIntegerFormat { key } => (
+                "validate.settingStringIntegerFormat",
+                serde_json::json!({ "key": key }),
             ),
             Self::BadContextWindow => ("validate.badContextWindow", serde_json::json!({})),
             Self::EmptyAvailableModel => ("validate.emptyAvailableModel", serde_json::json!({})),

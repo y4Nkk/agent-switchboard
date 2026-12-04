@@ -6,7 +6,7 @@ html, body, #root { background: transparent; overflow: hidden; }
 .tray-panel {
   display: flex;
   flex-direction: column;
-  max-height: 100dvh;
+  height: 100dvh;
   width: 100%;
   /* The native window owns the outer silhouette; no second inset card. */
   border: 0;
@@ -35,11 +35,17 @@ html, body, #root { background: transparent; overflow: hidden; }
   font: var(--asb-text-section);
 }
 .tray-list {
+  flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow: hidden scroll;
   padding-inline: var(--asb-space-1);
 }
-.tray-group { padding-block: var(--asb-space-unit) var(--asb-space-1); }
+.tray-group {
+  /* The native window tracks the final fold height. */
+  --asb-motion-node: 0ms;
+  --asb-motion-fast: 0ms;
+  padding-block: var(--asb-space-unit) var(--asb-space-1);
+}
 .tray-group + .tray-group {
   padding-top: var(--asb-space-2);
   border-top: 1px solid var(--asb-hairline);
@@ -60,7 +66,7 @@ html, body, #root { background: transparent; overflow: hidden; }
   color: var(--asb-text-muted);
   font: var(--asb-text-label);
 }
-.tray-client-logo { width: 18px; height: 18px; padding: var(--asb-space-hairline); border-radius: var(--asb-radius); background: var(--asb-text-on-action); }
+.tray-client-logo { --asb-client-logo-size: var(--asb-icon-size-md); }
 
 .tray-group .tray-group-toggle {
   padding-inline: calc(1px + var(--asb-icon-size-md) + 2 * var(--asb-space-1)) var(--asb-space-1);
@@ -243,6 +249,7 @@ html, body, #root { background: transparent; overflow: hidden; }
 }
 .tray-ghost-button:not(:disabled):hover { background: var(--asb-chrome-hover); }
 .tray-error {
+  flex-shrink: 0;
   padding: var(--asb-space-1) var(--asb-space-4);
   color: var(--asb-danger);
   font: var(--asb-text-label);

@@ -1,15 +1,15 @@
+import { Server } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { AppKind, GatewayRouteStatus, GatewaySample, GatewayStatus } from "../api/client";
 import { useI18n } from "../i18n";
 import { clientFullName } from "../lib/client-name";
 import { NATIVE_PROTOCOL, isProtocolTranslation, protocolLabel } from "../lib/protocol";
 import { Button } from "./Button";
+import type { ClientFilterValue } from "./ClientFilter";
 import { ClientLogo } from "./ClientLogo";
-import { ClientFilter, type ClientFilterValue } from "./ClientFilter";
-import { GatewayDeviceArt } from "./GatewayDeviceArt";
+import { GatewayHubStatus } from "./GatewayHub";
 import { GatewayTopologyWires } from "./GatewayTopologyWires";
-import { ConfirmGatewayRecoveryDiscard } from "./GatewayPagePrimitives";
-import { SettingsGroup } from "./SettingsLayout";
+import { GatewayArtwork } from "./model-routing/GatewayArtwork";
 
 const APP_ORDER: AppKind[] = ["codex", "claude"];
 const TRAFFIC_WINDOW_MS = 3_600_000;
@@ -18,47 +18,54 @@ const FLOW_WINDOW_MS = 10_000;
 interface Props {
   status: GatewayStatus;
   failed: boolean;
+  refreshedAt: number | null;
   snapshotCurrent: boolean;
   profileNames: Map<string, string>;
   focus: ClientFilterValue;
   onFocusChange: (value: ClientFilterValue) => void;
 }
 
-export function GatewayTopology({ status, failed, snapshotCurrent, profileNames, focus, onFocusChange }: Props) {
+export function GatewayTopology({ status, failed, refreshedAt, snapshotCurrent, profileNames, focus, onFocusChange }: Props) {
   const { t } = useI18n();
   const [scene, setScene] = useState<HTMLDivElement | null>(null);
-  const { routes } = status;
-  const rows = Math.max(APP_ORDER.length, routes.length);
+  const { routes: activeRoutes } = status;
+  const routes = useMemo(() => APP_ORDER.flatMap((app) =>
+    activeRoutes.filter((route) => route.app === app)), [activeRoutes]);
+  const connectedApps = APP_ORDER.filter((app) => routes.some((route) => route.app === app));
   const canShowFlow = snapshotCurrent && status.status === "running" && status.listeningPort !== null;
   const traffic = useTrafficCounts(status.metrics.samples, routes, canShowFlow);
   const toggleFocus = (app: AppKind) => onFocusChange(focus === app ? "all" : app);
   return (
-    <SettingsGroup className={`asb-gateway-map${failed ? " is-failure" : ""}`} title={t("gateway.topologyTitle")}
-      description={t("gateway.focusHint")}
-      actions={<ClientFilter value={focus} onChange={onFocusChange} label={t("gateway.focusAriaLabel")} showLogos />}>
-      <div ref={setScene} className="asb-gateway-map-canvas" role="group" aria-label={t("gateway.mapAriaLabel")}
-        style={{ gridTemplateRows: `repeat(${rows}, auto)` }}>
+    <div ref={setScene} className={`asb-gateway-map-canvas${failed ? " is-failure" : ""}`}
+      role="group" aria-label={t("gateway.mapAriaLabel")}>
+      {routes.length > 0 && (
         <GatewayTopologyWires scene={scene} routes={routes} focus={focus} failed={failed}
           flowByApp={traffic.flowByApp} flowByRoute={traffic.flowByRoute} />
-        <GatewayClientNodes rows={[1, rows]} routes={routes} counts={traffic.byApp} focus={focus} onFocus={toggleFocus} />
-        <div data-gateway-node="hub" className="asb-gateway-node is-hub" style={{ gridRow: `1 / span ${rows}` }}>
-          <GatewayDeviceArt kind="hub" connected={routes.length > 0} /><strong>{t("gateway.title")}</strong>
-          <span className="asb-gateway-node-caption">{status.baseUrl ?? t("gateway.addressNotListening")}</span>
+      )}
+      <div className="asb-gateway-map-side">
+        <h4 className="asb-group-title">{t("gateway.appsTitle")}</h4>
+        <div className="asb-gateway-map-nodes">
+          <GatewayClientNodes routes={routes} counts={traffic.byApp} focus={focus} onFocus={toggleFocus} />
         </div>
-        <GatewayProviderNodes routes={routes} profileNames={profileNames} counts={traffic.byRoute} focus={focus} onFocus={toggleFocus} />
-        {routes.length === 0 && (
-          <div className="asb-gateway-node is-empty" style={{ gridRow: `1 / span ${rows}` }} role="status">
-            <GatewayDeviceArt kind="provider" connected={false} />
+      </div>
+      <div data-gateway-node="hub" className="asb-gateway-map-hub">
+        <div className="asb-gateway-artwork"><GatewayArtwork active={canShowFlow} apps={connectedApps} /></div>
+        <p className="asb-gateway-hub-label">{t("gateway.title")}</p>
+        <GatewayHubStatus status={status} failed={failed} refreshedAt={refreshedAt} />
+      </div>
+      <div className="asb-gateway-map-side">
+        <h4 className="asb-group-title">{t("gateway.servicesTitle")}</h4>
+        {routes.length > 0 ? <div className="asb-gateway-map-nodes">
+          <GatewayProviderNodes routes={routes} profileNames={profileNames} counts={traffic.byRoute}
+            focus={focus} onFocus={toggleFocus} />
+        </div> : (
+          <div className="asb-gateway-empty" role="status">
             <strong>{t("gateway.emptyRoutesTitle")}</strong>
-            <span>{t("gateway.emptyRoutesCopy")}</span>
+            <p>{t("gateway.emptyRoutesCopy")}</p>
           </div>
         )}
       </div>
-      <div className="asb-gateway-legend" role="group" aria-label={t("gateway.legendAriaLabel")}>
-        <span><i className="is-translation" aria-hidden="true" />{t("gateway.modeTranslation")}</span>
-        <span><i aria-hidden="true" />{t("gateway.modeRelay")}</span>
-      </div>
-    </SettingsGroup>
+    </div>
   );
 }
 
@@ -97,37 +104,29 @@ interface FocusProps {
   onFocus: (app: AppKind) => void;
 }
 
-function GatewayClientNodes({ rows, routes, counts, focus, onFocus }: FocusProps & {
-  rows: number[];
+function GatewayClientNodes({ routes, counts, focus, onFocus }: FocusProps & {
   routes: GatewayRouteStatus[];
   counts: Map<AppKind, number>;
 }) {
   const { t } = useI18n();
-  return APP_ORDER.map((app, index) => {
+  return APP_ORDER.map((app) => {
     const routeCount = routes.filter((route) => route.app === app).length;
     return (
-      <div className={`asb-gateway-connection is-client${focus !== "all" && focus !== app ? " is-muted" : ""}`}
-        key={app} data-client={app} style={{ gridRow: rows[index] }}>
-        <Button variant="unstyled" className="asb-gateway-node is-client" aria-pressed={focus === app}
-          data-gateway-node={`client:${app}`}
-          aria-label={t("gateway.focusClient", { app: clientFullName(app) })} onClick={() => onFocus(app)}>
-          <span className="asb-gateway-node-identity">
-            <ClientLogo app={app} className="asb-gateway-node-logo" />
-            <span className="asb-gateway-node-caption">{t("gateway.client")}</span>
+      <Button key={app} variant="unstyled"
+        className={`asb-gateway-node is-client${focus !== "all" && focus !== app ? " is-muted" : ""}`}
+        aria-pressed={focus === app} data-client={app} data-gateway-node={`client:${app}`}
+        aria-label={t("gateway.focusClient", { app: clientFullName(app) })} onClick={() => onFocus(app)}>
+        <span className="asb-gateway-node-icon"><ClientLogo app={app} /></span>
+        <strong>{clientFullName(app)}</strong>
+        <span className="asb-gateway-route-protocol">{protocolLabel(t, NATIVE_PROTOCOL[app])}</span>
+        <span className="asb-gateway-node-footer">
+          <span className="asb-gateway-node-connection">
+            {routeCount > 0 ? t("gateway.clientRoutes", { count: routeCount }) : t("gateway.clientDisconnected")}
           </span>
-          <GatewayDeviceArt kind="client" connected={routeCount > 0} />
-          <strong>{clientFullName(app)}</strong>
-          <span className="asb-gateway-route-protocol">
-            {t("gateway.requestFormat", { format: protocolLabel(t, NATIVE_PROTOCOL[app]) })}
-          </span>
-          <span className="asb-gateway-node-footer">
-            <span className={`asb-gateway-node-connection${routeCount === 0 ? " is-disconnected" : ""}`}>
-              {routeCount > 0 ? t("gateway.clientRoutes", { count: routeCount }) : t("gateway.clientDisconnected")}
-            </span>
-            <GatewayTraffic count={counts.get(app) ?? 0} />
-          </span>
-        </Button>
-      </div>
+          <GatewayTraffic count={counts.get(app) ?? 0} />
+        </span>
+        {routeCount > 0 && <span className="asb-gateway-node-jack" data-gateway-port="output" aria-hidden="true" />}
+      </Button>
     );
   });
 }
@@ -138,35 +137,29 @@ function GatewayProviderNodes({ routes, profileNames, counts, focus, onFocus }: 
   counts: Map<string, number>;
 }) {
   const { t } = useI18n();
-  return routes.map((route, index) => {
+  return routes.map((route) => {
     const translated = isProtocolTranslation(NATIVE_PROTOCOL[route.app], route.upstreamProtocol);
+    const key = routeKey(route);
     const name = profileNames.get(route.profileId) ?? t("gateway.deletedProvider");
     return (
-      <div className={`asb-gateway-connection is-provider${focus !== "all" && focus !== route.app ? " is-muted" : ""}`}
-        key={routeKey(route)} data-client={route.app} style={{ gridRow: index + 1 }}>
-        <Button variant="unstyled" className="asb-gateway-node is-provider" aria-pressed={focus === route.app}
-          data-gateway-node={routeKey(route)}
-          aria-label={t("gateway.focusProvider", { name, app: clientFullName(route.app) })}
-          onClick={() => onFocus(route.app)}>
-          <span className="asb-gateway-node-identity">
-            <ClientLogo app={route.app} className="asb-gateway-node-logo" />
-            <span className="asb-gateway-node-caption">{t("gateway.providerCaption", { app: clientFullName(route.app) })}</span>
+      <Button key={key} variant="unstyled"
+        className={`asb-gateway-node is-provider${focus !== "all" && focus !== route.app ? " is-muted" : ""}`}
+        aria-pressed={focus === route.app} data-gateway-node={key}
+        aria-label={t("gateway.focusProvider", { name, app: clientFullName(route.app) })}
+        onClick={() => onFocus(route.app)}>
+        <span className="asb-gateway-node-icon" aria-hidden="true"><Server /></span>
+        <strong>{name}</strong>
+        <span className="asb-gateway-route-protocol">{protocolLabel(t, route.upstreamProtocol)}</span>
+        <span className="asb-gateway-node-footer">
+          <span className={`asb-gateway-mode${translated ? " is-translation" : ""}`}>
+            <span className="asb-gateway-provider-app">{clientFullName(route.app)} · </span>
+            {t(translated ? "gateway.modeTranslation" : "gateway.modeRelay")}
           </span>
-          <GatewayDeviceArt kind="provider" />
-          <strong>{name}</strong>
-          <span className="asb-gateway-route-protocol">
-            {t("gateway.requestFormatPair", {
-              from: protocolLabel(t, NATIVE_PROTOCOL[route.app]), to: protocolLabel(t, route.upstreamProtocol),
-            })}
-          </span>
-          <span className="asb-gateway-node-footer">
-            <span className={`asb-gateway-mode${translated ? " is-translation" : ""}`}>
-              {translated ? t("gateway.modeTranslation") : t("gateway.modeRelay")}
-            </span>
-            <GatewayTraffic count={counts.get(routeKey(route)) ?? 0} />
-          </span>
-        </Button>
-      </div>
+          <GatewayTraffic count={counts.get(key) ?? 0} />
+        </span>
+        <span className={`asb-gateway-node-jack${translated ? " is-translation" : ""}`}
+          data-gateway-port="input" aria-hidden="true" />
+      </Button>
     );
   });
 }
@@ -177,33 +170,4 @@ function GatewayTraffic({ count }: { count: number }) {
   return <span className="asb-gateway-traffic" aria-label={t("gateway.trafficBadge", { count })}>
     {t("gateway.trafficCount", { count })}
   </span>;
-}
-
-export function GatewayGuidance({ status, onDiscardRecovery, busy }: { status: GatewayStatus; onDiscardRecovery: () => Promise<void>; busy: boolean }) {
-  const { t } = useI18n();
-  if (status.status !== "needsRepair" && !status.blockedRecovery) return null;
-  return (
-    <div className="asb-gateway-guidance">
-      {status.status === "needsRepair" && (
-        <div className="asb-gateway-guidance-item" role="alert">
-          <p className="asb-gateway-guidance-title">{t("gateway.repairTitle")}</p>
-          {status.listeningPort === null && <p className="asb-gateway-guidance-copy">{t("gateway.repairRetryCopy")}</p>}
-          <p className="asb-gateway-guidance-copy">{t("gateway.repairReapplyCopy")}</p>
-          {status.repairReason && (
-            <p className="asb-gateway-guidance-copy">{t("gateway.failureDetail", { reason: status.repairReason })}</p>
-          )}
-        </div>
-      )}
-      {status.blockedRecovery && (
-        <div className="asb-gateway-guidance-item" role="alert">
-          <p className="asb-gateway-guidance-title">{t("gateway.recoveryBlockedTitle", {
-            from: status.blockedRecovery.fromPort, to: status.blockedRecovery.toPort,
-          })}</p>
-          <p className="asb-gateway-guidance-copy">{t("gateway.recoveryBlockedCopy")}</p>
-          <p className="asb-gateway-guidance-copy">{t("gateway.failureDetail", { reason: status.blockedRecovery.reason })}</p>
-          <ConfirmGatewayRecoveryDiscard onConfirm={onDiscardRecovery} busy={busy} />
-        </div>
-      )}
-    </div>
-  );
 }

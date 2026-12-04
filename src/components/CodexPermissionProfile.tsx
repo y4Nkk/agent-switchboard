@@ -7,7 +7,7 @@ import { SettingsGroup, SettingsRow } from "./SettingsLayout";
 
 const automatic: SettingValue = { mode: "automatic" };
 
-export function CodexPermissionProfile({ status, report, baseline, draft, busy, inspect, onChange, onViewCode }: {
+export function CodexPermissionProfile({ status, report, baseline, draft, busy, inspect, onChange, onViewCode, onRepair }: {
   status?: ConfigFileStatus;
   report: ConfigurationSources | null;
   baseline?: CodexPermissionProfileSelection;
@@ -16,10 +16,12 @@ export function CodexPermissionProfile({ status, report, baseline, draft, busy, 
   inspect: () => void;
   onChange: (value?: SettingValue) => void;
   onViewCode: () => void;
+  onRepair: () => void;
 }) {
   const { t } = useI18n();
   const title = t(codexPermissionProfileTitle);
   const profile = status?.codexPermissionProfile;
+  const legacySettings = profile?.legacySettings ?? [];
   const candidate = draft
     ? draft.mode === "explicit" ? String(draft.value) : null
     : baseline?.kind === "selected" ? baseline.name : null;
@@ -32,9 +34,9 @@ export function CodexPermissionProfile({ status, report, baseline, draft, busy, 
   return <SettingsGroup title={title} titleAction={<ClientSettingsCodeButton groupTitle={title} onClick={onViewCode} />}>
     <SettingsRow label={t("clientConfig.permissions.defaultProfile")} details={<>
       {issue && <p className="asb-field-error" role="status">{t(`clientConfig.permissions.${issue}`)}</p>}
-      {profile?.legacySettings.length ? <p className="asb-field-error" role="status">
-        {t(profile.hasProfiles ? "clientConfig.permissions.conflict" : "clientConfig.permissions.legacySet", { keys: profile.legacySettings.join(", ") })}
-      </p> : null}
+      {legacySettings.length > 0 && <p className="asb-field-error" role="status">
+        {t(profile?.hasProfiles ? "clientConfig.permissions.conflict" : "clientConfig.permissions.legacySet", { keys: legacySettings.join(", ") })}
+      </p>}
       {report?.profilesVerified && options.length === 0 && <p className="asb-field-help">{t("clientConfig.permissions.noProfiles")}</p>}
       {report?.profileOwnedByFragment && <p className="asb-field-help">{t("clientConfig.permissions.fragmentOwnsProfile")}</p>}
     </>}>
@@ -43,6 +45,9 @@ export function CodexPermissionProfile({ status, report, baseline, draft, busy, 
         ariaLabel={t("clientConfig.permissions.defaultProfile")} disabled={!canChoose}
         onChange={(name) => onChange({ mode: "explicit", value: name })} />
       {!report?.profilesVerified && <Button variant="secondary" onClick={inspect} disabled={busy}>{t("clientConfig.sources.title")}</Button>}
+      {legacySettings.length > 0 && <Button variant="secondary" onClick={onRepair} disabled={busy || baseline === undefined}>
+        {t("clientConfig.permissions.migrationTitle")}
+      </Button>}
       {canRemove && <Button variant="secondary" onClick={() => onChange(automatic)}
         disabled={busy || baseline === undefined || report?.profileOwnedByFragment === true}>
         {t("clientConfig.settings.removeUserValue")}

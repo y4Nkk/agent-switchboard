@@ -1,16 +1,51 @@
 import type { AppKind } from "../api/client";
-import claudeLogo from "../assets/logos/claude.png";
-import openaiLogo from "../assets/logos/openai.svg";
+import { clientName } from "../lib/client-name";
+import "../styles/client-logo.css";
 
-/* Brand marks identify the integrated client per segment; sourced from the
-   vendors' official channels (OpenAI logo vector, Claude App Store artwork).
-   Trademarks belong to their respective owners. */
-const CLIENT_LOGOS: Record<AppKind, string> = {
-  codex: openaiLogo,
-  claude: claudeLogo,
+const CLIENT_MARKS: Record<AppKind, { d: string; transform?: string }> = {
+  codex: {
+    d: `M69 -15
+      C72.8 -25.5 72.5 -37 66 -47.8 57.6 -62.3 38.8 -71 21.51 -67.26
+      C14.32 -75.8 4.21 -81.29 -8.4 -81.06 -25.15 -81.03 -42.09 -69.1 -47.49 -52.26
+      C-58.48 -50.3 -68.29 -44.29 -74.4 -33.26 -82.75 -18.73 -80.89 1.9 -69 15
+      C-72.8 25.5 -72.5 37 -66 47.8 -57.6 62.3 -38.8 71 -21.51 67.26
+      C-14.32 75.8 -4.21 81.29 8.4 81.06 25.15 81.03 42.09 69.1 47.49 52.26
+      C58.48 50.3 68.29 44.29 74.4 33.26 82.75 18.73 80.89 -1.9 69 -15 Z
+      M59.2 -22 L27.4 -40.4 Q24.8 -42 22.1 -40.4 L-16.2 -18.3 L-16.2 -33.7 Q-16.2 -34.5 -15.2 -35 L16.1 -53.1 C30.5 -61.5 48.8 -56.5 57.2 -42 Q62.6 -32.8 59.2 -22 Z
+      M10.55 -62.27 L-21.29 -43.93 Q-23.97 -42.48 -23.94 -39.34 L-23.95 4.88 L-37.29 -2.82 Q-37.98 -3.22 -37.91 -4.34 L-37.94 -40.49 C-38.01 -57.16 -24.53 -70.51 -7.77 -70.54 Q2.89 -70.61 10.55 -62.27 Z
+      M-48.65 -40.27 L-48.69 -3.53 Q-48.77 -0.48 -46.04 1.06 L-7.75 23.18 L-21.09 30.88 Q-21.78 31.28 -22.71 30.66 L-54.04 12.61 C-68.51 4.34 -73.33 -14.01 -64.97 -28.54 Q-59.71 -37.81 -48.65 -40.27 Z
+      M-59.2 22 L-27.4 40.4 Q-24.8 42 -22.1 40.4 L16.2 18.3 L16.2 33.7 Q16.2 34.5 15.2 35 L-16.1 53.1 C-30.5 61.5 -48.8 56.5 -57.2 42 Q-62.6 32.8 -59.2 22 Z
+      M-10.55 62.27 L21.29 43.93 Q23.97 42.48 23.94 39.34 L23.95 -4.88 L37.29 2.82 Q37.98 3.22 37.91 4.34 L37.94 40.49 C38.01 57.16 24.53 70.51 7.77 70.54 Q-2.89 70.61 -10.55 62.27 Z
+      M48.65 40.27 L48.69 3.53 Q48.77 0.48 46.04 -1.06 L7.75 -23.18 L21.09 -30.88 Q21.78 -31.28 22.71 -30.66 L54.04 -12.61 C68.51 -4.34 73.33 14.01 64.97 28.54 Q59.71 37.81 48.65 40.27 Z
+      M0 -20 L17.32 -10 V10 L0 20 L-17.32 10 V-10 Z`,
+  },
+  claude: {
+    d: `M214 207
+      L158 100 Q152 87 166 75 Q171 70 186 73 Q193 75 198 84 L257 211
+      L269 102 Q271 87 282 80 Q291 74 301 87 Q304 91 302 101 L285 200
+      Q287 204 291 198 L355 122 Q366 108 379 113 Q387 118 391 128 L388 144 L326 234
+      L422 217 Q435 214 439 225 L434 239 L317 267 L417 274 Q428 275 438 287
+      Q446 297 435 301 L421 310 L317 291 L397 364 Q403 369 400 378 Q397 386 388 381 L313 320
+      L353 382 Q359 393 356 405 Q353 414 339 411 L274 319 L263 420 Q262 433 248 439
+      Q243 440 235 432 L232 423 L253 308 L174 403 Q163 417 155 411 Q150 407 154 398 L235 292
+      L139 354 Q125 363 115 357 Q107 351 112 340 L216 271
+      L89 266 Q77 266 72 257 Q68 249 80 243 L218 252 L108 175 Q100 169 100 155
+      Q101 140 114 140 Q124 140 133 146 Z`,
+    transform: "scale(.435) translate(-263 -261)",
+  },
 };
 
-/** Vendor brand mark for one integrated client; decorative beside its name. */
+export function ClientLogoPath({ app }: { app: AppKind }) {
+  return <path {...CLIENT_MARKS[app]} fillRule="evenodd" />;
+}
+
 export function ClientLogo({ app, className }: { app: AppKind; className?: string }) {
-  return <img className={className} src={CLIENT_LOGOS[app]} alt="" />;
+  return <svg className={["asb-client-logo", className].filter(Boolean).join(" ")}
+    data-client-logo={app} viewBox="-84 -84 168 168" aria-hidden="true" focusable="false">
+    <ClientLogoPath app={app} />
+  </svg>;
+}
+
+export function ClientLabel({ app, label = clientName(app) }: { app: AppKind; label?: string }) {
+  return <span className="asb-client-label"><ClientLogo app={app} /><span>{label}</span></span>;
 }

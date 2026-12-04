@@ -12,7 +12,7 @@ Status: implemented
 - 表格边框、圆角与裁切由组件的固定 `.asb-table-scroll` 框统一拥有；内部 table 只承载内容并在视口内平移，横向溢出时右侧边框仍保持可见。删除单元格四角的重复圆角规则，表头、展开行与悬停底色统一由外框裁切。
 - `Table` 的 `renderExpansion` 在对应行下方呈现占满整行的 `.asb-table-expansion-row`，悬停使用中性样式。表格与分页相邻时使用 `.asb-table-scroll + .asb-pagination` 的共享边距。备份历史现在采用[时间轴布局](../architecture/2026-11-24-settings-device-layouts.md)，仍使用共享分页。数据表格标记由 Table.tsx 拥有，DatePicker 自行渲染日历网格。
 - 删除全部模块级滚动壳及其规则：四个 `-table-wrap`/网关 div、扩展管理 9 处 `asb-ext-table-scroll`（CSS 规则整条删除）、重置面板 `asb-codex-reset-daily-data`。检测结果的 aria-live/aria-busy 播报使用无样式的纯语义 div（不承担滚动与布局）；日额度只保留相邻间距，不再限制表格高度。用量统计随页面展开，无私有 flex / sticky 规则；网关类名位于表格元素上。
-- 模块级 `min-width`（runtime-log 680px、gateway 56rem、扩展管理 600px、用量/雷达 max-content）原样保留在表格元素上：宽度约束是模块事实，滚动与展开行是组件契约，两者分层。
+- 模块级 `min-width`（runtime-log 680px、gateway 56rem、扩展管理 600px、用量 max-content）原样保留在表格元素上：宽度约束是模块事实，滚动与展开行是组件契约，两者分层。
 - DESIGN.md §8 `Table` 条款与 tables-backups.css 头注释同批更新，声明组件包裹层是唯一表格滚动面、展开行由组件标记发出。
 
 ## Related notes

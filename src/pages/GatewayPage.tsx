@@ -1,13 +1,12 @@
 import { useMessageState } from "../i18n/use-message-state";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Button } from "../components/Button";
-import type { ClientFilterValue } from "../components/ClientFilter";
-import { GatewayGuidance, GatewayTopology } from "../components/GatewayTopology";
-import { GatewayHub } from "../components/GatewayHub";
+import { ClientFilter, type ClientFilterValue } from "../components/ClientFilter";
+import { GatewayGuidance, GatewayPortFacts } from "../components/GatewayHub";
+import { GatewayTopology } from "../components/GatewayTopology";
 import { GatewayPortChangeSheet, type PortSheetState } from "../components/GatewayPortChangeSheet";
 import { GatewayTelemetry } from "../components/GatewayTelemetry";
 import { ModuleHeader, WorkspaceHeader } from "../components/WorkspaceHeader";
-import { GatewayArtwork } from "../components/model-routing/GatewayArtwork";
 import { useI18n } from "../i18n";
 import { useWorkspaceVisibility } from "../hooks/use-workspace-visibility";
 import {
@@ -56,27 +55,24 @@ export function GatewayPage({ active, busy, profiles }: Props) {
 
   const failed = status ? FAILURE_STATES.has(status.status) : false;
   const actionsBusy = retrying || busy;
-  const summary = status ? <>
-    {error && <p className="asb-fail-text" role="alert">{error}</p>}
-    <GatewayHub status={status} failed={failed} refreshedAt={refreshedAt} retrying={actionsBusy} active={visible}
-      onRetry={retryBind} onChangePort={() => setPortSheet({ stage: "input" })} />
-    <GatewayGuidance status={status} busy={actionsBusy} onDiscardRecovery={discardRecovery} />
-  </> : error ? <GatewayUnavailable error={error} onRetry={refresh} /> : <GatewayLoading />;
   return (
     <>
       <WorkspaceHeader title={t("nav.page.gateway")} />
       <section className="asb-panel asb-gateway-runtime" aria-labelledby={runtimeTitleId}>
-        <ModuleHeader id={runtimeTitleId} title={t("gateway.runtimeTitle")} />
-        <div className="asb-gateway-listener">
-          <div className="asb-gateway-artwork">
-            <GatewayArtwork active={visible} />
-          </div>
-          {summary}
-        </div>
-        {visible && status && (
-          <GatewayTopology status={status} failed={failed} snapshotCurrent={!error} profileNames={profileNames}
-            focus={focus} onFocusChange={setFocus} />
-        )}
+        <ModuleHeader id={runtimeTitleId} title={t("gateway.runtimeTitle")}
+          primaryActions={visible && status && (
+            <ClientFilter value={focus} onChange={setFocus} label={t("gateway.focusAriaLabel")} />
+          )} />
+        {status ? <>
+          {error && <p className="asb-gateway-read-error" role="alert">{error}</p>}
+          {visible && (
+            <GatewayTopology status={status} failed={failed} refreshedAt={refreshedAt} snapshotCurrent={!error}
+              profileNames={profileNames} focus={focus} onFocusChange={setFocus} />
+          )}
+          <GatewayGuidance status={status} busy={actionsBusy} onDiscardRecovery={discardRecovery} />
+          <GatewayPortFacts status={status} retrying={actionsBusy} onRetry={retryBind}
+            onChangePort={() => setPortSheet({ stage: "input" })} />
+        </> : error ? <GatewayUnavailable error={error} onRetry={refresh} /> : <GatewayLoading />}
       </section>
       <GatewayTelemetry metrics={visible ? status?.metrics : undefined} unavailable={Boolean(error)}
         profileNames={profileNames} focus={focus} />

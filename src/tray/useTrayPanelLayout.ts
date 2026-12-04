@@ -6,38 +6,53 @@ export function useTrayPanelLayout(
   panel: RefObject<HTMLDivElement | null>,
   list: RefObject<HTMLDivElement | null>,
   initialized: boolean,
-  recoveryError: string | null,
   onError: (error: unknown) => void,
 ) {
   const readySent = useRef(false);
   useLayoutEffect(() => {
+    const frame = panel.current;
+    const viewport = list.current;
+    const content = viewport?.firstElementChild;
+    if (!initialized || !frame || !viewport || !content) return;
+
     let disposed = false;
-    let revision = 0;
-    let lastHeight = 0;
-    const measure = () => {
-      if (!panel.current || !list.current) return;
-      const height = Math.ceil(panel.current.offsetHeight - list.current.clientHeight + list.current.scrollHeight);
-      if (height <= 0 || height === lastHeight) return;
-      lastHeight = height;
-      const request = ++revision;
-      void (async () => {
+    let syncing = false;
+    let measuredHeight = 0;
+    let sentHeight = 0;
+
+    const sync = async () => {
+      syncing = true;
+      while (!disposed && sentHeight !== measuredHeight) {
+        const height = measuredHeight;
+        sentHeight = height;
         try { await resizeTray(height); }
-        catch (caught) { if (!disposed && request === revision) onError(caught); }
-        finally {
-          // Even a failed resize must reveal the recovery controls. Only the
-          // latest layout can complete readiness; failed handshakes stay retryable.
-          if (!disposed && request === revision && initialized && !readySent.current) {
-            try { await trayReady(); readySent.current = true; }
-            catch (caught) { if (!disposed) onError(caught); }
-          }
+        catch (caught) { if (!disposed && height === measuredHeight) onError(caught); }
+      }
+      syncing = false;
+      // A failed resize still needs to reveal the recovery controls.
+      if (!disposed && !readySent.current) {
+        readySent.current = true;
+        try { await trayReady(); }
+        catch (caught) {
+          readySent.current = false;
+          if (!disposed) onError(caught);
         }
-      })();
+      }
     };
+
+    const measure = () => {
+      const chromeHeight = frame.getBoundingClientRect().height - viewport.getBoundingClientRect().height;
+      const height = Math.ceil(chromeHeight + content.getBoundingClientRect().height);
+      if (height <= 0 || height === measuredHeight) return;
+      measuredHeight = height;
+      if (!syncing) void sync();
+    };
+
     measure();
     const observer = new ResizeObserver(measure);
-    if (panel.current) observer.observe(panel.current);
-    if (list.current) observer.observe(list.current);
-    if (list.current?.firstElementChild) observer.observe(list.current.firstElementChild);
+    observer.observe(frame);
+    observer.observe(viewport);
+    observer.observe(content);
     return () => { disposed = true; observer.disconnect(); };
-  }, [panel, list, initialized, recoveryError, onError]);
+  }, [panel, list, initialized, onError]);
 }

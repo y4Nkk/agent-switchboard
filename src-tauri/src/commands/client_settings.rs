@@ -7,7 +7,7 @@ pub(crate) mod software_policy;
 use asb_core::adapter::codex::{permission_profile_status, PermissionProfileSelection};
 use asb_core::contracts::{AppKind, ClientSettingsSnapshot, SettingsValues};
 use asb_core::ownership::{
-    self, ChoiceControl, OfficialSettingDisposition, SettingControl, SettingOwner,
+    self, ChoiceControl, IntegerBounds, OfficialSettingDisposition, SettingControl, SettingOwner,
 };
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
@@ -53,9 +53,7 @@ pub struct SettingSpec {
     pub control: String,
     pub options: Vec<SettingChoiceOption>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub min: Option<u64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub max: Option<u64>,
+    pub bounds: Option<IntegerBounds>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub minimum_version: Option<&'static str>,
 }
@@ -145,8 +143,8 @@ fn editor_catalog(target: AppKind, owner: SettingOwner) -> Vec<SettingSpec> {
             let (control, options) = match spec.control {
                 SettingControl::Toggle => ("toggle".to_string(), vec![]),
                 SettingControl::Text | SettingControl::Directory => ("text".to_string(), vec![]),
-                SettingControl::Integer { .. } => ("integer".to_string(), vec![]),
-                SettingControl::StringInteger { .. } => ("stringInteger".to_string(), vec![]),
+                SettingControl::Integer(_) => ("integer".to_string(), vec![]),
+                SettingControl::StringInteger(_) => ("stringInteger".to_string(), vec![]),
                 SettingControl::Notifications => ("notifications".to_string(), vec![]),
                 SettingControl::StringList => ("stringList".to_string(), vec![]),
                 SettingControl::MultilineText => ("multilineText".to_string(), vec![]),
@@ -181,12 +179,8 @@ fn editor_catalog(target: AppKind, owner: SettingOwner) -> Vec<SettingSpec> {
                     .to_string(),
                 control,
                 options,
-                min: match spec.control {
-                    SettingControl::Integer { min, .. } | SettingControl::StringInteger { min, .. } => Some(min),
-                    _ => None,
-                },
-                max: match spec.control {
-                    SettingControl::Integer { max, .. } | SettingControl::StringInteger { max, .. } => Some(max),
+                bounds: match spec.control {
+                    SettingControl::Integer(bounds) | SettingControl::StringInteger(bounds) => Some(bounds),
                     _ => None,
                 },
                 minimum_version: ownership::minimum_client_version(target, spec.key),

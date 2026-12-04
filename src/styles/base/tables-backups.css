@@ -276,11 +276,7 @@
   background: var(--asb-text-on-action);
 }
 
-.asb-backup-point-node > img {
-  width: var(--asb-icon-size-lg);
-  height: var(--asb-icon-size-lg);
-  object-fit: contain;
-}
+.asb-backup-point-node > .asb-client-logo { --asb-client-logo-size: var(--asb-icon-size-lg); }
 
 .asb-backup-point-body {
   grid-area: body;

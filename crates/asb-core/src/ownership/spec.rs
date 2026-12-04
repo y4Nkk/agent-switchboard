@@ -1,4 +1,5 @@
 use crate::contracts::AppKind;
+use serde::Serialize;
 
 /// The one ownership decision for a client configuration key. Unknown keys
 /// are host-owned by default and therefore never enter a provider file or a
@@ -62,6 +63,30 @@ pub enum ProviderAbsentAction {
     Remove,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct IntegerBounds {
+    pub min: u64,
+    pub max: IntegerMaximum,
+}
+
+/// Technical limits protect the stored value. Percentage and token limits
+/// also tell the user what values the setting accepts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", content = "value", rename_all = "camelCase")]
+pub enum IntegerMaximum {
+    Technical(u64),
+    Percentage(u64),
+    Tokens(u64),
+}
+
+impl IntegerMaximum {
+    pub fn value(self) -> u64 {
+        match self {
+            Self::Technical(value) | Self::Percentage(value) | Self::Tokens(value) => value,
+        }
+    }
+}
+
 /// Rendering metadata for an editable provider parameter or client setting.
 /// Routing fields and host-owned structures have no scalar editor control.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,8 +95,8 @@ pub enum SettingControl {
     Toggle,
     Text,
     Directory,
-    Integer { min: u64, max: u64 },
-    StringInteger { min: u64, max: u64 },
+    Integer(IntegerBounds),
+    StringInteger(IntegerBounds),
     Notifications,
     StringList,
     MultilineText,

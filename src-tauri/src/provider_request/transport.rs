@@ -1,6 +1,5 @@
 use super::contracts::{
     timestamp, ProviderRequestOutcome as Outcome, ProviderRequestResult, MAX_OUTPUT_TOKENS,
-    REQUEST_PROMPT,
 };
 use super::response;
 use crate::commands::error::CommandError;
@@ -49,9 +48,10 @@ pub(super) async fn send(
     endpoint: String,
     model: String,
     started: Instant,
+    prompt: &str,
 ) -> Result<ProviderRequestResult, CommandError> {
     let protocol = profile.upstream_protocol;
-    let request = build_request(&client, &endpoint, &profile, protocol, &model)?;
+    let request = build_request(&client, &endpoint, &profile, protocol, &model, prompt)?;
     let response = match client.execute(request).await {
         Ok(response) => response,
         Err(error) => {
@@ -145,6 +145,7 @@ fn build_request(
     profile: &super::ProviderRequestConnection,
     protocol: UpstreamProtocol,
     model: &str,
+    prompt: &str,
 ) -> Result<reqwest::Request, CommandError> {
     let mut body = payload(
         protocol,
@@ -152,6 +153,7 @@ fn build_request(
         profile
             .responses_options
             .map(|options| options.request_mode),
+        prompt,
     )
     .to_string()
     .into_bytes();
@@ -208,23 +210,23 @@ fn build_request(
     Ok(request)
 }
 
-fn payload(protocol: UpstreamProtocol, model: &str, mode: Option<ResponsesRequestMode>) -> Value {
+fn payload(protocol: UpstreamProtocol, model: &str, mode: Option<ResponsesRequestMode>, prompt: &str) -> Value {
     let mut body = match protocol {
         UpstreamProtocol::Responses => json!({
             "model": model, "stream": false, "store": false,
             "max_output_tokens": MAX_OUTPUT_TOKENS,
-            "input": [{"role": "user", "content": [{"type": "input_text", "text": REQUEST_PROMPT}]}],
+            "input": [{"role": "user", "content": [{"type": "input_text", "text": prompt}]}],
         }),
         UpstreamProtocol::ChatCompletions => json!({
             "model": model, "stream": false, "max_completion_tokens": MAX_OUTPUT_TOKENS,
-            "messages": [{"role": "user", "content": REQUEST_PROMPT}],
+            "messages": [{"role": "user", "content": prompt}],
         }),
         UpstreamProtocol::GeminiGenerateContent => {
-            super::claude::gemini_test_payload(REQUEST_PROMPT, MAX_OUTPUT_TOKENS)
+            super::claude::gemini_test_payload(prompt, MAX_OUTPUT_TOKENS)
         }
         UpstreamProtocol::AnthropicMessages => json!({
             "model": model, "stream": false, "max_tokens": MAX_OUTPUT_TOKENS,
-            "messages": [{"role": "user", "content": REQUEST_PROMPT}],
+            "messages": [{"role": "user", "content": prompt}],
         }),
     };
     if mode == Some(ResponsesRequestMode::Minimal) {

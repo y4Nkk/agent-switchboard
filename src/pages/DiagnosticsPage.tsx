@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { RuntimeLogLevel } from "../api/client";
 import { DIAGNOSTIC_SECTIONS, type DiagnosticSection } from "../app/navigation";
+import { usePanelSlideTransition } from "../app/usePanelSlideTransition";
 import { ConfigStatusPanel, type ConfigStatusPanelProps } from "../components/ConfigStatusPanel";
 import { Button } from "../components/Button";
 import { RadioOption } from "../components/RadioOption";
@@ -14,6 +15,8 @@ import { useWorkspaceVisibility } from "../hooks/use-workspace-visibility";
 import { LogsPage } from "./LogsPage";
 import { LEVEL_FILTERS, LOG_LEVEL_OPTIONS } from "../lib/runtime-log-labels";
 import { useRuntimeLogs } from "./use-runtime-logs";
+
+const DIAGNOSTIC_ORDER = DIAGNOSTIC_SECTIONS.map(({ value }) => value);
 
 interface DiagnosticsPageProps extends ConfigStatusPanelProps {
   active: boolean;
@@ -53,40 +56,44 @@ export function DiagnosticsPage(props: DiagnosticsPageProps) {
   const { active, leaving, section, onSectionChange, profiles, busy } = props;
   const { t } = useI18n();
   const { visible } = useWorkspaceVisibility(active);
+  const transition = usePanelSlideTransition({ value: section, order: DIAGNOSTIC_ORDER, active: visible || leaving, onChange: onSectionChange });
   const [visited, setVisited] = useState<DiagnosticSection[]>([]);
   useEffect(() => {
     if (active) setVisited((current) => current.includes(section) ? current : [...current, section]);
   }, [active, section]);
   const opened = (target: DiagnosticSection) => visited.includes(target) || ((active || leaving) && section === target);
   const logsOpened = opened("logs");
-  const logs = useRuntimeLogs(visible && section === "logs", leaving);
+  const logs = useRuntimeLogs(visible && section === "logs", transition.isLeaving("logs") || (leaving && section === "logs"));
   return (
     <section className="asb-diagnostics" aria-label={t("backup.diagnostics.aria")}>
       <ModuleHeader
         title={t("backup.diagnostics.title")}
         primary={
-          <Tabs value={section} onChange={onSectionChange} scope="diagnostics" label={t("backup.diagnostics.tabsAria")}
+          <Tabs value={section} onChange={transition.select} scope="diagnostics" label={t("backup.diagnostics.tabsAria")}
             tabs={DIAGNOSTIC_SECTIONS.map((tab) => ({ value: tab.value, label: t(tab.labelKey), controls: `diagnostics-${tab.value}-panel` }))} />
         }
         primaryActions={section === "configuration" ? (
           <Button variant="secondary" disabled={busy} onClick={props.onRefresh}>{t("backup.diagnostics.refreshStatus")}</Button>
         ) : undefined}
       />
-      <div id="diagnostics-configuration-panel" role="tabpanel" aria-labelledby="diagnostics-configuration-tab" hidden={section !== "configuration"}>
-        <PageErrorBoundary active={active && section === "configuration"}>
-          {opened("configuration") && <div className="asb-diagnostics-configuration">
-            <ConfigStatusPanel statuses={props.statuses} profiles={profiles} locks={props.locks}
-              busy={busy} onRecoverLock={props.onRecoverLock} />
-            <RuntimeOverviewPanel />
-          </div>}
-        </PageErrorBoundary>
-      </div>
-      <div id="diagnostics-logs-panel" role="tabpanel" aria-labelledby="diagnostics-logs-tab" hidden={section !== "logs"}>
-        <PageErrorBoundary active={active && section === "logs"}>
-          {logsOpened && <LogsPage logs={logs} actions={
-            <LogControls logs={logs} logLevel={props.logLevel} onLogLevelChange={props.onLogLevelChange} busy={busy} />
-          } />}
-        </PageErrorBoundary>
+      <div className="asb-slide-stage" ref={transition.stageRef}>
+        <div id="diagnostics-configuration-panel" role="tabpanel" aria-labelledby="diagnostics-configuration-tab"
+          {...transition.panelProps("configuration")}>
+          <PageErrorBoundary active={active && section === "configuration"}>
+            {opened("configuration") && <div className="asb-diagnostics-configuration">
+              <ConfigStatusPanel statuses={props.statuses} profiles={profiles} locks={props.locks}
+                busy={busy} onRecoverLock={props.onRecoverLock} />
+              <RuntimeOverviewPanel />
+            </div>}
+          </PageErrorBoundary>
+        </div>
+        <div id="diagnostics-logs-panel" role="tabpanel" aria-labelledby="diagnostics-logs-tab" {...transition.panelProps("logs")}>
+          <PageErrorBoundary active={active && section === "logs"}>
+            {logsOpened && <LogsPage logs={logs} actions={
+              <LogControls logs={logs} logLevel={props.logLevel} onLogLevelChange={props.onLogLevelChange} busy={busy} />
+            } />}
+          </PageErrorBoundary>
+        </div>
       </div>
     </section>
   );

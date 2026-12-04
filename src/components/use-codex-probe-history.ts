@@ -4,9 +4,8 @@ import { toast, toastMessage } from "./use-toast";
 import {
   deleteCodexProbeBatches, listCodexProbeHistory,
   listCodexProbeHistoryProfiles, type CodexProbeBatchStatus,
-  type CodexProbeHistoryItem, type CodexProbeHistoryRange,
+  type CodexProbeHistoryPage, type CodexProbeHistoryRange,
 } from "../api/client";
-import { useCodexProbeDetail } from "./use-codex-probe-detail";
 
 const PAGE_SIZE = 20;
 export interface CodexProbeHistoryProfileOption {
@@ -32,14 +31,14 @@ function useHistoryFilters() {
 function useHistoryPage(enabled: boolean, retain: boolean, revision: string, epoch: number,
   filters: ReturnType<typeof useHistoryFilters>) {
   const { range, profileFilter, statusFilter, page, setPage } = filters;
-  const [items, setItems] = useState<CodexProbeHistoryItem[]>([]);
-  const [total, setTotal] = useState(0);
+  const scope = JSON.stringify([range, profileFilter, statusFilter]);
+  const [snapshot, setSnapshot] = useState<{ scope: string; page: number; result: CodexProbeHistoryPage } | null>(null);
   const [loading, setLoading] = useState(false);
   const [listError, setListError] = useMessageState();
   const [selection, setSelection] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     if (!enabled) {
-      if (!retain) { setItems([]); setTotal(0); }
+      if (!retain) setSnapshot(null);
       setLoading(false);
       return;
     }
@@ -52,8 +51,7 @@ function useHistoryPage(enabled: boolean, retain: boolean, revision: string, epo
       status: statusFilter as CodexProbeBatchStatus | "all",
     }).then((result) => {
       if (!active) return;
-      setTotal(result.total);
-      setItems(result.items);
+      setSnapshot({ scope, page, result });
       const lastPage = Math.max(1, Math.ceil(result.total / PAGE_SIZE));
       if (page > lastPage) setPage(lastPage);
       const selectable = new Set(result.items.filter((item) => item.status !== "running").map((item) => item.batchId));
@@ -62,7 +60,7 @@ function useHistoryPage(enabled: boolean, retain: boolean, revision: string, epo
       if (active) setListError(reason);
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [enabled, retain, revision, epoch, range, profileFilter, statusFilter, page, setPage]);
+  }, [enabled, retain, revision, epoch, scope, range, profileFilter, statusFilter, page, setPage]);
   const toggleSelected = useCallback((id: string, checked: boolean) => {
     setSelection((previous) => {
       const next = new Set(previous);
@@ -71,7 +69,10 @@ function useHistoryPage(enabled: boolean, retain: boolean, revision: string, epo
     });
   }, []);
   const clearSelection = useCallback(() => setSelection(new Set()), []);
-  return { items, total, loading, listError, selection, toggleSelected, clearSelection };
+  const matchingScope = snapshot?.scope === scope ? snapshot : null;
+  const current = matchingScope?.page === page ? matchingScope.result : null;
+  return { items: current?.items ?? [], total: matchingScope?.result.total ?? 0,
+    loading: enabled && (loading || (!current && !listError)), listError, selection, toggleSelected, clearSelection };
 }
 
 function useHistoryProfiles(enabled: boolean, retain: boolean, revision: string, epoch: number) {
@@ -88,17 +89,6 @@ function useHistoryProfiles(enabled: boolean, retain: boolean, revision: string,
   return { profiles, profilesError };
 }
 
-function useHistoryDetail(enabled: boolean, retain: boolean, revision: string) {
-  const [detailId, setDetailId] = useState<string | null>(null);
-  const [epoch, setEpoch] = useState(0);
-  const detail = useCodexProbeDetail(enabled, detailId, `${revision}:${epoch}`, retain);
-  const openDetail = useCallback((id: string) => {
-    setDetailId(id); setEpoch((value) => value + 1);
-  }, []);
-  const closeDetail = useCallback(() => setDetailId(null), []);
-  return { detailId, ...detail, openDetail, closeDetail };
-}
-
 /** Visibility and live-batch revisions invalidate reads, retaining only UI
  * filters and selection across navigation. Obsolete requests cannot win. */
 export function useCodexProbeHistory(enabled: boolean, revision: string, confirmingDelete: boolean) {
@@ -108,7 +98,6 @@ export function useCodexProbeHistory(enabled: boolean, revision: string, confirm
   const retain = deleting || confirmingDelete;
   const page = useHistoryPage(enabled, retain, revision, epoch, filters);
   const profiles = useHistoryProfiles(enabled, retain, revision, epoch);
-  const detail = useHistoryDetail(enabled, retain, revision);
   const [deleteError, setDeleteError] = useMessageState();
   const refresh = useCallback(() => setEpoch((value) => value + 1), []);
   const { setPage } = filters;
@@ -125,6 +114,6 @@ export function useCodexProbeHistory(enabled: boolean, revision: string, confirm
       return false;
     } finally { setDeleting(false); }
   }, [clearSelection, setPage, refresh]);
-  return { pageSize: PAGE_SIZE, ...filters, ...page, ...profiles, ...detail,
+  return { pageSize: PAGE_SIZE, ...filters, ...page, ...profiles, detailRevision: `${revision}:${epoch}`,
     deleting, deleteError, deleteSelected, refresh };
 }

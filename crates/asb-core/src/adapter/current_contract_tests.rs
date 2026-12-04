@@ -65,6 +65,25 @@ fn provider_readers_preserve_numbers_and_numeric_environment_strings() {
 }
 
 #[test]
+fn numeric_setting_errors_explain_the_input_without_technical_limits() {
+    let too_large = MAX_EXACT_CONFIG_INTEGER + 1;
+    for (app, key, source) in [
+        (AppKind::Codex, "model_auto_compact_token_limit", format!("model_auto_compact_token_limit = {too_large}")),
+        (AppKind::Claude, "env.API_TIMEOUT_MS", r#"{"env":{"API_TIMEOUT_MS":"2147483648"}}"#.into()),
+        (AppKind::Claude, "env.CLAUDE_CODE_MAX_OUTPUT_TOKENS", format!(r#"{{"env":{{"CLAUDE_CODE_MAX_OUTPUT_TOKENS":"{too_large}00000"}}}}"#)),
+    ] {
+        let error = read_provider_parameters(app, &source).unwrap_err();
+        assert_eq!(error.message, format!("键 {key:?} 的数值过大，请减小"));
+    }
+
+    let error = extract_client_settings(AppKind::Claude, &format!(r#"{{"cleanupPeriodDays":{too_large}}}"#)).unwrap_err();
+    assert_eq!(error.message, "键 \"cleanupPeriodDays\" 的数值过大，请减小");
+
+    let error = read_provider_parameters(AppKind::Codex, "model_post_turn_compact_threshold_percent = 101").unwrap_err();
+    assert_eq!(error.message, "键 \"model_post_turn_compact_threshold_percent\" 须为 0–100 范围内的整数");
+}
+
+#[test]
 fn claude_effort_preserves_the_native_top_level_and_rejects_invalid_defaults() {
     for invalid in [r#"{"effortLevel":"max"}"#, r#"{"modelSettings":{"m":{"effortLevel":"max"}}}"#,
         r#"{"modelSettings":{"m":false}}"#] {

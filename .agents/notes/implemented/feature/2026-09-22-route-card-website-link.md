@@ -14,7 +14,7 @@ Status: implemented
 
 - **匹配规则**归 `src/lib/current-provider-name.ts`：新导出 `ActiveProfileRef`（`{ app, id, name, websiteUrl }` 最小形状），`currentProviderProfile` 以 `app + activeProfileId` 匹配，`currentProviderName` 复用同一规则。两个档案存储的记录结构都满足该形状（结构类型兼容，诊断页 `ConfigStatusPanel` 无需改动）。
 - **全量清单组装**归 `useConfigSnapshot`：派生 `relayProfiles` 扁平化三个 store——Claude 档案、Codex 官方档案（官网在 profile 级）、Codex 第三方档案（官网在 **record 级**，组装时映射 `{ ...profile, app: "codex", websiteUrl: record.websiteUrl }`）。
-- **消费**归 `ProviderWorkspaceShell` / `DualRelay`：shell 的 `profiles` prop 类型收窄为 `readonly ActiveProfileRef[]`，两个页面统一传 `snapshot.relayProfiles`。`CodexProvidersPage` 原先的 `profiles` prop（实为 claude-only 错误数据、仅喂 relay）整条删除。
+- **消费**归 `ProvidersWorkspace` / `DualRelay`。工作区将 `snapshot.relayProfiles` 作为 `readonly ActiveProfileRef[]` 交给 `DualRelay`，两个页面使用工作区渲染的同一份概览。
 
 链接样式 `asb-row-host` 改名 `asb-provider-link`：该样式被供应商行与连接卡共用，名字不再绑死行上下文。打开行为与列表行官网链接复用同一 `ProviderEndpoint` 组件。
 

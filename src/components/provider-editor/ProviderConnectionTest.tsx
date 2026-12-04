@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState } from "react";
+import { useMemo } from "react";
 import type {
   ProviderConnectionOptions,
   ProviderRequestTarget,
@@ -8,10 +8,7 @@ import type {
 import { usesClaudeManagedAuth } from "../../api/claude-accounts";
 import { useI18n } from "../../i18n";
 import { SettingsGroup } from "../SettingsLayout";
-import { Button } from "../Button";
-import { Collapsible } from "../Collapsible";
-import { ConnectivityIcon } from "../icons";
-import { ProviderTestPanel } from "../ProviderTestPanel";
+import { ProviderTestContent } from "../ProviderTestPanel";
 
 interface Props {
   app: import("../../api/shared").AppKind;
@@ -23,17 +20,14 @@ interface Props {
   /** Required exactly when the protocol is Responses, matching the backend contract. */
   responsesOptions: ResponsesOptions | null;
   defaultModel: string | null;
-  busy: boolean;
   active: boolean;
+  leaving: boolean;
 }
 
 export function ProviderConnectionTest({
-  app, baseUrl, connection, apiKey, authentication, upstreamProtocol, responsesOptions, defaultModel, busy, active,
+  app, baseUrl, connection, apiKey, authentication, upstreamProtocol, responsesOptions, defaultModel, active, leaving,
 }: Props) {
   const { t } = useI18n();
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const trigger = useRef<HTMLButtonElement>(null);
   const valid = upstreamProtocol === "responses" ? responsesOptions !== null : responsesOptions === null;
   const target = useMemo<ProviderRequestTarget | null>(() =>
     baseUrl?.trim() && (apiKey.trim() || (app === "claude" && usesClaudeManagedAuth(connection))) && upstreamProtocol && valid ? {
@@ -50,15 +44,8 @@ export function ProviderConnectionTest({
       },
     } : null,
   [app, baseUrl, connection, apiKey, authentication, upstreamProtocol, responsesOptions, defaultModel, valid]);
-  return <SettingsGroup title={t("providers.editor.section.connectionTest")}
-    description={!open && !target ? t("providers.editor.test.needFields") : undefined}
-    actions={<Button ref={trigger} variant="secondary" disabled={busy} aria-expanded={open && active}
-      aria-controls={open && active ? id : undefined} onClick={() => setOpen((value) => !value)}>
-      <ConnectivityIcon />{open ? t("providers.editor.test.collapse") : t("providers.editor.test.open")}
-    </Button>}>
-      {active && <Collapsible open={open}>
-        <ProviderTestPanel id={id} name={t("providers.test.draftName")} url={baseUrl?.trim() || null} target={target}
-          onClose={() => { setOpen(false); trigger.current?.focus(); }} />
-      </Collapsible>}
+  return <SettingsGroup title={t("providers.editor.section.connectionTest")}>
+    {(active || leaving) && <ProviderTestContent name={t("providers.test.draftName")}
+      url={baseUrl?.trim() || null} target={target} active={active} leaving={leaving} />}
   </SettingsGroup>;
 }

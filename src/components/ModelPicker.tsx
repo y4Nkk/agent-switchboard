@@ -66,6 +66,8 @@ interface Props {
   current: string | null;
   /** Accessible name of the trigger and the search field. */
   ariaLabel: string;
+  /** Visible button text when the picker stands on its own. */
+  triggerLabel?: string;
   disabled?: boolean;
   onSelect: (id: string) => void;
 }
@@ -271,14 +273,14 @@ function ModelMenu({
 }
 
 /**
- * A field-shaped icon trigger opens a searchable menu whose models are grouped by vendor, so a
+ * The trigger opens a searchable menu whose models are grouped by vendor, so a
  * fetched list stays browsable at aggregate-relay scale. The menu portals to <body> and is
  * fixed-anchored to its trigger: editor containers can no longer clip it or make it float
  * away from the field it belongs to, it flips up near the window bottom, and its width grows
  * to fit long model ids. Interaction contract (keyboard, close behavior, material) matches
  * the FontPicker listbox.
  */
-export function ModelPicker({ models, current, ariaLabel, disabled = false, onSelect }: Props) {
+export function ModelPicker({ models, current, ariaLabel, triggerLabel, disabled = false, onSelect }: Props) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -323,15 +325,17 @@ export function ModelPicker({ models, current, ariaLabel, disabled = false, onSe
       }}
     >
       <Button
-        variant="unstyled"
+        variant={triggerLabel ? "secondary" : "unstyled"}
+        size="compact"
         ref={trigger}
-        className="asb-model-trigger"
+        className={triggerLabel ? undefined : "asb-model-trigger"}
         aria-haspopup="listbox"
         aria-expanded={open && !disabled}
         aria-label={ariaLabel}
         disabled={disabled}
         onClick={() => (open ? close(false) : setOpen(true))}
       >
+        {triggerLabel}
         <span className="asb-select-chevron" aria-hidden="true">
           <ChevronDownIcon />
         </span>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img"
+  aria-labelledby="candy-title candy-desc" style="position:fixed;inset:0;display:block;width:100%;height:100%">
+  <title id="candy-title">袋中糖果的形状和数量</title>
+  <desc id="candy-desc">圆形红蓝白糖分别有 5、8、4 颗，方形分别有 6、3、5 颗。</desc>
+  <defs>
+    <linearGradient id="red" x1="0" x2=".4" y1="0" y2="1">
+      <stop stop-color="#F1B0A2"/>
+      <stop offset="1" stop-color="#CB665F"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" x2=".4" y1="0" y2="1">
+      <stop stop-color="#C6E4EE"/>
+      <stop offset="1" stop-color="#719EB9"/>
+    </linearGradient>
+    <linearGradient id="white" x1="0" x2=".4" y1="0" y2="1">
+      <stop stop-color="#FFFCF1"/>
+      <stop offset="1" stop-color="#E8E0C6"/>
+    </linearGradient>
+    <g id="circle">
+      <circle r="46" stroke="currentColor" stroke-width="3"/>
+      <path d="M-23-15c6-10 15-14 25-14" fill="none" stroke="#FFF8EA" stroke-width="4" stroke-linecap="round" opacity=".84"/>
+    </g>
+    <g id="square">
+      <rect x="-42" y="-42" width="84" height="84" rx="14" stroke="currentColor" stroke-width="3"/>
+      <path d="M-26-13v-11c0-3 2-6 6-6h24" fill="none" stroke="#FFF8EA" stroke-width="4" stroke-linecap="round" opacity=".84"/>
+    </g>
+  </defs>
+  <rect width="960" height="540" fill="#FCF5EB"/>
+  <g fill="#4F4037" font-family="'Microsoft YaHei UI', 'PingFang SC', sans-serif" text-anchor="middle">
+    <text x="129" y="162" font-size="37" font-weight="650">圆形</text>
+    <text x="129" y="388" font-size="37" font-weight="650">方形</text>
+    <g font-size="32" font-weight="600">
+      <text x="335" y="237">红 5 颗</text>
+      <text x="550" y="237">蓝 8 颗</text>
+      <text x="765" y="237">白 4 颗</text>
+      <text x="335" y="463">红 6 颗</text>
+      <text x="550" y="463">蓝 3 颗</text>
+      <text x="765" y="463">白 5 颗</text>
+    </g>
+  </g>
+  <use href="#circle" x="335" y="153" fill="url(#red)" color="#A9484A"/>
+  <use href="#circle" x="550" y="153" fill="url(#blue)" color="#507A96"/>
+  <use href="#circle" x="765" y="153" fill="url(#white)" color="#B9A98B"/>
+  <use href="#square" x="335" y="379" fill="url(#red)" color="#A9484A"/>
+  <use href="#square" x="550" y="379" fill="url(#blue)" color="#507A96"/>
+  <use href="#square" x="765" y="379" fill="url(#white)" color="#B9A98B"/>
+</svg>

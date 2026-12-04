@@ -6,6 +6,7 @@ import {
 import { useI18n } from "../../i18n";
 import { clientName } from "../../lib/client-name";
 import { Checkbox } from "../Checkbox";
+import { ClientLabel } from "../ClientLogo";
 import { Tooltip } from "../Tooltip";
 import { clientSummary } from "./labels";
 import { MANAGEMENT_CLIENTS } from "./client-presentation";
@@ -33,7 +34,7 @@ export function ClientToggleGroup({ item, busy, pendingClients = [], onToggle }:
         return (
           <Tooltip key={client} label={label} side="bottom">
             <Checkbox
-              label={clientName(client)}
+              label={<ClientLabel app={client} />}
               ariaLabel={label}
               checked={state.all}
               indeterminate={state.partial}

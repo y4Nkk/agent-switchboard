@@ -5,6 +5,13 @@ use toml_edit::DocumentMut;
 
 pub const DEFAULT_PERMISSIONS_KEY: &str = "default_permissions";
 pub const BUILTIN_PERMISSION_PROFILES: &[&str] = &[":read-only", ":workspace", ":danger-full-access"];
+pub const LEGACY_SANDBOX_KEYS: &[&str] = &["sandbox_mode", "sandbox_workspace_write"];
+
+pub fn is_legacy_sandbox_path(path: &str) -> bool {
+    LEGACY_SANDBOX_KEYS.iter().any(|&key| {
+        path == key || path.strip_prefix(key).is_some_and(|suffix| suffix.starts_with('.'))
+    })
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -60,7 +67,7 @@ fn status(document: &DocumentMut) -> PermissionProfileStatus {
     PermissionProfileStatus {
         selection,
         has_profiles: document.contains_key("permissions") || document.contains_key(DEFAULT_PERMISSIONS_KEY),
-        legacy_settings: ["sandbox_mode", "sandbox_workspace_write"].into_iter()
+        legacy_settings: LEGACY_SANDBOX_KEYS.iter().copied()
             .filter(|key| document.contains_key(key)).map(str::to_owned).collect(),
     }
 }
@@ -73,6 +80,10 @@ fn validate_profile_name(name: Option<&str>) -> Result<&str, PermissionProfileIs
     Ok(name)
 }
 
+pub fn is_valid_permission_profile_name(name: &str) -> bool {
+    validate_profile_name(Some(name)).is_ok()
+}
+
 pub(crate) fn validate_permission_selection(value: &SettingValue) -> Result<(), AdapterError> {
     let name = match value {
         SettingValue::Automatic => return Ok(()),
@@ -80,6 +91,22 @@ pub(crate) fn validate_permission_selection(value: &SettingValue) -> Result<(), 
         SettingValue::Explicit { .. } => None,
     };
     validate_profile_name(name).map(|_| ()).map_err(PermissionProfileIssue::error)
+}
+
+pub(crate) fn render_legacy_sandbox_migration(current: &str, name: &str) -> Result<String, AdapterError> {
+    let name = validate_profile_name(Some(name)).map_err(PermissionProfileIssue::error)?;
+    let mut document = super::document::parse(current)?;
+    if !LEGACY_SANDBOX_KEYS.iter().any(|key| document.contains_key(key)) {
+        return Err(AdapterError { message: "用户配置中已没有旧沙箱设置，请重新读取配置".into(), line: None });
+    }
+    for &key in LEGACY_SANDBOX_KEYS {
+        document.remove(key);
+    }
+    if document.get(DEFAULT_PERMISSIONS_KEY).and_then(|item| item.as_str()) != Some(name) {
+        document.insert(DEFAULT_PERMISSIONS_KEY, toml_edit::value(name));
+    }
+    validate_candidate(&document)?;
+    Ok(document.to_string())
 }
 
 pub(super) fn validate_candidate(document: &DocumentMut) -> Result<(), AdapterError> {

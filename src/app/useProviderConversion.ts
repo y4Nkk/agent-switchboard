@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { listCodexProfiles, listProfiles, prepareProviderConversion, type AppKind, type CommandError } from "../api/client";
 import { uiMessage } from "../i18n/errors";
 import { createEditorContext, type ProviderEditorSession, type SetEditorSession } from "./provider-editor-session";
-import { advanceConversion, conversionProgress, conversionSources, type ConversionBatch, type ConversionFlow,
+import { advanceConversion, conversionProgress, conversionSources, conversionTargetApp, type ConversionBatch, type ConversionFlow,
   type ConversionSaveLifecycle, type ConversionSource } from "./provider-conversion-batch";
 import type { ProvidersDeps } from "./useProviders";
 
@@ -68,7 +68,7 @@ function useConversionPreparation(deps: ProvidersDeps, session: ProviderEditorSe
     const prepare = async () => {
       try {
         const source = batch.sources[batch.index];
-        const targetApp = batch.sourceApp === "codex" ? "claude" : "codex";
+        const targetApp = conversionTargetApp(batch.sourceApp);
         const conversion = await prepareProviderConversion({ sourceApp: batch.sourceApp, sourceProfileId: source.id,
           expectedSourceFileHash: source.fileHash, targetApp });
         if (!isCurrent()) return;

@@ -23,7 +23,7 @@ Status: implemented
 - 云备份上传确认 `backup.cloud.uploadConfirm1`（复述面板范围；覆盖警告与密码承诺两条保留）。
 - Codex 模型目录行 `imageInputNoteProfileYes/No`（复选框状态自明，「默认启用」并入 `fetchNote` 一行）；工作场景 `newScenarioMeta`（复述选项名）；`plans.restoreNote` 第二句（与模块导语重复）。
 - 扩展区：加载失败空态 `loadFailedDetail`（复述相邻重试按钮）；检测结果 `cancelledDetail`（复述徽章，outcomeView 空文本时不再渲染 span）；停用范围弹窗 `disableScope.body`（标题即提问，选项即答案）；Skill 仓库导语 `summaryLead` 的静态半句（保留「共 N 个仓库」计数，事实留给删除确认处的 `removeNote`）；新建 Skill 名字段的硬编码占位符 `"note-helper"`（顺带修复的翻译缺口）。
-- 供应商编辑器连接测试状态行 `test.expanded`/`test.ready`（复述开关态）；仅保留有真实前置条件的 `test.needFields`。
+- 供应商编辑器连接测试状态行 `test.expanded`/`test.ready`（复述开关态）。[常驻连接测试卡片](2026-12-03-provider-connection-test-always-visible.md)按页签显示 `providers.test.needUrl` 或 `providers.test.needFields`。
 - 便携导入路径标签括号里的「不含密钥」承诺（该事实由导出侧 `extensions.export.note` 唯一拥有）。
 
 第二轮收口（同批删除的重复键与死代码）：
