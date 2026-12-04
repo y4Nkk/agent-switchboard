@@ -8,7 +8,7 @@ Status: implemented
 
 ## Decision
 
-行尾契约由检出层持有：新增 `.agents/notes/.gitattributes`，对该目录下全部 `.md` 与 `manifest.json` 声明 `text eol=lf`，任何平台检出都得到与封印一致的 LF 字节。封印哈希保持原始字节语义不变——冻结即字节冻结，`verify-archived` 的 append-only 不变量不受影响；不在校验脚本里做行尾归一化去迁就 CRLF（那会改变封印含义并触发对 HEAD 基线的 append-only 冲突）。
+行尾契约由 `.agents/notes/.gitattributes` 持有。活跃笔记和 `manifest.json` 使用 LF。归档 Markdown 使用 `-text !eol`，让 Git 在暂存和检出时都保留封印对应的字节。封印校验使用原始字节，清单条目只增不改。
 
 ## Alternatives considered
 
@@ -17,12 +17,12 @@ Status: implemented
 
 ## Consequences
 
-- 任何平台、任何克隆方式检出的 `.agents/notes/` 都是 LF 字节，封印校验与平台无关。
-- 已有工作树若曾以 CRLF 检出笔记，需要重新检出（`rm` 后 `git checkout -- .agents/notes`）才能对齐；仓库内现有工作树本为 LF，无需处理。
-- 手工把 CRLF 副本拷入归档目录仍会被 seal 校验拒绝——这是冻结语义的正确行为，不是缺陷。
+- 活跃笔记在各平台检出为 LF。归档文件可以保留封存时的行尾，逐字节校验以清单里的哈希为准。
+- 已有归档工作树如果曾发生行尾转换，需要从包含正确封存字节的版本重新检出。
 
 ## Testing
 
 - 在全新克隆（CRLF 检出）中复现了远程失败（三个 seal mismatch，notes 步骤 exit 1）。
 - 加入 `.gitattributes` 后重新克隆：检出为 LF，`npm run ci` 完整门禁（notes → 前端测试 → Rust 测试 → 前端构建）在 Windows 上通过。
 - `npm run verify-notes` 通过。
+- v0.3.41 源码门禁发现新增归档在暂存时被转为 LF，恢复该文件已封存的原始字节，并检查暂存区所有归档文件的 SHA-256 与清单一致。

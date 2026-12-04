@@ -1,5 +1,5 @@
-# Archived notes are byte-frozen: their manifest seals hash raw bytes, so
-# checkouts must never rewrite line endings (a CRLF checkout fails every seal
-# on verify-archived-agent-notes).
+# Keep active notes on LF. Archived notes retain exactly the bytes sealed
+# in manifest.json through both staging and checkout.
 **/*.md text eol=lf
 **/manifest.json text eol=lf
+archived/**/*.md -text !eol
